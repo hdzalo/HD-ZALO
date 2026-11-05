@@ -6,6 +6,16 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 const app = express();
 app.use(express.json({ limit: "32kb" }));
 
+// The API uses bearer tokens, not cookies. Allow the dashboard and Chrome extension
+// to call it from their own origins.
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
 function initFirebase() {
   if (getApps().length) return;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -25,7 +35,76 @@ function requireBootstrapSecret(req, res, next) {
   next();
 }
 
+async function requireUser(req, res, next) {
+  try {
+    initFirebase();
+    const header = req.get("authorization") || "";
+    const match = header.match(/^Bearer (.+)$/i);
+    if (!match) return res.status(401).json({ error: "Missing bearer token." });
+    const decoded = await getAuth().verifyIdToken(match[1], true);
+    const snap = await getFirestore().collection("users").doc(decoded.uid).get();
+    if (!snap.exists) return res.status(403).json({ error: "User profile not found." });
+    const profile = snap.data();
+    if (profile.status !== "active") return res.status(403).json({ error: "Account is not active." });
+    req.user = { uid: decoded.uid, email: decoded.email || profile.email, role: profile.role, owner: profile.owner === true };
+    next();
+  } catch (error) {
+    console.warn("Authentication rejected:", error.code || error.message);
+    return res.status(401).json({ error: "Invalid or expired sign-in. Please log in again." });
+  }
+}
+
+function requireAdmin(req, res, next) {
+  if (req.user?.role !== "admin" || (req.user.owner !== true && req.user.role !== "admin")) {
+    return res.status(403).json({ error: "Admin access required." });
+  }
+  next();
+}
+
 app.get("/health", (_req, res) => res.json({ ok: true, service: "HD ZALO API" }));
+
+// Email/password sign-in is exchanged server-side; the Admin SDK verifies every
+// returned Firebase ID token before any protected data is served.
+app.post("/auth/login", async (req, res) => {
+  try {
+    initFirebase();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    const apiKey = process.env.FIREBASE_WEB_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: "FIREBASE_WEB_API_KEY is not configured on the server." });
+    if (!email || !password) return res.status(400).json({ error: "Email and password are required." });
+
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const code = result?.error?.message || "AUTHENTICATION_FAILED";
+      return res.status(401).json({ error: code === "EMAIL_NOT_FOUND" || code === "INVALID_PASSWORD" || code === "INVALID_LOGIN_CREDENTIALS" ? "Email or password is incorrect." : "Firebase sign-in failed." });
+    }
+
+    const decoded = await getAuth().verifyIdToken(result.idToken, true);
+    const snap = await getFirestore().collection("users").doc(decoded.uid).get();
+    if (!snap.exists || snap.data().status !== "active") {
+      return res.status(403).json({ error: "Account is not active or has no HD ZALO profile." });
+    }
+    const profile = snap.data();
+    return res.json({
+      ok: true,
+      token: result.idToken,
+      refreshToken: result.refreshToken,
+      expiresIn: result.expiresIn,
+      user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true }
+    });
+  } catch (error) {
+    console.error("Login failed:", error);
+    return res.status(500).json({ error: "Login service failed." });
+  }
+});
+
+app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
 
 // One-time owner bootstrap. Only OWNER_EMAIL can be provisioned as the first admin.
 app.post("/admin/bootstrap", requireBootstrapSecret, async (req, res) => {
@@ -41,6 +120,9 @@ app.post("/admin/bootstrap", requireBootstrapSecret, async (req, res) => {
     let user;
     try {
       user = await auth.getUserByEmail(ownerEmail);
+      if (user.customClaims?.owner === true) {
+        return res.status(409).json({ error: "Owner is already bootstrapped. Use normal sign-in." });
+      }
       user = await auth.updateUser(user.uid, { password, emailVerified: true, disabled: false });
     } catch (error) {
       if (error.code !== "auth/user-not-found") throw error;
