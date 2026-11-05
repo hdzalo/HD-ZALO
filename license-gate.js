@@ -29,24 +29,22 @@
   };
   const style = document.createElement("style");
   style.textContent = `
-    #hdz-license-shield{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at 50% 0%,#252525 0,#101010 46%,#050505 100%);color:#f5f5f5;display:flex;align-items:center;justify-content:center;padding:18px;font:13px Inter,Segoe UI,Arial,sans-serif}
+    #hdz-license-shield{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 18%,#303030 0%,#111 55%,#050505 100%);color:#f7f7f7;display:flex;align-items:center;justify-content:center;padding:14px;font:13px Inter,Segoe UI,Arial,sans-serif}
     #hdz-license-shield *{box-sizing:border-box}
-    #hdz-license-card{width:min(760px,calc(100vw - 36px));max-width:760px;background:#111;border:1px solid #3a3a3a;border-radius:20px;padding:30px 34px;box-shadow:0 24px 70px #000b;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(230px,.9fr) minmax(320px,1.1fr);column-gap:34px;align-items:center}
-    #hdz-license-card:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#fff,#555,transparent)}
-    #hdz-license-brand{grid-column:1;display:flex;align-items:center;gap:15px;margin:0 0 18px}
-    #hdz-license-logo{font-size:40px;line-height:1;font-weight:950;font-style:italic;letter-spacing:-5px;color:#080808;background:#f5f5f5;border-radius:10px;padding:8px 14px 10px 10px;box-shadow:5px 5px 0 #555}
-    #hdz-license-card h2{margin:0;font-size:25px;letter-spacing:1.5px;font-weight:900;color:#fff}
-    #hdz-license-tagline{font-size:12px;color:#aaa;letter-spacing:.2px;margin-top:4px}
-    #hdz-license-card p{grid-column:1;color:#aaa;line-height:1.7;margin:0;max-width:290px}
-    #hdz-license-form{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-self:center}
-    #hdz-license-card input{width:100%;min-width:0;margin:0;padding:14px;border-radius:10px;border:1px solid #3b3b3b;background:#090909;color:#fff;font:inherit;outline:none}
-    #hdz-license-card input:focus{border-color:#eee;box-shadow:0 0 0 3px #fff1}
-    #hdz-license-card button{grid-column:1 / -1;width:100%;margin-top:2px;padding:14px;border:1px solid #fff;border-radius:10px;background:#f4f4f4;color:#090909;font-weight:800;cursor:pointer}
-    #hdz-license-card button:hover{background:#d5d5d5}
-    #hdz-license-card button:disabled{opacity:.55;cursor:wait}
-    #hdz-license-msg{grid-column:2;min-height:22px;color:#eee;margin-top:8px;line-height:1.4}
-    #hdz-license-meta{grid-column:2;font-size:11px;color:#888;margin-top:4px;line-height:1.5}
-    @media(max-width:620px){#hdz-license-card{width:min(480px,calc(100vw - 28px));grid-template-columns:1fr;padding:25px 22px;row-gap:15px}#hdz-license-brand,#hdz-license-card p,#hdz-license-form,#hdz-license-msg,#hdz-license-meta{grid-column:1;grid-row:auto}#hdz-license-brand{margin-bottom:0}#hdz-license-card p{max-width:none}#hdz-license-form{grid-template-columns:1fr;gap:10px}#hdz-license-card button{grid-column:1}}
+    #hdz-license-card{width:100%;max-width:330px;background:linear-gradient(155deg,#181818,#090909);border:1px solid #e8e8e8;border-radius:18px;padding:22px 20px;box-shadow:0 0 7px #fff9,0 0 20px #fff4,0 18px 55px #000d,inset 0 0 18px #fff08;position:relative;overflow:hidden}
+    #hdz-license-card:before{content:"";position:absolute;top:0;left:18%;right:18%;height:2px;background:#fff;box-shadow:0 0 8px #fff,0 0 18px #fff}
+    #hdz-license-brand{display:flex;align-items:center;gap:13px;margin-bottom:12px}
+    #hdz-license-logo{font-size:37px;line-height:1;font-weight:950;font-style:italic;letter-spacing:-5px;color:#080808;background:#fff;border:1px solid #fff;border-radius:9px;padding:7px 13px 9px 9px;box-shadow:0 0 7px #fff,0 0 16px #fff8}
+    #hdz-license-card h2{margin:0;font-size:22px;letter-spacing:1.5px;font-weight:900;color:#fff;text-shadow:0 0 8px #fff8}
+    #hdz-license-tagline{font-size:11px;color:#bbb;letter-spacing:.2px;margin-top:3px}
+    #hdz-license-card p{color:#ccc;line-height:1.6;margin:0 0 14px}
+    #hdz-license-card input{width:100%;margin:6px 0;padding:12px 13px;border-radius:10px;border:1px solid #666;background:#080808;color:#fff;font:inherit;outline:none;transition:.18s}
+    #hdz-license-card input:focus{border-color:#fff;box-shadow:0 0 0 2px #fff3,0 0 12px #fff6}
+    #hdz-license-card button{width:100%;margin-top:10px;padding:12px;border:1px solid #fff;border-radius:10px;background:#f5f5f5;color:#090909;font-weight:850;cursor:pointer;box-shadow:0 0 7px #fff9,0 0 16px #fff4;transition:.18s}
+    #hdz-license-card button:hover{background:#fff;box-shadow:0 0 10px #fff,0 0 23px #fff8;transform:translateY(-1px)}
+    #hdz-license-card button:disabled{opacity:.55;cursor:wait;transform:none}
+    #hdz-license-msg{min-height:22px;color:#eee;margin-top:10px;line-height:1.4}
+    #hdz-license-meta{font-size:11px;color:#aaa;margin-top:12px;line-height:1.5}
   `;
   document.documentElement.append(style);
   const shield = document.createElement("div");
@@ -96,14 +94,16 @@
         const oscillator = audio.createOscillator();
         const gain = audio.createGain();
         oscillator.type = "sine";
-        oscillator.frequency.value = 880;
+        oscillator.frequency.setValueAtTime(660, audio.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(880, audio.currentTime + 0.11);
         gain.gain.setValueAtTime(0.0001, audio.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.065, audio.currentTime + 0.025);
+        gain.gain.setValueAtTime(0.065, audio.currentTime + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.24);
         oscillator.connect(gain);
         gain.connect(audio.destination);
         oscillator.start();
-        oscillator.stop(audio.currentTime + 0.17);
+        oscillator.stop(audio.currentTime + 0.25);
         oscillator.onended = () => audio.close();
       }
     } catch (soundError) { console.debug("[HD ZALO] Login sound unavailable:", soundError); }
