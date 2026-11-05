@@ -29,15 +29,15 @@
   };
   const style = document.createElement("style");
   style.textContent = `
-    #hdz-license-shield{position:fixed;inset:0;z-index:2147483647;background:#0b0d12;color:#eef2f8;display:flex;align-items:center;justify-content:center;padding:22px;font:14px system-ui,sans-serif}
+    #hdz-license-shield{position:fixed;inset:0;z-index:2147483647;background:linear-gradient(145deg,#eef6ff,#f8fbff);color:#17365d;display:flex;align-items:center;justify-content:center;padding:22px;font:14px system-ui,sans-serif}
     #hdz-license-shield *{box-sizing:border-box}
-    #hdz-license-card{width:100%;max-width:390px;background:#141923;border:1px solid #30394a;border-radius:16px;padding:24px;box-shadow:0 18px 60px #0008}
+    #hdz-license-card{width:100%;max-width:390px;background:#fff;border:1px solid #d8e6f5;border-radius:16px;padding:24px;box-shadow:0 22px 65px rgba(28,83,145,.16)}
     #hdz-license-card h2{margin:0 0 7px;font-size:21px}
-    #hdz-license-card p{color:#aab5c5;line-height:1.5}
-    #hdz-license-card input{width:100%;margin:7px 0;padding:12px;border-radius:9px;border:1px solid #394458;background:#0c111a;color:#fff;font:inherit}
-    #hdz-license-card button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#9877ff;color:#fff;font-weight:700;cursor:pointer}
-    #hdz-license-msg{min-height:22px;color:#ff9aa9;margin-top:10px;line-height:1.4}
-    #hdz-license-meta{font-size:12px;color:#aab5c5;margin-top:12px}
+    #hdz-license-card p{color:#607b99;line-height:1.5}
+    #hdz-license-card input{width:100%;margin:7px 0;padding:12px;border-radius:9px;border:1px solid #d4e2f1;background:#f9fcff;color:#17365d;font:inherit}
+    #hdz-license-card button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:linear-gradient(135deg,#2387df,#1263b5);color:#fff;font-weight:700;cursor:pointer}
+    #hdz-license-msg{min-height:22px;color:#d23d55;margin-top:10px;line-height:1.4}
+    #hdz-license-meta{font-size:12px;color:#7188a3;margin-top:12px}
   `;
   document.documentElement.append(style);
   const shield = document.createElement("div");

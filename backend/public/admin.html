@@ -9,16 +9,19 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Inter,system-ui,Segoe UI,sans-serif}
 .wrap{max-width:1100px;margin:38px auto;padding:0 18px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
 .brand{font-size:23px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--accent)}.muted{color:var(--muted)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:18px;box-shadow:0 8px 28px rgba(31,83,145,.06)}
 h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:0 0 16px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 input,button{font:inherit;border-radius:9px;padding:11px 12px;border:1px solid var(--line)}
-input{width:100%;background:#0d121a;color:var(--text);outline:none}input:focus{border-color:var(--accent)}
-button{background:var(--accent);color:#fff;border:0;font-weight:700;cursor:pointer}button.secondary{background:#293346}button.danger{background:#9f3449}
+input{width:100%;background:#f9fcff;color:var(--text);outline:none}input:focus{border-color:#3288df}
+button{background:linear-gradient(135deg,#2387df,#1263b5);color:#fff;border:0;font-weight:700;cursor:pointer}button.secondary{background:#e9f2fc;color:#245a91;border:1px solid #d5e5f7}button.danger{background:#fff0f1;color:#c43d4c;border:1px solid #f3cbd0}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
 .note{margin-top:12px;color:var(--muted);min-height:20px}.status{font-weight:700}.active{color:var(--good)}.disabled{color:var(--bad)}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-size:12px;text-transform:uppercase}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:#52769d;font-size:12px;text-transform:uppercase;background:#f4f8fe}
 .small{font-size:12px;color:var(--muted);word-break:break-all}.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+input:focus,select:focus{border-color:#3288df!important;box-shadow:0 0 0 3px rgba(50,136,223,.12);outline:none}
+button{transition:transform .15s ease,filter .15s ease}button:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.top{padding:16px 0;border-bottom:1px solid #dce7f5}
 @media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{margin:18px auto}.panel{padding:16px}table{font-size:13px}th,td{padding:9px 5px}.toolbar{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
@@ -36,7 +39,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 9px
    <h2>Tạo tài khoản Member</h2>
    <form id="createForm">
     <div class="grid"><input id="newEmail" type="email" placeholder="Email thành viên" required><input id="newPassword" type="password" placeholder="Mật khẩu (ít nhất 12 ký tự)" minlength="12" required></div>
-    <div style="margin-top:12px"><label for="durationDays" class="muted">Thời hạn sử dụng</label><select id="durationDays" required style="display:block;width:100%;margin-top:6px;background:#0d121a;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px 12px"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="120">120 ngày</option></select></div>
+    <div style="margin-top:12px"><label for="durationDays" class="muted">Thời hạn sử dụng</label><select id="durationDays" required style="display:block;width:100%;margin-top:6px;background:#f9fcff;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px 12px"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="120">120 ngày</option></select></div>
     <div class="actions"><button>Tạo Member</button></div>
    </form><div id="createMsg" class="note" role="status"></div>
   </section>
