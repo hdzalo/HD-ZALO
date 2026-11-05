@@ -1,15 +1,13 @@
-/* HD ZALO - Firebase config template
- * Create a NEW Firebase project for HD ZALO, then paste its Web app config below.
- * Never paste service-account private keys or admin credentials in this file.
- * The current bundled app's legacy user system stores passwords in Firestore;
- * do not connect a production project until that authentication flow is securely rebuilt.
+/* HD ZALO - Firebase web app configuration
+ * Project: hd-zalo
+ * Public web configuration only. Never put service-account private keys here.
  */
 globalThis.HD_ZALO_FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
-  measurementId: ""
+  apiKey: "AIzaSyDOFE-uNepMSiuHNkGbQDawpOsrMLjt_X4",
+  authDomain: "hd-zalo.firebaseapp.com",
+  projectId: "hd-zalo",
+  storageBucket: "hd-zalo.firebasestorage.app",
+  messagingSenderId: "933934859459",
+  appId: "1:933934859459:web:17b01e4d7b3bba996c0e76",
+  measurementId: "G-CZVYMH7XR8"
 };
