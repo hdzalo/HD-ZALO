@@ -65,6 +65,14 @@ td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
    </form><div id="createMsg" class="note" role="status"></div>
   </section>
   <section class="panel">
+   <h2>Quản lý Key Check BHYT</h2>
+   <p class="muted" style="margin-top:-8px">Mỗi Key chỉ dành cho đúng một tài khoản Member đã chọn.</p>
+   <form id="bhytKeyForm"><div class="grid"><select id="bhytKeyMember" required><option value="">Chọn tài khoản Member</option></select><button type="submit">Tạo Key mới</button></div></form>
+   <div id="bhytKeyResult" class="note" role="status"></div>
+   <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Tài khoản được cấp</th><th>Ngày tạo</th><th>Kích hoạt</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="bhytKeys"><tr><td colspan="5" class="muted">Chưa có Key.</td></tr></tbody></table></div>
+   <div id="bhytKeyListMsg" class="note" role="status"></div>
+  </section>
+  <section class="panel">
    <div class="toolbar"><div><h2 style="margin-bottom:4px">Danh sách tài khoản</h2><div class="muted" id="count"></div></div><button id="refresh" class="secondary">Làm mới</button></div>
    <div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"></tbody></table></div>
    <div id="listMsg" class="note" role="status"></div>
@@ -121,6 +129,9 @@ $("bhytKeyForm").addEventListener("submit",async e=>{
  $("listMsg").textContent="Đang tải...";
  try {
   const data=await request("/admin/users");
+  cachedUsers=data.users;
+  const memberSelect=$("bhytKeyMember");
+  if(memberSelect){const selected=memberSelect.value;memberSelect.replaceChildren(new Option("Chọn tài khoản Member",""));for(const u of cachedUsers.filter(x=>x.role!=="admin"&&x.owner!==true)){memberSelect.add(new Option(u.email||u.uid,u.uid));}memberSelect.value=selected;}
   $("count").textContent=data.users.length+" tài khoản";
   $("users").replaceChildren();
   for(const u of data.users) {
@@ -144,6 +155,7 @@ $("bhytKeyForm").addEventListener("submit",async e=>{
    tr.append(email,role,status,expiry,action); $("users").append(tr);
   }
   $("listMsg").textContent="";
+  await loadBhytKeys();
  } catch(e) { $("listMsg").textContent=e.message; }
 }
 $("loginForm").addEventListener("submit",async e=>{
