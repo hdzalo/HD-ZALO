@@ -5,24 +5,45 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HD ZALO • Admin</title>
 <style>
-:root{color-scheme:light;--bg:#f3f7fd;--panel:#fff;--line:#dce7f5;--text:#17365d;--muted:#66809e;--accent:#1976d2;--good:#16834b;--bad:#cf4052}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Inter,system-ui,Segoe UI,sans-serif}
-.wrap{max-width:1100px;margin:38px auto;padding:0 18px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.brand{font-size:23px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--accent)}.muted{color:var(--muted)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:18px;box-shadow:0 8px 28px rgba(31,83,145,.06)}
-h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:0 0 16px}
+:root{color-scheme:dark;--bg:#08090c;--panel:#111318;--panel2:#171a21;--line:#292d37;--text:#f4f6fa;--muted:#929baa;--accent:#e9edf5;--good:#b9f2d0;--bad:#ffb9c0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#252a35 0%,#101218 38%,#08090c 76%);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:30px 22px 56px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:850;letter-spacing:.7px}.brand span:first-child{color:#fff}.brand span:nth-child(2){color:#7e8797}
+.muted{color:var(--muted)}
+.panel{background:linear-gradient(145deg,rgba(23,26,33,.96),rgba(15,17,22,.98));border:1px solid #2a2e38;border-radius:17px;padding:23px;margin-bottom:17px;box-shadow:0 18px 48px rgba(0,0,0,.22)}
+h1{font-size:21px;letter-spacing:-.35px;margin:0 0 8px}h2{font-size:15px;letter-spacing:.1px;margin:0 0 16px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-input,button{font:inherit;border-radius:9px;padding:11px 12px;border:1px solid var(--line)}
-input{width:100%;background:#f9fcff;color:var(--text);outline:none}input:focus{border-color:#3288df}
-button{background:linear-gradient(135deg,#2387df,#1263b5);color:#fff;border:0;font-weight:700;cursor:pointer}button.secondary{background:#e9f2fc;color:#245a91;border:1px solid #d5e5f7}button.danger{background:#fff0f1;color:#c43d4c;border:1px solid #f3cbd0}
+input,select,button{font:inherit;border-radius:10px;padding:12px 13px;border:1px solid var(--line)}
+input,select{width:100%;background:#0c0e13;color:var(--text);outline:none}
+input::placeholder{color:#687181}
+input:focus,select:focus{border-color:#8d98aa!important;box-shadow:0 0 0 3px rgba(220,228,240,.08);outline:none}
+button{background:linear-gradient(135deg,#f4f6fa,#cbd2de);color:#11141a;border:0;font-weight:800;cursor:pointer;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+button:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 7px 20px rgba(220,228,240,.1)}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+button.secondary{background:#20242d;color:#e7ebf2;border:1px solid #353b47;box-shadow:none}
+button.danger{background:#321b21;color:#ffb9c0;border:1px solid #62313b;box-shadow:none}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
-.note{margin-top:12px;color:var(--muted);min-height:20px}.status{font-weight:700}.active{color:var(--good)}.disabled{color:var(--bad)}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:#52769d;font-size:12px;text-transform:uppercase;background:#f4f8fe}
-.small{font-size:12px;color:var(--muted);word-break:break-all}.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
-input:focus,select:focus{border-color:#3288df!important;box-shadow:0 0 0 3px rgba(50,136,223,.12);outline:none}
-button{transition:transform .15s ease,filter .15s ease}button:hover{filter:brightness(1.04);transform:translateY(-1px)}
-.top{padding:16px 0;border-bottom:1px solid #dce7f5}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{margin:18px auto}.panel{padding:16px}table{font-size:13px}th,td{padding:9px 5px}.toolbar{align-items:flex-start;flex-direction:column}}
+.note{margin-top:12px;color:var(--muted);min-height:20px}.status{font-weight:700}
+.active{color:var(--good)}.disabled{color:var(--bad)}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{text-align:left;padding:14px 12px;border-bottom:1px solid #282c35;vertical-align:middle}
+th{color:#8e98a8;font-size:10px;letter-spacing:1px;text-transform:uppercase;background:#171a21}
+th:first-child{border-radius:9px 0 0 9px}th:last-child{border-radius:0 9px 9px 0}
+td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
+.small{font-size:12px;color:var(--muted);word-break:break-all}
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:17px}
+#who{font-size:12px;margin-top:5px}
+#login{max-width:440px;margin:9vh auto!important}
+#login form{margin-top:20px}
+#login form>div{gap:13px!important}
+#login button{width:100%;margin-top:2px}
+#app>.panel:first-child{padding:21px 23px}
+#app>.panel:first-child h1{font-size:23px}
+#users td:nth-child(2){font-size:12px;font-weight:750;letter-spacing:.1px}
+#users td:nth-child(3){font-size:12px;font-weight:700}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{padding:18px 13px 36px}.panel{padding:17px}.toolbar{align-items:flex-start;flex-direction:column}table{font-size:12px}th,td{padding:10px 7px}}
 </style>
 </head>
 <body>
@@ -69,7 +90,7 @@ function showLogin(message="") {
 }
 function showApp(user) {
  currentUser=user; $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
- $("who").textContent=user.email+" • "+user.role+" • Owner: "+(user.owner?"Có":"Không");
+ $("who").textContent=user.email+" • "+(user.role==="admin"?"ADMIN - Quản Trị Viên":user.role==="member"?"Member - Thành Viên":user.role)+" • Owner: "+(user.owner?"Có":"Không");
 }
 async function loadUsers() {
  $("listMsg").textContent="Đang tải...";
@@ -80,7 +101,7 @@ async function loadUsers() {
   for(const u of data.users) {
    const tr=document.createElement("tr");
    const email=document.createElement("td"); email.textContent=u.email||u.uid; 
-   const role=document.createElement("td"); role.textContent=u.role||"member";
+   const role=document.createElement("td"); role.textContent=u.role==="admin"?"ADMIN - Quản Trị Viên":u.role==="member"?"Member - Thành Viên":(u.role||"member");
    const status=document.createElement("td"); status.className="status "+(u.status==="active"?"active":"disabled"); status.textContent=u.status||"unknown";
    const expiry=document.createElement("td"); expiry.textContent=u.owner?"Không giới hạn":(u.expiresAt?new Date(u.expiresAt).toLocaleString("vi-VN"):"Chưa đặt");
    const action=document.createElement("td");
