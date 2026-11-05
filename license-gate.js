@@ -2,6 +2,31 @@
   const API = "https://hd-zalo.onrender.com";
   const TOKEN_KEY = "hdz_license_token";
   const REFRESH_KEY = "hdz_license_refresh";
+  // Shared authenticated API client used by the legacy dashboard data layer.
+  window.HDZ_API = async (path, options = {}) => {
+    const saved = await chrome.storage.local.get([TOKEN_KEY, REFRESH_KEY]);
+    let token = saved[TOKEN_KEY];
+    if (!token) throw new Error("Phiên HD ZALO đã hết hạn. Vui lòng đăng nhập lại.");
+    const send = async current => fetch(API + path, {
+      ...options,
+      headers: { ...(options.headers || {}), Authorization: "Bearer " + current,
+        ...(options.body && typeof options.body !== "string" ? {"Content-Type":"application/json"} : {}) },
+      body: options.body && typeof options.body !== "string" ? JSON.stringify(options.body) : options.body
+    });
+    let response = await send(token);
+    if (response.status === 401 && saved[REFRESH_KEY]) {
+      const rr = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY]})});
+      const refreshed = await rr.json().catch(()=>({}));
+      if (rr.ok && refreshed.token) {
+        token = refreshed.token;
+        await chrome.storage.local.set({[TOKEN_KEY]:token,[REFRESH_KEY]:refreshed.refreshToken || saved[REFRESH_KEY]});
+        response = await send(token);
+      }
+    }
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(data.error || "Yêu cầu máy chủ thất bại.");
+    return data;
+  };
   const style = document.createElement("style");
   style.textContent = `
     #hdz-license-shield{position:fixed;inset:0;z-index:2147483647;background:#0b0d12;color:#eef2f8;display:flex;align-items:center;justify-content:center;padding:22px;font:14px system-ui,sans-serif}
