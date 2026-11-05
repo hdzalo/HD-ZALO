@@ -106,6 +106,78 @@ app.post("/auth/login", async (req, res) => {
 
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
 
+// Admin user management. The owner account cannot be modified or removed here.
+app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
+  try {
+    initFirebase();
+    const snap = await getFirestore().collection("users").get();
+    const users = snap.docs.map(doc => ({ uid: doc.id, ...doc.data(), password: undefined }));
+    return res.json({ ok: true, users });
+  } catch (error) {
+    console.error("List users failed:", error);
+    return res.status(500).json({ error: "Could not load users." });
+  }
+});
+
+app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    if (!email || password.length < 12) {
+      return res.status(400).json({ error: "A valid email and password of at least 12 characters are required." });
+    }
+    const auth = getAuth();
+    const created = await auth.createUser({ email, password, emailVerified: false, disabled: false });
+    await auth.setCustomUserClaims(created.uid, { role: "member", owner: false });
+    const profile = {
+      uid: created.uid,
+      email,
+      role: "member",
+      status: "active",
+      owner: false,
+      online: false,
+      createdAt: FieldValue.serverTimestamp()
+    };
+    await getFirestore().collection("users").doc(created.uid).set(profile);
+    return res.status(201).json({ ok: true, user: { ...profile, createdAt: null } });
+  } catch (error) {
+    if (error.code === "auth/email-already-exists") return res.status(409).json({ error: "Email already exists." });
+    console.error("Create member failed:", error);
+    return res.status(500).json({ error: "Could not create member." });
+  }
+});
+
+app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const uid = String(req.params.uid || "");
+    const ref = getFirestore().collection("users").doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: "User not found." });
+    if (snap.data().owner === true || uid === req.user.uid) {
+      return res.status(403).json({ error: "The owner account cannot be changed here." });
+    }
+    const updates = {};
+    if (typeof req.body?.status === "string" && ["active", "disabled"].includes(req.body.status)) {
+      updates.status = req.body.status;
+    }
+    if (Number.isInteger(req.body?.deviceLimit) && req.body.deviceLimit >= 1 && req.body.deviceLimit <= 20) {
+      updates.deviceLimit = req.body.deviceLimit;
+    }
+    if (req.body?.expiresAt === null || typeof req.body?.expiresAt === "string") {
+      updates.expiresAt = req.body.expiresAt;
+    }
+    if (!Object.keys(updates).length) return res.status(400).json({ error: "No valid fields to update." });
+    await ref.update(updates);
+    if (updates.status) await getAuth().updateUser(uid, { disabled: updates.status !== "active" });
+    return res.json({ ok: true, uid, updates });
+  } catch (error) {
+    console.error("Update member failed:", error);
+    return res.status(500).json({ error: "Could not update member." });
+  }
+});
+
 // One-time owner bootstrap. Only OWNER_EMAIL can be provisioned as the first admin.
 app.post("/admin/bootstrap", requireBootstrapSecret, async (req, res) => {
   try {
