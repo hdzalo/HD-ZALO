@@ -1,4 +1,5 @@
 import express from "express";
+import { createHash, randomBytes } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -144,6 +145,74 @@ app.post("/auth/refresh", async (req, res) => {
 });
 
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
+
+
+function bhytKeyHash(value) {
+  return createHash("sha256").update(String(value).trim().toUpperCase()).digest("hex");
+}
+app.get("/admin/bhyt-keys", requireUser, requireAdmin, async (_req, res) => {
+  try {
+    initFirebase();
+    const snap = await getFirestore().collection("bhytKeys").get();
+    const keys = snap.docs.map(doc => { const d=toClientValue(doc.data()); return {id:doc.id,uid:d.uid,email:d.email,status:d.status,createdAt:d.createdAt,activatedAt:d.activatedAt}; })
+      .sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+    return res.json({ok:true,keys});
+  } catch(error) { console.error("List BHYT keys failed:",error); return res.status(500).json({error:"Could not load BHYT keys."}); }
+});
+app.post("/admin/bhyt-keys", requireUser, requireAdmin, async (req,res)=>{
+  try {
+    initFirebase();
+    const uid=String(req.body?.uid||"").trim();
+    if(!uid) return res.status(400).json({error:"Choose a member account."});
+    const userSnap=await getFirestore().collection("users").doc(uid).get();
+    if(!userSnap.exists || userSnap.data().owner===true || userSnap.data().role==="admin")
+      return res.status(400).json({error:"Only a member account can be assigned a BHYT key."});
+    const plainKey="HD-BHYT-"+randomBytes(12).toString("hex").toUpperCase();
+    const keyHash=bhytKeyHash(plainKey);
+    await getFirestore().collection("bhytKeys").doc(keyHash).set({
+      uid,email:userSnap.data().email||"",status:"active",createdBy:req.user.uid,
+      createdAt:FieldValue.serverTimestamp(),activatedBy:null,activatedAt:null
+    });
+    return res.status(201).json({ok:true,key:plainKey,email:userSnap.data().email||""});
+  } catch(error) { console.error("Create BHYT key failed:",error); return res.status(500).json({error:"Could not create BHYT key."}); }
+});
+app.patch("/admin/bhyt-keys/:id", requireUser, requireAdmin, async (req,res)=>{
+  try {
+    initFirebase();
+    const id=String(req.params.id||"");
+    if(!/^[a-f0-9]{64}$/.test(id)||req.body?.status!=="revoked") return res.status(400).json({error:"Invalid key update."});
+    const ref=getFirestore().collection("bhytKeys").doc(id), snap=await ref.get();
+    if(!snap.exists) return res.status(404).json({error:"Key not found."});
+    await ref.update({status:"revoked",revokedAt:FieldValue.serverTimestamp(),revokedBy:req.user.uid});
+    return res.json({ok:true});
+  } catch(error) { console.error("Revoke BHYT key failed:",error); return res.status(500).json({error:"Could not revoke BHYT key."}); }
+});
+app.get("/bhyt/access", requireUser, async (req,res)=>{
+  try {
+    initFirebase();
+    const profile=await getFirestore().collection("users").doc(req.user.uid).get();
+    const hash=profile.exists?profile.data().bhytKeyHash:null;
+    if(!hash) return res.json({ok:true,allowed:false});
+    const snap=await getFirestore().collection("bhytKeys").doc(hash).get(), key=snap.exists?snap.data():null;
+    return res.json({ok:true,allowed:!!key&&key.status==="active"&&key.uid===req.user.uid&&key.activatedBy===req.user.uid});
+  } catch(error) { console.error("Check BHYT access failed:",error); return res.status(500).json({error:"Could not check BHYT access."}); }
+});
+app.post("/bhyt/activate", requireUser, async (req,res)=>{
+  try {
+    initFirebase();
+    const entered=String(req.body?.key||"").trim().toUpperCase();
+    if(!/^HD-BHYT-[A-F0-9]{24}$/.test(entered)) return res.status(400).json({error:"Key không đúng định dạng."});
+    const hash=bhytKeyHash(entered), ref=getFirestore().collection("bhytKeys").doc(hash), snap=await ref.get();
+    if(!snap.exists) return res.status(404).json({error:"Key không tồn tại."});
+    const d=snap.data();
+    if(d.status!=="active") return res.status(403).json({error:"Key đã bị thu hồi."});
+    if(d.uid!==req.user.uid) return res.status(403).json({error:"Key này đã được cấp cho tài khoản khác."});
+    if(d.activatedBy&&d.activatedBy!==req.user.uid) return res.status(403).json({error:"Key đã được sử dụng bởi tài khoản khác."});
+    await ref.update({activatedBy:req.user.uid,activatedAt:d.activatedAt||FieldValue.serverTimestamp()});
+    await getFirestore().collection("users").doc(req.user.uid).set({bhytKeyHash:hash},{merge:true});
+    return res.json({ok:true,allowed:true});
+  } catch(error) { console.error("Activate BHYT key failed:",error); return res.status(500).json({error:"Không thể kích hoạt Key lúc này."}); }
+});
 
 // Admin user management. The owner account cannot be modified or removed here.
 app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
