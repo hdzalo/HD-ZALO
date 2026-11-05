@@ -47,6 +47,14 @@ async function requireUser(req, res, next) {
     if (!snap.exists) return res.status(403).json({ error: "User profile not found." });
     const profile = snap.data();
     if (profile.status !== "active") return res.status(403).json({ error: "Account is not active." });
+    if (profile.owner !== true && profile.expiresAt) {
+      const expiry = new Date(profile.expiresAt).getTime();
+      if (Number.isFinite(expiry) && expiry <= Date.now()) {
+        await snap.ref.update({ status: "expired" });
+        await getAuth().updateUser(decoded.uid, { disabled: true });
+        return res.status(403).json({ error: "Member account has expired." });
+      }
+    }
     req.user = { uid: decoded.uid, email: decoded.email || profile.email, role: profile.role, owner: profile.owner === true };
     next();
   } catch (error) {
@@ -126,9 +134,14 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
     initFirebase();
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
+    const durationDays = Number(req.body?.durationDays);
     if (!email || password.length < 12) {
       return res.status(400).json({ error: "A valid email and password of at least 12 characters are required." });
     }
+    if (![30, 90, 120].includes(durationDays)) {
+      return res.status(400).json({ error: "Choose an account duration of 30, 90, or 120 days." });
+    }
+    const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
     const auth = getAuth();
     const created = await auth.createUser({ email, password, emailVerified: false, disabled: false });
     await auth.setCustomUserClaims(created.uid, { role: "member", owner: false });
@@ -139,6 +152,8 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
       status: "active",
       owner: false,
       online: false,
+      durationDays,
+      expiresAt,
       createdAt: FieldValue.serverTimestamp()
     };
     await getFirestore().collection("users").doc(created.uid).set(profile);
