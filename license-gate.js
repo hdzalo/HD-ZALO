@@ -22,7 +22,8 @@
   const $ = id => document.getElementById(id);
   const say = value => { $("hdz-license-msg").textContent = value || ""; };
   const meta = user => {
-    $("hdz-license-meta").textContent = user ? (user.email + " • " + user.role + (user.owner ? " • Chủ sở hữu" : "")) : "";
+    const expiry = user && user.expiresAt ? (" • Hết hạn: " + new Date(user.expiresAt).toLocaleString("vi-VN")) : (user && user.owner ? " • Không giới hạn" : "");
+    $("hdz-license-meta").textContent = user ? (user.email + " • " + user.role + (user.owner ? " • Chủ sở hữu" : "") + expiry) : "";
   };
   async function getMe(token) {
     const r = await fetch(API + "/auth/me", {headers:{Authorization:"Bearer " + token}});
