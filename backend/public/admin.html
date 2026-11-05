@@ -74,7 +74,7 @@ td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
 <script>
 const API = location.origin;
 let token = sessionStorage.getItem("hdz_token") || "";
-let currentUser = null;
+let currentUser = null;\nlet cachedUsers = [];
 const $ = id => document.getElementById(id);
 async function request(path, options={}) {
  const headers = {...(options.headers||{}), "Content-Type":"application/json"};
@@ -92,7 +92,32 @@ function showApp(user) {
  currentUser=user; $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
  $("who").textContent=user.email+" • "+(user.role==="admin"?"ADMIN - Quản Trị Viên":user.role==="member"?"Member - Thành Viên":user.role)+" • Owner: "+(user.owner?"Có":"Không");
 }
-async function loadUsers() {
+async function loadBhytKeys(){
+ try{
+  const data=await request("/admin/bhyt-keys"),body=$("bhytKeys");body.replaceChildren();
+  if(!data.keys.length){body.innerHTML='<tr><td colspan="5" class="muted">Chưa có Key nào được tạo.</td></tr>';return;}
+  for(const k of data.keys){
+   const tr=document.createElement("tr"),account=document.createElement("td"),created=document.createElement("td"),activated=document.createElement("td"),status=document.createElement("td"),action=document.createElement("td");
+   account.textContent=k.email||k.uid;created.textContent=k.createdAt?new Date(k.createdAt).toLocaleString("vi-VN"):"—";
+   activated.textContent=k.activatedAt?"Đã kích hoạt":"Chưa kích hoạt";status.className="status "+(k.status==="active"?"active":"disabled");status.textContent=k.status==="active"?"Đang hoạt động":"Đã thu hồi";
+   if(k.status==="active"){const b=document.createElement("button");b.className="danger";b.textContent="Thu hồi";b.addEventListener("click",async()=>{if(!confirm("Thu hồi Key của "+(k.email||k.uid)+"?"))return;b.disabled=true;try{await request("/admin/bhyt-keys/"+encodeURIComponent(k.id),{method:"PATCH",body:JSON.stringify({status:"revoked"})});await loadBhytKeys();}catch(e){$("bhytKeyListMsg").textContent=e.message;b.disabled=false;}});action.append(b);}else action.textContent="—";
+   tr.append(account,created,activated,status,action);body.append(tr);
+  }$("bhytKeyListMsg").textContent="";
+ }catch(e){$("bhytKeyListMsg").textContent=e.message;}
+}
+$("bhytKeyForm").addEventListener("submit",async e=>{
+ e.preventDefault();const uid=$("bhytKeyMember").value;if(!uid){$("bhytKeyResult").textContent="Hãy chọn tài khoản Member.";return;}
+ $("bhytKeyResult").textContent="Đang tạo Key...";
+ try{
+  const data=await request("/admin/bhyt-keys",{method:"POST",body:JSON.stringify({uid})});
+  const wrap=document.createElement("div");wrap.style.cssText="padding:12px;border:1px solid #40536c;border-radius:10px;background:#0b111a";
+  const label=document.createElement("div");label.className="small";label.textContent="KEY MỚI — chỉ hiển thị lần này";
+  const code=document.createElement("strong");code.style.cssText="display:block;margin:8px 0;letter-spacing:.08em;word-break:break-all";code.textContent=data.key;
+  const copy=document.createElement("button");copy.className="secondary";copy.textContent="Sao chép Key";copy.addEventListener("click",async()=>{await navigator.clipboard.writeText(data.key);copy.textContent="Đã sao chép";});
+  wrap.append(label,code,copy);$("bhytKeyResult").replaceChildren(wrap);await loadBhytKeys();
+ }catch(err){$("bhytKeyResult").textContent=err.message;}
+});
+\nasync function loadUsers() {
  $("listMsg").textContent="Đang tải...";
  try {
   const data=await request("/admin/users");
