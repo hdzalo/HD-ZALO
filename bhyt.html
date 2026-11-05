@@ -14,7 +14,6 @@ main{max-width:1320px;margin:0 auto;padding:30px 28px 60px}.top{display:flex;ali
 <body>
 <main>
 <header class="top"><div class="brand"><div class="mark">HD</div><div><div class="eyebrow">HD ZALO · Tiện ích</div><div class="title">Check Bảo Hiểm Y Tế</div><div class="sub">Tra cứu theo danh sách · xác minh thủ công trên cổng BHXH Việt Nam</div></div></div><span class="pill">DỮ LIỆU LƯU TẠI MÁY</span></header>
-<div class="notice"><b>Lưu ý bảo mật:</b> Chỉ tra cứu dữ liệu bạn được phép xử lý. Công cụ không tự vượt CAPTCHA, không gửi danh sách lên máy chủ HD ZALO và không tự động truy vấn BHXH. Mỗi hồ sơ cần được xác minh thủ công trên trang chính thức.</div>
 <div class="grid">
 <section class="card"><h2>1. Nhập danh sách cần tra cứu</h2><p class="hint">Mỗi dòng gồm: Mã BHXH/BHYT, Họ tên, Ngày sinh. Có thể phân cách bằng Tab, dấu | hoặc dấu phẩy. Ngày sinh: dd/mm/yyyy hoặc yyyy.</p>
 <textarea id="bulk" class="field" placeholder="Mã BHYT&#9;HỌ VÀ TÊN&#9;NGÀY SINH&#10;0123456789&#9;NGUYEN VAN A&#9;01/01/1990"></textarea>
@@ -24,7 +23,7 @@ main{max-width:1320px;margin:0 auto;padding:30px 28px 60px}.top{display:flex;ali
 <section class="card"><h2>2. Quy trình xác minh</h2><p class="hint">Mở từng hồ sơ trên cổng BHXH, hoàn thành CAPTCHA và tự ghi nhận kết quả.</p>
 <ol style="padding-left:19px;color:#c5cfdd;font-size:13px;line-height:2"><li>Chọn <b>Mở cổng tra cứu</b> ở hồ sơ cần xử lý.</li><li>Dùng nút <b>Sao chép</b> để dán mã số, họ tên và ngày sinh vào biểu mẫu chính thức.</li><li>Tự xác minh CAPTCHA và bấm Tra cứu trên cổng BHXH.</li><li>Quay lại HD ZALO, chọn trạng thái và ghi chú kết quả.</li></ol>
 <button class="btn primary" id="portal">Mở cổng tra cứu BHYT chính thức ↗</button>
-<div class="foot">Nguồn: baohiemxahoi.gov.vn · Công cụ không đọc hoặc can thiệp CAPTCHA.</div>
+
 </section>
 </div>
 <div class="stats"><div class="stat"><b id="total">0</b><span>Tổng hồ sơ</span></div><div class="stat"><b id="pending">0</b><span>Chưa xác minh</span></div><div class="stat"><b id="valid">0</b><span>Còn giá trị</span></div><div class="stat"><b id="other">0</b><span>Hết hạn / lỗi / khác</span></div></div>
