@@ -5,6 +5,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const app = express();
 app.use(express.json({ limit: "32kb" }));
+app.use(express.static("public"));
 
 // The API uses bearer tokens, not cookies. Allow the dashboard and Chrome extension
 // to call it from their own origins.
