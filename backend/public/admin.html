@@ -82,7 +82,8 @@ td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
 <script>
 const API = location.origin;
 let token = sessionStorage.getItem("hdz_token") || "";
-let currentUser = null;\nlet cachedUsers = [];
+let currentUser = null;
+let cachedUsers = [];
 const $ = id => document.getElementById(id);
 async function request(path, options={}) {
  const headers = {...(options.headers||{}), "Content-Type":"application/json"};
