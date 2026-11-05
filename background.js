@@ -1,4 +1,5 @@
 let hdzLicenseCheckedAt=0,hdzLicenseValid=false;
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==="local"&&(changes.hdz_license_token||changes.hdz_license_refresh)){hdzLicenseCheckedAt=0;hdzLicenseValid=false;}});
 async function V(){
   if(Date.now()-hdzLicenseCheckedAt<30000)return hdzLicenseValid;
   try{
