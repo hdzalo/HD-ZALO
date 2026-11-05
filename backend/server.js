@@ -172,11 +172,14 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
     }
     const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
     const auth = getAuth();
-    const created = await auth.createUser({ email, password, emailVerified: false, disabled: false });
+    const uid = String(req.body?.uid || "").trim();
+    const displayName = String(req.body?.displayName || "").trim();
+    const created = await auth.createUser({ ...(uid ? { uid } : {}), email, password, displayName: displayName || undefined, emailVerified: false, disabled: false });
     await auth.setCustomUserClaims(created.uid, { role: "member", owner: false });
     const profile = {
       uid: created.uid,
       email,
+      displayName: displayName || email.split("@")[0],
       role: "member",
       status: "active",
       owner: false,
@@ -205,6 +208,10 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
       return res.status(403).json({ error: "The owner account cannot be changed here." });
     }
     const updates = {};
+    if (typeof req.body?.displayName === "string") updates.displayName = req.body.displayName.trim().slice(0, 80);
+    if (typeof req.body?.password === "string" && req.body.password.length >= 12) {
+      await getAuth().updateUser(uid, { password: req.body.password });
+    }
     if (typeof req.body?.status === "string" && ["active", "disabled"].includes(req.body.status)) {
       updates.status = req.body.status;
     }
@@ -221,6 +228,153 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
   } catch (error) {
     console.error("Update member failed:", error);
     return res.status(500).json({ error: "Could not update member." });
+  }
+});
+
+
+// Delete a member. Only the owner admin can call this route.
+app.delete("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const uid = String(req.params.uid || "");
+    const ref = getFirestore().collection("users").doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: "User not found." });
+    if (snap.data().owner === true || uid === req.user.uid) return res.status(403).json({ error: "The owner account cannot be deleted." });
+    await getAuth().deleteUser(uid).catch(error => { if (error.code !== "auth/user-not-found") throw error; });
+    await ref.delete();
+    return res.json({ ok: true, uid });
+  } catch (error) {
+    console.error("Delete member failed:", error);
+    return res.status(500).json({ error: "Could not delete member." });
+  }
+});
+
+// Allow a user to update only their own online presence; owner admin may manage any member.
+app.patch("/users/:uid/online", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    const uid = String(req.params.uid || "");
+    if (uid !== req.user.uid && req.user.owner !== true) return res.status(403).json({ error: "Cannot change another user's presence." });
+    if (typeof req.body?.online !== "boolean") return res.status(400).json({ error: "online must be boolean." });
+    await getFirestore().collection("users").doc(uid).update({ online: req.body.online, updatedAt: FieldValue.serverTimestamp() });
+    return res.json({ ok: true, uid, online: req.body.online });
+  } catch (error) {
+    console.error("Update presence failed:", error);
+    return res.status(500).json({ error: "Could not update presence." });
+  }
+});
+
+// Authenticated, owner-scoped data API for the legacy extension data collections.
+const DATA_COLLECTIONS = new Set(["messageTemplates", "zaloAccounts", "settings", "deviceSessions"]);
+function toClientValue(value) {
+  if (value && typeof value.toDate === "function") return value.toDate().toISOString();
+  if (Array.isArray(value)) return value.map(toClientValue);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, toClientValue(v)]));
+  return value;
+}
+function canAccessDataDoc(collection, id, data, user) {
+  if (user.owner === true) return true;
+  if (collection === "settings") return id === user.uid;
+  if (collection === "deviceSessions") return data.userId === user.uid;
+  return data.createdBy === user.uid;
+}
+app.get("/data/:collection", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    const collection = req.params.collection;
+    if (!DATA_COLLECTIONS.has(collection)) return res.status(404).json({ error: "Unknown data collection." });
+    if (collection === "settings") {
+      const id = String(req.query.id || req.user.uid);
+      if (id !== req.user.uid && req.user.owner !== true) return res.status(403).json({ error: "Cannot read another user's settings." });
+      const snap = await getFirestore().collection(collection).doc(id).get();
+      return res.json({ ok: true, item: snap.exists ? { id: snap.id, ...toClientValue(snap.data()) } : null });
+    }
+    let query = getFirestore().collection(collection);
+    if (collection === "messageTemplates" || collection === "zaloAccounts") query = query.where("createdBy", "==", req.user.uid);
+    if (collection === "deviceSessions") query = query.where("userId", "==", req.user.uid);
+    if (collection === "deviceSessions" && req.query.accountId) {
+      query = query.where("accountId", "==", String(req.query.accountId));
+      if (req.query.active === "true") query = query.where("lastSeen", ">=", new Date(Date.now() - 5 * 60 * 1000));
+      const snap = await query.get();
+      return res.json({ ok: true, count: snap.size, items: snap.docs.map(d => ({ id: d.id, ...toClientValue(d.data()) })) });
+    }
+    const snap = await query.get();
+    const items = snap.docs.map(d => ({ id: d.id, ...toClientValue(d.data()) }));
+    if (collection === "messageTemplates") items.sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    return res.json({ ok: true, items });
+  } catch (error) {
+    console.error("Read legacy data failed:", error);
+    return res.status(500).json({ error: "Could not read data." });
+  }
+});
+app.post("/data/:collection", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    const collection = req.params.collection;
+    if (!DATA_COLLECTIONS.has(collection)) return res.status(404).json({ error: "Unknown data collection." });
+    const body = req.body && typeof req.body === "object" ? { ...req.body } : {};
+    delete body.password;
+    if (collection === "settings") {
+      const id = String(body.id || req.user.uid);
+      if (id !== req.user.uid && req.user.owner !== true) return res.status(403).json({ error: "Cannot write another user's settings." });
+      delete body.id;
+      await getFirestore().collection(collection).doc(id).set(body, { merge: true });
+      return res.json({ ok: true, id });
+    }
+    if (collection === "deviceSessions") {
+      const id = String(body.id || body.deviceId || "");
+      if (!id) return res.status(400).json({ error: "Device session ID is required." });
+      body.userId = req.user.uid;
+      body.deviceId = id;
+      body.lastSeen = FieldValue.serverTimestamp();
+      await getFirestore().collection(collection).doc(id).set(body, { merge: true });
+      return res.json({ ok: true, id });
+    }
+    body.createdBy = req.user.uid;
+    body.createdAt = body.createdAt || FieldValue.serverTimestamp();
+    body.updatedAt = FieldValue.serverTimestamp();
+    const ref = await getFirestore().collection(collection).add(body);
+    return res.status(201).json({ ok: true, id: ref.id });
+  } catch (error) {
+    console.error("Create legacy data failed:", error);
+    return res.status(500).json({ error: "Could not create data." });
+  }
+});
+app.patch("/data/:collection/:id", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    const collection = req.params.collection, id = String(req.params.id || "");
+    if (!DATA_COLLECTIONS.has(collection)) return res.status(404).json({ error: "Unknown data collection." });
+    const ref = getFirestore().collection(collection).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: "Data not found." });
+    if (!canAccessDataDoc(collection, id, snap.data(), req.user)) return res.status(403).json({ error: "Access denied." });
+    const updates = req.body && typeof req.body === "object" ? { ...req.body } : {};
+    delete updates.id; delete updates.uid; delete updates.createdBy; delete updates.userId; delete updates.password;
+    if (collection === "deviceSessions") updates.lastSeen = FieldValue.serverTimestamp();
+    else updates.updatedAt = FieldValue.serverTimestamp();
+    await ref.update(updates);
+    return res.json({ ok: true, id });
+  } catch (error) {
+    console.error("Update legacy data failed:", error);
+    return res.status(500).json({ error: "Could not update data." });
+  }
+});
+app.delete("/data/:collection/:id", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    const collection = req.params.collection, id = String(req.params.id || "");
+    if (!DATA_COLLECTIONS.has(collection)) return res.status(404).json({ error: "Unknown data collection." });
+    const ref = getFirestore().collection(collection).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return res.json({ ok: true, id });
+    if (!canAccessDataDoc(collection, id, snap.data(), req.user)) return res.status(403).json({ error: "Access denied." });
+    await ref.delete();
+    return res.json({ ok: true, id });
+  } catch (error) {
+    console.error("Delete legacy data failed:", error);
+    return res.status(500).json({ error: "Could not delete data." });
   }
 });
 
