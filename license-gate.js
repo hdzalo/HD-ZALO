@@ -49,7 +49,7 @@
   document.documentElement.append(style);
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
-  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2>HD ZALO</h2><div id="hdz-license-tagline">Tool Zalo Liên Hệ Telegram hdtoolv1</div></div></div><p>ĐĂNG NHẬP HỆ THỐNG<br>Nhập thông tin tài khoản để tiếp tục.</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
+  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2>HD ZALO</h2><div id="hdz-license-tagline">Tool Zalo Liên Hệ Telegram hdtoolv1</div></div></div><p>ĐĂNG NHẬP HỆ THỐNG<br>Liên hệ telegram hdtoolv1 nhận tài khoản được phê duyệt mới có quyền truy cập</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
   document.documentElement.append(shield);
   const $ = id => document.getElementById(id);
   const say = value => { $("hdz-license-msg").textContent = value || ""; };
@@ -87,6 +87,24 @@
   }
   $("hdz-license-form").addEventListener("submit", async e => {
     e.preventDefault();
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const audio = new AudioCtx();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.16);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.start();
+        oscillator.stop(audio.currentTime + 0.17);
+        oscillator.onended = () => audio.close();
+      }
+    } catch (soundError) { console.debug("[HD ZALO] Login sound unavailable:", soundError); }
     const button = $("hdz-license-form").querySelector("button");
     button.disabled = true; say("Đang xác thực tài khoản...");
     try {
