@@ -1,0 +1,70 @@
+(() => {
+  const API = "https://hd-zalo.onrender.com";
+  const TOKEN_KEY = "hdz_license_token";
+  const REFRESH_KEY = "hdz_license_refresh";
+  const style = document.createElement("style");
+  style.textContent = `
+    #hdz-license-shield{position:fixed;inset:0;z-index:2147483647;background:#0b0d12;color:#eef2f8;display:flex;align-items:center;justify-content:center;padding:22px;font:14px system-ui,sans-serif}
+    #hdz-license-shield *{box-sizing:border-box}
+    #hdz-license-card{width:100%;max-width:390px;background:#141923;border:1px solid #30394a;border-radius:16px;padding:24px;box-shadow:0 18px 60px #0008}
+    #hdz-license-card h2{margin:0 0 7px;font-size:21px}
+    #hdz-license-card p{color:#aab5c5;line-height:1.5}
+    #hdz-license-card input{width:100%;margin:7px 0;padding:12px;border-radius:9px;border:1px solid #394458;background:#0c111a;color:#fff;font:inherit}
+    #hdz-license-card button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#9877ff;color:#fff;font-weight:700;cursor:pointer}
+    #hdz-license-msg{min-height:22px;color:#ff9aa9;margin-top:10px;line-height:1.4}
+    #hdz-license-meta{font-size:12px;color:#aab5c5;margin-top:12px}
+  `;
+  document.documentElement.append(style);
+  const shield = document.createElement("div");
+  shield.id = "hdz-license-shield";
+  shield.innerHTML = '<div id="hdz-license-card"><h2>HD ZALO</h2><p>Đăng nhập tài khoản Member hoặc Admin để sử dụng tiện ích.</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
+  document.documentElement.append(shield);
+  const $ = id => document.getElementById(id);
+  const say = value => { $("hdz-license-msg").textContent = value || ""; };
+  const meta = user => {
+    $("hdz-license-meta").textContent = user ? (user.email + " • " + user.role + (user.owner ? " • Chủ sở hữu" : "")) : "";
+  };
+  async function getMe(token) {
+    const r = await fetch(API + "/auth/me", {headers:{Authorization:"Bearer " + token}});
+    const d = await r.json().catch(()=>({}));
+    if (!r.ok) throw new Error(d.error || "Phiên đăng nhập không hợp lệ.");
+    return d.user;
+  }
+  async function validateSaved() {
+    const saved = await chrome.storage.local.get([TOKEN_KEY, REFRESH_KEY]);
+    if (!saved[TOKEN_KEY]) return false;
+    try {
+      const user = await getMe(saved[TOKEN_KEY]);
+      meta(user); shield.remove(); return true;
+    } catch (first) {
+      if (saved[REFRESH_KEY]) {
+        try {
+          const r = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY]})});
+          const d = await r.json().catch(()=>({}));
+          if (r.ok && d.token) {
+            await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken || saved[REFRESH_KEY]});
+            const user = await getMe(d.token); meta(user); shield.remove(); return true;
+          }
+          throw new Error(d.error || "Tài khoản đã hết hạn hoặc bị khóa.");
+        } catch (e) { await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]); say(e.message); return false; }
+      }
+      await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]);
+      say(first.message); return false;
+    }
+  }
+  $("hdz-license-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const button = $("hdz-license-form").querySelector("button");
+    button.disabled = true; say("Đang xác thực tài khoản...");
+    try {
+      const r = await fetch(API + "/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("hdz-license-email").value.trim(),password:$("hdz-license-password").value})});
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) throw new Error(d.error || "Đăng nhập thất bại.");
+      await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken});
+      const user = await getMe(d.token);
+      meta(user); shield.remove();
+    } catch (error) { say(error.message || "Không thể kết nối máy chủ."); }
+    finally { button.disabled = false; }
+  });
+  validateSaved().catch(error => say(error.message || "Không thể kiểm tra tài khoản."));
+})();
