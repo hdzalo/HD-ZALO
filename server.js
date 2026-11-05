@@ -334,7 +334,7 @@ app.post("/data/:collection", requireUser, async (req, res) => {
       await getFirestore().collection(collection).doc(id).set(body, { merge: true });
       return res.json({ ok: true, id });
     }
-    body.createdBy = req.user.uid;
+    body.createdBy = req.user.owner === true ? String(body.createdBy || req.user.uid) : req.user.uid;
     body.createdAt = body.createdAt || FieldValue.serverTimestamp();
     body.updatedAt = FieldValue.serverTimestamp();
     const ref = await getFirestore().collection(collection).add(body);
