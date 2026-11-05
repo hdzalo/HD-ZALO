@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HD ZALO • Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#141923;--line:#273142;--text:#eef2f8;--muted:#9aa7b8;--accent:#9b7bff;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Inter,system-ui,Segoe UI,sans-serif}
+.wrap{max-width:1100px;margin:38px auto;padding:0 18px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.brand{font-size:23px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--accent)}.muted{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input,button{font:inherit;border-radius:9px;padding:11px 12px;border:1px solid var(--line)}
+input{width:100%;background:#0d121a;color:var(--text);outline:none}input:focus{border-color:var(--accent)}
+button{background:var(--accent);color:#fff;border:0;font-weight:700;cursor:pointer}button.secondary{background:#293346}button.danger{background:#9f3449}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
+.note{margin-top:12px;color:var(--muted);min-height:20px}.status{font-weight:700}.active{color:var(--good)}.disabled{color:var(--bad)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-size:12px;text-transform:uppercase}
+.small{font-size:12px;color:var(--muted);word-break:break-all}.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{margin:18px auto}.panel{padding:16px}table{font-size:13px}th,td{padding:9px 5px}.toolbar{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><div class="brand">HD <span>ZALO</span> <span class="muted">/ ADMIN</span></div><button id="logout" class="secondary hidden">Đăng xuất</button></div>
+ <section id="login" class="panel" style="max-width:440px;margin:8vh auto">
+  <h1>Đăng nhập quản trị</h1><p class="muted">Chỉ tài khoản Admin được cấp quyền mới truy cập được.</p>
+  <form id="loginForm"><div style="display:grid;gap:12px"><input id="email" type="email" placeholder="Email Admin" autocomplete="username" required><input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button>Đăng nhập</button></div></form>
+  <div id="loginMsg" class="note" role="status"></div>
+ </section>
+ <main id="app" class="hidden">
+  <div class="panel"><h1>Quản lý thành viên</h1><div class="muted" id="who"></div></div>
+  <section class="panel">
+   <h2>Tạo tài khoản Member</h2>
+   <form id="createForm">
+    <div class="grid"><input id="newEmail" type="email" placeholder="Email thành viên" required><input id="newPassword" type="password" placeholder="Mật khẩu (ít nhất 12 ký tự)" minlength="12" required></div>
+    <div class="actions"><button>Tạo Member</button></div>
+   </form><div id="createMsg" class="note" role="status"></div>
+  </section>
+  <section class="panel">
+   <div class="toolbar"><div><h2 style="margin-bottom:4px">Danh sách tài khoản</h2><div class="muted" id="count"></div></div><button id="refresh" class="secondary">Làm mới</button></div>
+   <div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="users"></tbody></table></div>
+   <div id="listMsg" class="note" role="status"></div>
+  </section>
+ </main>
+</div>
+<script>
+const API = location.origin;
+let token = sessionStorage.getItem("hdz_token") || "";
+let currentUser = null;
+const $ = id => document.getElementById(id);
+async function request(path, options={}) {
+ const headers = {...(options.headers||{}), "Content-Type":"application/json"};
+ if(token) headers.Authorization = "Bearer " + token;
+ const response = await fetch(API + path, {...options, headers});
+ const data = await response.json().catch(()=>({error:"Phản hồi máy chủ không hợp lệ."}));
+ if(!response.ok) throw new Error(data.error || ("HTTP " + response.status));
+ return data;
+}
+function showLogin(message="") {
+ $("login").classList.remove("hidden"); $("app").classList.add("hidden"); $("logout").classList.add("hidden");
+ $("loginMsg").textContent=message;
+}
+function showApp(user) {
+ currentUser=user; $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
+ $("who").textContent=user.email+" • "+user.role+" • Owner: "+(user.owner?"Có":"Không");
+}
+async function loadUsers() {
+ $("listMsg").textContent="Đang tải...";
+ try {
+  const data=await request("/admin/users");
+  $("count").textContent=data.users.length+" tài khoản";
+  $("users").replaceChildren();
+  for(const u of data.users) {
+   const tr=document.createElement("tr");
+   const email=document.createElement("td"); email.textContent=u.email||u.uid; 
+   const role=document.createElement("td"); role.textContent=u.role||"member";
+   const status=document.createElement("td"); status.className="status "+(u.status==="active"?"active":"disabled"); status.textContent=u.status||"unknown";
+   const action=document.createElement("td");
+   if(u.owner || u.uid===currentUser.uid) action.textContent="Tài khoản chủ sở hữu";
+   else {
+    const b=document.createElement("button"); b.className=u.status==="active"?"danger":"secondary";
+    b.textContent=u.status==="active"?"Khóa":"Mở khóa";
+    b.addEventListener("click",async()=>{
+     b.disabled=true;
+     try {await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}
+     catch(e){$("listMsg").textContent=e.message;b.disabled=false;}
+    });
+    action.append(b);
+   }
+   tr.append(email,role,status,action); $("users").append(tr);
+  }
+  $("listMsg").textContent="";
+ } catch(e) { $("listMsg").textContent=e.message; }
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault(); $("loginMsg").textContent="Đang đăng nhập...";
+ try {
+  const data=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});
+  token=data.token; sessionStorage.setItem("hdz_token",token); $("password").value="";
+  const me=await request("/auth/me");
+  if(me.user.role!=="admin") throw new Error("Tài khoản không có quyền Admin.");
+  showApp(me.user); await loadUsers();
+ } catch(err){token="";sessionStorage.removeItem("hdz_token");showLogin(err.message);}
+});
+$("createForm").addEventListener("submit",async e=>{
+ e.preventDefault(); $("createMsg").textContent="Đang tạo...";
+ try {
+  const data=await request("/admin/users",{method:"POST",body:JSON.stringify({email:$("newEmail").value,password:$("newPassword").value})});
+  $("createMsg").textContent="Đã tạo Member: "+data.user.email;
+  $("createForm").reset(); await loadUsers();
+ } catch(err){$("createMsg").textContent=err.message;}
+});
+$("refresh").addEventListener("click",loadUsers);
+$("logout").addEventListener("click",()=>{token="";sessionStorage.removeItem("hdz_token");currentUser=null;showLogin("Đã đăng xuất.");});
+(async()=>{
+ if(!token)return showLogin();
+ try {const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Không có quyền Admin.");showApp(me.user);await loadUsers();}
+ catch(e){token="";sessionStorage.removeItem("hdz_token");showLogin("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.");}
+})();
+</script>
+</body></html>
