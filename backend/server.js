@@ -114,6 +114,34 @@ app.post("/auth/login", async (req, res) => {
   }
 });
 
+app.post("/auth/refresh", async (req, res) => {
+  try {
+    const apiKey = process.env.FIREBASE_WEB_API_KEY;
+    const refreshToken = String(req.body?.refreshToken || "");
+    if (!apiKey || !refreshToken) return res.status(400).json({ error: "Refresh token is required." });
+    const response = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken })
+    });
+    const result = await response.json();
+    if (!response.ok) return res.status(401).json({ error: "Session expired. Please sign in again." });
+    const decoded = await getAuth().verifyIdToken(result.id_token, true);
+    const snap = await getFirestore().collection("users").doc(decoded.uid).get();
+    if (!snap.exists || snap.data().status !== "active") return res.status(403).json({ error: "Account is not active." });
+    const profile = snap.data();
+    if (profile.owner !== true && profile.expiresAt && new Date(profile.expiresAt).getTime() <= Date.now()) {
+      await snap.ref.update({ status: "expired" });
+      await getAuth().updateUser(decoded.uid, { disabled: true });
+      return res.status(403).json({ error: "Member account has expired." });
+    }
+    return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
+  } catch (error) {
+    console.error("Token refresh failed:", error);
+    return res.status(401).json({ error: "Session expired. Please sign in again." });
+  }
+});
+
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
 
 // Admin user management. The owner account cannot be modified or removed here.
