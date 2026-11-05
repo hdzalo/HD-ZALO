@@ -56,8 +56,9 @@ async function requireUser(req, res, next) {
 }
 
 function requireAdmin(req, res, next) {
-  if (req.user?.role !== "admin" || (req.user.owner !== true && req.user.role !== "admin")) {
-    return res.status(403).json({ error: "Admin access required." });
+  // Only the explicitly provisioned owner account may manage members.
+  if (req.user?.role !== "admin" || req.user.owner !== true) {
+    return res.status(403).json({ error: "Owner admin access required." });
   }
   next();
 }
