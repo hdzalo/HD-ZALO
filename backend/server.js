@@ -55,7 +55,7 @@ async function requireUser(req, res, next) {
         return res.status(403).json({ error: "Member account has expired." });
       }
     }
-    req.user = { uid: decoded.uid, email: decoded.email || profile.email, role: profile.role, owner: profile.owner === true, expiresAt: profile.expiresAt || null, durationDays: profile.durationDays || null };
+    req.user = { uid: decoded.uid, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
     next();
   } catch (error) {
     console.warn("Authentication rejected:", error.code || error.message);
