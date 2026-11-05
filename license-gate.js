@@ -33,7 +33,10 @@
     #hdz-license-shield *{box-sizing:border-box}
     #hdz-license-card{width:100%;max-width:330px;background:#111;border:1px solid #3a3a3a;border-radius:18px;padding:22px 20px;box-shadow:0 24px 70px #000b;position:relative;overflow:hidden}
     #hdz-license-card:before{content:"";display:block;width:34px;height:4px;border-radius:9px;background:#f5f5f5;margin:0 0 17px}
-    #hdz-license-card h2{margin:0 0 6px;font-size:22px;letter-spacing:1.8px;font-weight:800;color:#fff}
+    #hdz-license-brand{display:flex;align-items:center;gap:13px;margin-bottom:8px}
+    #hdz-license-logo{font-size:37px;line-height:1;font-weight:950;font-style:italic;letter-spacing:-5px;color:#080808;background:#f5f5f5;border-radius:9px;padding:7px 13px 9px 9px;box-shadow:5px 5px 0 #555}
+    #hdz-license-card h2{margin:0;font-size:22px;letter-spacing:1.5px;font-weight:900;color:#fff}
+    #hdz-license-tagline{font-size:11px;color:#aaa;letter-spacing:.2px;margin-top:3px}
     #hdz-license-card p{color:#aaa;line-height:1.55;margin:0 0 14px}
     #hdz-license-card input{width:100%;margin:6px 0;padding:12px 13px;border-radius:10px;border:1px solid #3b3b3b;background:#090909;color:#fff;font:inherit;outline:none}
     #hdz-license-card input:focus{border-color:#eee;box-shadow:0 0 0 3px #fff1}
@@ -46,7 +49,7 @@
   document.documentElement.append(style);
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
-  shield.innerHTML = '<div id="hdz-license-card"><h2>HD ZALO</h2><p>ĐĂNG NHẬP HỆ THỐNG<br>Nhập thông tin tài khoản để tiếp tục.</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
+  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2>HD ZALO</h2><div id="hdz-license-tagline">Tool Zalo Liên Hệ Telegram hdtoolv1</div></div></div><p>ĐĂNG NHẬP HỆ THỐNG<br>Nhập thông tin tài khoản để tiếp tục.</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
   document.documentElement.append(shield);
   const $ = id => document.getElementById(id);
   const say = value => { $("hdz-license-msg").textContent = value || ""; };
