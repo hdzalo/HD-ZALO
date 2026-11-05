@@ -31,3 +31,56 @@ select.input-field option{background:#fff!important;color:#17365d!important}
 input,textarea,select{accent-color:#1976d2}
 button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(25,118,210,.28)!important;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.glass-card-hover,.btn-primary,.btn-ghost,.sidebar-item{transition:all .18s ease!important}}
+
+/* HD ZALO monochrome redesign */
+:root{color-scheme:dark}
+html,body,#root{background:#090909!important;color:#f5f5f5!important}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif!important;background:#090909!important;color:#f5f5f5!important}
+#root{filter:grayscale(1)}
+.glass-card,.glass-card-hover{background:#151515!important;border:1px solid #303030!important;box-shadow:0 14px 38px #0008!important}
+.glass-card-hover:hover{background:#1c1c1c!important;border-color:#555!important}
+.btn-primary{background:#f2f2f2!important;color:#090909!important;border:1px solid #fff!important;box-shadow:none!important}
+.btn-primary:hover{background:#d9d9d9!important}
+.btn-ghost,.btn-danger{background:#171717!important;color:#eee!important;border:1px solid #444!important}
+.input-field{background:#0d0d0d!important;color:#fff!important;border-color:#414141!important}
+.input-field:focus{border-color:#eee!important;--tw-ring-color:#ffffff40!important}
+.sidebar-item,.sidebar-item-active{color:#aaa!important}
+.sidebar-item:hover,.sidebar-item-active{background:#242424!important;color:#fff!important;border-color:#555!important}
+.status-pending,.status-sending,.status-sent,.status-failed,.status-need_review,.status-skipped{background:#242424!important;color:#eee!important;border-color:#555!important}
+.text-violet-400,.text-blue-400,.text-green-400,.text-yellow-400,.text-red-400,.text-orange-400{color:#e5e5e5!important}
+.bg-violet-500,.bg-blue-500,.bg-green-500,.bg-yellow-500,.bg-red-500{background-color:#777!important}
+.border-violet-500\/20,.border-blue-500\/20,.border-white\/8,.border-white\/10{border-color:#383838!important}
+.bg-dark-900,.bg-dark-800,.bg-dark-800\/40,.bg-dark-800\/80{background-color:#090909!important}
+.text-slate-100,.text-slate-200,.text-slate-300{color:#f4f4f4!important}
+.text-slate-400,.text-slate-500,.text-slate-600{color:#a1a1a1!important}
+
+/* Wide horizontal sign-in panel for the main dashboard */
+@media (min-width:640px){
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{
+    width:min(920px,calc(100vw - 64px))!important;max-width:920px!important;
+    display:grid!important;grid-template-columns:minmax(250px,.82fr) minmax(380px,1.18fr);
+    align-items:center;gap:34px;padding:34px;background:#101010;border:1px solid #353535;border-radius:26px;
+    box-shadow:0 28px 90px #000a;
+  }
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>.text-center{
+    text-align:left!important;margin:0!important;padding:24px 10px;
+  }
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>.text-center>div{
+    margin-left:0!important;
+  }
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>.glass-card{
+    padding:30px!important;background:#181818!important;border:1px solid #414141!important;border-radius:20px!important;
+  }
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>p{
+    grid-column:1/-1;margin:0!important;padding-top:16px;border-top:1px solid #303030;
+  }
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center form.space-y-4{
+    display:grid;grid-template-columns:1fr 1fr;gap:14px!important;
+  }
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center form.space-y-4>div{min-width:0}
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center form.space-y-4>button{grid-column:1/-1}
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center .mt-6.p-4{grid-column:1/-1}
+}
+@media (max-width:639px){
+  #root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{max-width:440px!important}
+}
