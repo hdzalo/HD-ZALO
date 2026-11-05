@@ -126,7 +126,8 @@ $("bhytKeyForm").addEventListener("submit",async e=>{
   wrap.append(label,code,copy);$("bhytKeyResult").replaceChildren(wrap);await loadBhytKeys();
  }catch(err){$("bhytKeyResult").textContent=err.message;}
 });
-\nasync function loadUsers() {
+
+async function loadUsers() {
  $("listMsg").textContent="Đang tải...";
  try {
   const data=await request("/admin/users");
