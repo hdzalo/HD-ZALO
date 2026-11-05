@@ -116,6 +116,7 @@ app.post("/auth/login", async (req, res) => {
 
 app.post("/auth/refresh", async (req, res) => {
   try {
+    initFirebase();
     const apiKey = process.env.FIREBASE_WEB_API_KEY;
     const refreshToken = String(req.body?.refreshToken || "");
     if (!apiKey || !refreshToken) return res.status(400).json({ error: "Refresh token is required." });
