@@ -115,3 +115,44 @@ body,#root{background:#080808!important;color:#f5f5f5!important;font-family:Inte
 #root .min-h-screen.bg-dark-900.flex.items-center.justify-center form.space-y-4>button{grid-column:1/-1!important;width:100%!important;justify-content:center!important}
 #root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>p{grid-column:1/-1!important;margin:0!important;padding-top:14px!important;border-top:1px solid #303030!important}
 @media(max-width:760px){#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{grid-template-columns:1fr!important;width:min(520px,calc(100vw - 24px))!important;padding:18px!important;gap:10px!important}#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>.text-center{padding:10px!important}#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>.glass-card{padding:20px!important}}
+
+/* BLACK GLASS dashboard refresh — visual layer only */
+html,body,#root{background:#080808!important;color:#f4f4f4!important}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif!important}
+#root .flex.h-screen.bg-dark-900{background:radial-gradient(ellipse at 58% -18%,#292929 0,#101010 44%,#070707 100%)!important}
+#root aside.fixed{background:linear-gradient(180deg,#111 0%,#090909 100%)!important;border-right:1px solid #343434!important;box-shadow:12px 0 42px #0008!important}
+#root aside.fixed>div:first-child{min-height:88px!important;padding:20px!important;border-bottom:1px solid #333!important}
+#root aside.fixed>div:first-child>div:first-child{background:linear-gradient(145deg,#fff,#aaa)!important;border-radius:10px!important;padding:7px 12px 9px 8px!important;box-shadow:0 4px 16px #fff2!important}
+#root aside.fixed>div:first-child span{font-size:25px!important;letter-spacing:-.16em!important;color:#090909!important;font-style:italic!important}
+#root aside.fixed nav{padding:14px!important}
+#root .sidebar-item,#root .sidebar-item-active{display:flex!important;align-items:center!important;gap:13px!important;min-height:46px!important;padding:0 14px!important;border-radius:12px!important;border:1px solid transparent!important;color:#aaa!important;margin:4px 0!important}
+#root .sidebar-item:hover{background:#202020!important;border-color:#393939!important;color:#fff!important}
+#root .sidebar-item-active{background:linear-gradient(100deg,#343434,#171717)!important;border-color:#555!important;color:#fff!important;box-shadow:inset 3px 0 #f5f5f5,0 5px 16px #0008!important}
+#root header.h-16{height:72px!important;padding:0 28px!important;background:#0b0b0beF!important;border-bottom:1px solid #353535!important;backdrop-filter:blur(18px)!important}
+#root main{padding:28px!important;background:transparent!important}
+#root main>.space-y-6.max-w-6xl{max-width:none!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:18px!important}
+#root main>.space-y-6.max-w-6xl>div:first-child{position:relative!important;min-height:132px!important;padding:28px 32px!important;border:1px solid #484848!important;border-radius:20px!important;background:linear-gradient(105deg,#191919 0%,#101010 60%,#252525 100%)!important;box-shadow:0 18px 42px #0008,inset 0 1px #ffffff12!important;overflow:hidden!important}
+#root main>.space-y-6.max-w-6xl>div:first-child:after{content:"HD";position:absolute;right:42px;top:12px;font-size:88px;line-height:1;font-weight:950;font-style:italic;letter-spacing:-.13em;color:#fff;opacity:.07;pointer-events:none}
+#root main>.space-y-6.max-w-6xl>div:first-child h1{font-size:clamp(22px,2.2vw,30px)!important;font-weight:800!important;letter-spacing:-.035em!important;color:#fff!important}
+#root main>.space-y-6.max-w-6xl>div:first-child p{color:#bbb!important;font-size:15px!important}
+#root main>.space-y-6.max-w-6xl>div:nth-child(2){background:linear-gradient(100deg,#242424,#171717)!important;border:1px solid #555!important;border-radius:13px!important;padding:14px 18px!important;color:#eee!important;box-shadow:0 8px 20px #0005!important}
+#root main>.space-y-6.max-w-6xl>div:nth-child(2) p{color:#ddd!important}
+#root main>.space-y-6.max-w-6xl>div:nth-child(3){gap:14px!important}
+#root main .glass-card,#root main .glass-card-hover{background:linear-gradient(145deg,#1d1d1d,#101010)!important;border:1px solid #3e3e3e!important;border-radius:17px!important;box-shadow:0 12px 30px #0008,inset 0 1px #ffffff0b!important}
+#root main .glass-card-hover:hover{background:linear-gradient(145deg,#292929,#151515)!important;border-color:#777!important;transform:translateY(-2px)!important}
+#root main .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-6>div{min-height:116px!important;padding:18px!important;position:relative!important;overflow:hidden!important}
+#root main .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-6>div:after{content:"";position:absolute;right:-22px;bottom:-36px;width:115px;height:70px;border-top:1px solid #ffffff45;transform:rotate(-18deg);pointer-events:none}
+#root main .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-6>div p,#root main .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-6>div span{color:#ccc!important}
+#root main .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-6>div .text-2xl{font-size:30px!important;font-weight:800!important;color:#fff!important}
+#root main .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-6>div svg{color:#eee!important}
+#root main .btn-primary{background:linear-gradient(180deg,#fff,#d0d0d0)!important;color:#090909!important;border:1px solid #fff!important;border-radius:11px!important;font-weight:800!important;box-shadow:0 6px 18px #0008!important}
+#root main .btn-ghost,#root main button:not(.btn-primary){border-radius:10px!important}
+#root main input,#root main select,#root main textarea{background:#0b0b0b!important;color:#f5f5f5!important;border:1px solid #454545!important;border-radius:10px!important}
+#root main table{border-collapse:separate!important;border-spacing:0 5px!important}
+#root main thead th{background:#242424!important;color:#eee!important;border-bottom:1px solid #555!important}
+#root main tbody tr{background:#171717!important;outline:1px solid #333!important}
+#root main tbody td{border-top:1px solid #292929!important;border-bottom:1px solid #292929!important}
+#root main .text-violet-400,#root main .text-blue-400,#root main .text-green-400,#root main .text-yellow-400,#root main .text-red-400,#root main .text-orange-400{color:#e5e5e5!important}
+#root main .bg-violet-500\/15,#root main .bg-blue-500\/15,#root main .bg-green-500\/15,#root main .bg-yellow-500\/15,#root main .bg-red-500\/15,#root main .bg-orange-500\/15{background:#303030!important}
+#root main .border-white\/8,#root main .border-white\/10{border-color:#383838!important}
+@media(max-width:900px){#root main{padding:16px!important}#root main>.space-y-6.max-w-6xl>div:first-child{padding:22px!important}#root main>.space-y-6.max-w-6xl>div:first-child:after{right:12px;font-size:58px}}
