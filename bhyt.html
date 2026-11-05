@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HD ZALO – Check BHYT</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#11151d;--line:#252c38;--muted:#929cac;--white:#f4f7fb;--blue:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#172338 0,transparent 42%),var(--bg);color:var(--white);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+main{max-width:1320px;margin:0 auto;padding:30px 28px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:44px;height:44px;border-radius:13px;background:#eaf3ff;color:#101722;display:grid;place-items:center;font-size:20px;font-weight:950;font-style:italic}.eyebrow{color:#8fa3bd;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.title{font-size:24px;font-weight:750;margin:2px 0}.sub{color:var(--muted);font-size:13px}.pill{border:1px solid #31445d;background:#111e2e;color:#a9cfff;border-radius:999px;padding:7px 12px;font-size:12px}
+.grid{display:grid;grid-template-columns:minmax(330px,.8fr) minmax(500px,1.2fr);gap:18px}.card{background:linear-gradient(145deg,#151b25,#0f131a);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 12px 35px #0003}.card h2{font-size:15px;margin:0 0 6px}.hint{color:var(--muted);font-size:12px;margin:0 0 15px}.field{width:100%;background:#090d13;border:1px solid #303948;border-radius:10px;padding:12px;color:#f4f7fb;outline:none;resize:vertical}.field:focus{border-color:#6099db;box-shadow:0 0 0 3px #60a5fa1c}textarea.field{min-height:190px;font:12px/1.6 Consolas,monospace}.row{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.btn{border:1px solid #344052;background:#1b2431;color:#e8eef7;border-radius:9px;padding:9px 13px;font-weight:650;cursor:pointer}.btn:hover{border-color:#6b8db6;background:#222f40}.btn.primary{background:#e8f2ff;color:#111b28;border-color:#e8f2ff}.btn:disabled{opacity:.4;cursor:not-allowed}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.stat{background:#0d121a;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted)}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:820px}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid #222a35;vertical-align:middle}th{font-size:11px;color:#a7b3c4;background:#111923;position:sticky;top:0}td{font-size:12px;color:#e5ebf4}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.status{background:#0b1017;border:1px solid #303948;color:#dce7f4;border-radius:8px;padding:7px;max-width:145px}.small{font-size:11px;color:var(--muted)}.danger{color:#fca5a5}.empty{text-align:center;padding:34px;color:var(--muted)}.notice{border:1px solid #584a2a;background:#211b10;color:#e8d6a7;padding:12px 14px;border-radius:11px;margin:0 0 18px;font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions .btn{padding:6px 9px;font-size:11px}.foot{color:#7e8a9b;font-size:11px;margin-top:12px}
+@media(max-width:900px){main{padding:20px 14px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand"><div class="mark">HD</div><div><div class="eyebrow">HD ZALO · Tiện ích</div><div class="title">Check Bảo Hiểm Y Tế</div><div class="sub">Tra cứu theo danh sách · xác minh thủ công trên cổng BHXH Việt Nam</div></div></div><span class="pill">DỮ LIỆU LƯU TẠI MÁY</span></header>
+<div class="notice"><b>Lưu ý bảo mật:</b> Chỉ tra cứu dữ liệu bạn được phép xử lý. Công cụ không tự vượt CAPTCHA, không gửi danh sách lên máy chủ HD ZALO và không tự động truy vấn BHXH. Mỗi hồ sơ cần được xác minh thủ công trên trang chính thức.</div>
+<div class="grid">
+<section class="card"><h2>1. Nhập danh sách cần tra cứu</h2><p class="hint">Mỗi dòng gồm: Mã BHXH/BHYT, Họ tên, Ngày sinh. Có thể phân cách bằng Tab, dấu | hoặc dấu phẩy. Ngày sinh: dd/mm/yyyy hoặc yyyy.</p>
+<textarea id="bulk" class="field" placeholder="Mã BHYT&#9;HỌ VÀ TÊN&#9;NGÀY SINH&#10;0123456789&#9;NGUYEN VAN A&#9;01/01/1990"></textarea>
+<div class="row"><button class="btn primary" id="add">Tạo danh sách</button><label class="btn" for="file">Nhập CSV</label><input id="file" type="file" accept=".csv,.txt" hidden><button class="btn" id="sample">Dữ liệu mẫu</button><button class="btn" id="clearInput">Xóa ô nhập</button></div>
+<div class="foot">CSV hỗ trợ UTF-8. Với Excel, hãy lưu bảng thành CSV trước khi nhập.</div>
+</section>
+<section class="card"><h2>2. Quy trình xác minh</h2><p class="hint">Mở từng hồ sơ trên cổng BHXH, hoàn thành CAPTCHA và tự ghi nhận kết quả.</p>
+<ol style="padding-left:19px;color:#c5cfdd;font-size:13px;line-height:2"><li>Chọn <b>Mở cổng tra cứu</b> ở hồ sơ cần xử lý.</li><li>Dùng nút <b>Sao chép</b> để dán mã số, họ tên và ngày sinh vào biểu mẫu chính thức.</li><li>Tự xác minh CAPTCHA và bấm Tra cứu trên cổng BHXH.</li><li>Quay lại HD ZALO, chọn trạng thái và ghi chú kết quả.</li></ol>
+<button class="btn primary" id="portal">Mở cổng tra cứu BHYT chính thức ↗</button>
+<div class="foot">Nguồn: baohiemxahoi.gov.vn · Công cụ không đọc hoặc can thiệp CAPTCHA.</div>
+</section>
+</div>
+<div class="stats"><div class="stat"><b id="total">0</b><span>Tổng hồ sơ</span></div><div class="stat"><b id="pending">0</b><span>Chưa xác minh</span></div><div class="stat"><b id="valid">0</b><span>Còn giá trị</span></div><div class="stat"><b id="other">0</b><span>Hết hạn / lỗi / khác</span></div></div>
+<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><h2>3. Danh sách kết quả</h2><p class="hint" style="margin:4px 0 0">Trạng thái được bạn cập nhật sau khi xem kết quả trên cổng chính thức.</p></div><div class="row" style="margin:0"><button class="btn" id="export">Xuất CSV</button><button class="btn" id="clearAll">Xóa danh sách</button></div></div>
+<div class="tablewrap"><table><thead><tr><th>#</th><th>Mã BHYT/BHXH</th><th>Họ tên</th><th>Ngày sinh</th><th>Trạng thái</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="rows"><tr><td colspan="7" class="empty">Chưa có hồ sơ. Nhập danh sách ở phía trên để bắt đầu.</td></tr></tbody></table></div>
+</section>
+</main><script src="bhyt-tool.js"></script></body></html>
