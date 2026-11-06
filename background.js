@@ -3,13 +3,15 @@ chrome.storage.onChanged.addListener((changes,area)=>{if(area==="local"&&(change
 async function V(){
   if(Date.now()-hdzLicenseCheckedAt<30000)return hdzLicenseValid;
   try{
-    const saved=await chrome.storage.local.get(["hdz_license_token","hdz_license_refresh"]);
+    const saved=await chrome.storage.local.get(["hdz_license_token","hdz_license_refresh","zalo_device_id"]);
     let token=saved.hdz_license_token||"";
+    let deviceId=saved.zalo_device_id;
+    if(!deviceId){deviceId="hdz-"+crypto.randomUUID();await chrome.storage.local.set({zalo_device_id:deviceId});}
     if(!token){hdzLicenseCheckedAt=Date.now();hdzLicenseValid=false;return false;}
-    let response=await fetch("https://hd-zalo.onrender.com/auth/me",{headers:{Authorization:"Bearer "+token}});
+    let response=await fetch("https://hd-zalo.onrender.com/auth/me",{headers:{Authorization:"Bearer "+token,"X-HD-Device-ID":deviceId}});
     if(response.ok){hdzLicenseCheckedAt=Date.now();hdzLicenseValid=true;return true;}
     if(saved.hdz_license_refresh){
-      response=await fetch("https://hd-zalo.onrender.com/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved.hdz_license_refresh})});
+      response=await fetch("https://hd-zalo.onrender.com/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved.hdz_license_refresh,deviceId})});
       const data=await response.json().catch(()=>({}));
       if(response.ok&&data.token){
         await chrome.storage.local.set({hdz_license_token:data.token,hdz_license_refresh:data.refreshToken||saved.hdz_license_refresh});
