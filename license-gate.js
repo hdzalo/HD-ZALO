@@ -75,6 +75,27 @@
     @media(max-width:700px){#hdz-license-logout{right:12px!important;bottom:12px!important}}
   `;
 
+
+  style.textContent += `
+    /* License login + floating logout aligned with Admin Control Center */
+    #hdz-license-shield{background:radial-gradient(ellipse at 78% -18%,#1c3652 0,transparent 40%),#080b12!important;color:#edf3fb!important}
+    #hdz-license-card{width:100%!important;max-width:430px!important;padding:26px!important;background:linear-gradient(145deg,#131d2a,#0d141e)!important;border:1px solid #263447!important;border-radius:16px!important;box-shadow:0 16px 45px #0008!important}
+    #hdz-license-card:before{height:2px!important;background:linear-gradient(90deg,transparent,#8bbcff,transparent)!important;box-shadow:0 0 14px #8bbcff66!important}
+    #hdz-license-logo{color:#eaf4ff!important;background:linear-gradient(145deg,#1b2d42,#101925)!important;border:1px solid #56718f!important;border-radius:13px!important;box-shadow:0 8px 24px #0005!important}
+    #hdz-license-card h2{color:#edf3fb!important;text-shadow:none!important;letter-spacing:.08em!important}
+    #hdz-license-tagline{color:#8194ab!important}
+    #hdz-license-card p{color:#9aabc0!important}
+    #hdz-license-card input{background:#0b121c!important;color:#edf3fb!important;border:1px solid #2a3a4d!important;border-radius:10px!important;min-height:44px!important;box-shadow:none!important}
+    #hdz-license-card input::placeholder{color:#64768d!important}
+    #hdz-license-card input:focus{border-color:#80b9ff!important;box-shadow:0 0 0 3px #80b9ff18!important}
+    #hdz-license-card button{background:linear-gradient(135deg,#c6e0ff,#78aef0)!important;color:#081321!important;border:1px solid #a8cefa!important;border-radius:10px!important;box-shadow:0 6px 18px #0004!important}
+    #hdz-license-card button:hover{background:linear-gradient(135deg,#d7eaff,#91bdf0)!important;box-shadow:0 8px 20px #0006!important}
+    #hdz-license-msg{color:#a7ceff!important}
+    #hdz-license-meta{color:#8b9bb0!important}
+    #hdz-license-logout{background:rgba(23,35,52,.96)!important;border-color:#2b4058!important;color:#d9e7f8!important;box-shadow:0 8px 24px #0008!important}
+    #hdz-license-logout:hover{background:#20334a!important;border-color:#527ca7!important;color:#fff!important}
+    @media(max-width:480px){#hdz-license-card{max-width:430px!important;padding:21px!important}}
+  `;
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
   shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2>HD ZALO</h2><div id="hdz-license-tagline">Tool Zalo Liên Hệ Telegram hdtoolv1</div></div></div><p>ĐĂNG NHẬP HỆ THỐNG<br>Liên hệ Telegram @hdtoolv1 nhận tài khoản được phê duyệt mới có quyền truy cập!</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
