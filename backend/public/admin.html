@@ -5,57 +5,57 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HD ZALO • Admin</title>
 <style>
-:root{color-scheme:dark;--bg:#08090c;--panel:#111318;--panel2:#171a21;--line:#292d37;--text:#f4f6fa;--muted:#929baa;--accent:#e9edf5;--good:#b9f2d0;--bad:#ffb9c0}
+:root{color-scheme:dark;--bg:#080a0f;--panel:#111722;--panel2:#151e2b;--line:#273244;--text:#f4f7fb;--muted:#8e9bad;--accent:#cbd5e1;--good:#8ee0b2;--bad:#ff9da8;--blue:#8fb9ff}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#252a35 0%,#101218 38%,#08090c 76%);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:1180px;margin:0 auto;padding:30px 22px 56px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding:0 0 18px;border-bottom:1px solid var(--line)}
-.brand{font-size:21px;font-weight:850;letter-spacing:.7px}.brand span:first-child{color:#fff}.brand span:nth-child(2){color:#7e8797}
-.muted{color:var(--muted)}
-.panel{background:linear-gradient(145deg,rgba(23,26,33,.96),rgba(15,17,22,.98));border:1px solid #2a2e38;border-radius:17px;padding:23px;margin-bottom:17px;box-shadow:0 18px 48px rgba(0,0,0,.22)}
-h1{font-size:21px;letter-spacing:-.35px;margin:0 0 8px}h2{font-size:15px;letter-spacing:.1px;margin:0 0 16px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -18%,#24344b 0%,#111824 36%,#080a0f 78%);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1440px;margin:0 auto;padding:28px 28px 64px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:900;letter-spacing:.8px}.brand span:first-child{color:#fff}.brand span:nth-child(2){color:#8192a8}
+.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,rgba(21,30,43,.96),rgba(14,19,28,.98));border:1px solid #2a394d;border-radius:18px;padding:22px;margin-bottom:17px;box-shadow:0 18px 48px rgba(0,0,0,.2)}
+h1{font-size:23px;letter-spacing:-.5px;margin:0 0 7px}h2{font-size:15px;letter-spacing:.1px;margin:0 0 16px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-input,select,button{font:inherit;border-radius:10px;padding:12px 13px;border:1px solid var(--line)}
-input,select{width:100%;background:#0c0e13;color:var(--text);outline:none}
-input::placeholder{color:#687181}
-input:focus,select:focus{border-color:#8d98aa!important;box-shadow:0 0 0 3px rgba(220,228,240,.08);outline:none}
-button{background:linear-gradient(135deg,#f4f6fa,#cbd2de);color:#11141a;border:0;font-weight:800;cursor:pointer;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
-button:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 7px 20px rgba(220,228,240,.1)}
-button:disabled{opacity:.55;cursor:wait;transform:none}
-button.secondary{background:#20242d;color:#e7ebf2;border:1px solid #353b47;box-shadow:none}
-button.danger{background:#321b21;color:#ffb9c0;border:1px solid #62313b;box-shadow:none}
+input,select,button{font:inherit;border-radius:11px;padding:12px 13px;border:1px solid var(--line)}
+input,select{width:100%;background:#0b111b;color:var(--text);outline:none}
+input::placeholder{color:#68788d}input:focus,select:focus{border-color:#7697c3!important;box-shadow:0 0 0 3px rgba(143,185,255,.1);outline:none}
+button{background:linear-gradient(135deg,#e7eef8,#aabbd0);color:#101722;border:0;font-weight:800;cursor:pointer;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+button:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 7px 20px rgba(143,185,255,.12)}button:disabled{opacity:.55;cursor:wait;transform:none}
+button.secondary{background:#202c3c;color:#e4edf8;border:1px solid #35465e;box-shadow:none}button.danger{background:#351e28;color:#ffb9c2;border:1px solid #653744;box-shadow:none}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
-.note{margin-top:12px;color:var(--muted);min-height:20px}.status{font-weight:700}
-.active{color:var(--good)}.disabled{color:var(--bad)}
-table{width:100%;border-collapse:separate;border-spacing:0}
-th,td{text-align:left;padding:14px 12px;border-bottom:1px solid #282c35;vertical-align:middle}
-th{color:#8e98a8;font-size:10px;letter-spacing:1px;text-transform:uppercase;background:#171a21}
-th:first-child{border-radius:9px 0 0 9px}th:last-child{border-radius:0 9px 9px 0}
-td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
+.note{margin-top:12px;color:var(--muted);min-height:20px}.status{font-weight:750}.active{color:var(--good)}.disabled{color:var(--bad)}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:850px}th,td{text-align:left;padding:14px 12px;border-bottom:1px solid #263244;vertical-align:middle}
+th{color:#8e9eb2;font-size:10px;letter-spacing:1px;text-transform:uppercase;background:#182333}
+th:first-child{border-radius:9px 0 0 9px}th:last-child{border-radius:0 9px 9px 0}td{color:#e6edf6}tbody tr:hover{background:rgba(143,185,255,.035)}
 .small{font-size:12px;color:var(--muted);word-break:break-all}
-.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:17px}
-#who{font-size:12px;margin-top:5px}
-#login{max-width:440px;margin:9vh auto!important}
-#login form{margin-top:20px}
-#login form>div{gap:13px!important}
-#login button{width:100%;margin-top:2px}
-#app>.panel:first-child{padding:21px 23px}
-#app>.panel:first-child h1{font-size:23px}
-#users td:nth-child(2){font-size:12px;font-weight:750;letter-spacing:.1px}
-#users td:nth-child(3){font-size:12px;font-weight:700}
-@media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{padding:18px 13px 36px}.panel{padding:17px}.toolbar{align-items:flex-start;flex-direction:column}table{font-size:12px}th,td{padding:10px 7px}}
+.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:17px}
+#who{font-size:12px;margin-top:6px}
+#login{max-width:440px;margin:9vh auto!important}#login form{margin-top:20px}#login form>div{gap:13px!important}#login button{width:100%;margin-top:2px}
+#app>.panel:first-child{padding:26px 27px;background:linear-gradient(120deg,#1a2a3e,#111a27 70%);border-color:#344a66}
+#app>.panel:first-child h1{font-size:25px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:17px}
+.stat{background:linear-gradient(145deg,#172334,#101722);border:1px solid #2b3b51;border-radius:16px;padding:18px 19px;min-height:112px}
+.stat-label{font-size:12px;color:#9aabc0;font-weight:650}.stat-value{font-size:29px;font-weight:900;letter-spacing:-1px;margin-top:9px}.stat-hint{font-size:11px;color:#74869d;margin-top:2px}
+.filters{display:grid;grid-template-columns:minmax(220px,1fr) 210px;gap:10px;flex:1;max-width:520px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:18px}
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{align-items:flex-start;flex-direction:column}.filters{max-width:none;width:100%}}
+@media(max-width:600px){.wrap{padding:17px 12px 36px}.panel{padding:17px}.grid{grid-template-columns:1fr}.stats{gap:9px}.stat{padding:14px;min-height:96px}.stat-value{font-size:24px}.filters{grid-template-columns:1fr}.settings-row{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
 <div class="wrap">
- <div class="top"><div class="brand">HD <span>ZALO</span> <span class="muted">/ ADMIN</span></div><button id="logout" class="secondary hidden">Đăng xuất</button></div>
+ <div class="top"><div class="brand">HD <span>ZALO</span> <span class="muted">/ ADMIN CONSOLE</span></div><div class="muted" style="font-size:12px">QUẢN TRỊ HỆ THỐNG</div></div>
  <section id="login" class="panel" style="max-width:440px;margin:8vh auto">
   <h1>Đăng nhập quản trị</h1><p class="muted">Chỉ tài khoản Admin được cấp quyền mới truy cập được.</p>
   <form id="loginForm"><div style="display:grid;gap:12px"><input id="email" type="email" placeholder="Email Admin" autocomplete="username" required><input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button>Đăng nhập</button></div></form>
   <div id="loginMsg" class="note" role="status"></div>
  </section>
  <main id="app" class="hidden">
-  <div class="panel"><h1>Quản lý thành viên</h1><div class="muted" id="who"></div></div>
+  <div class="panel"><div class="muted" style="font-size:11px;font-weight:800;letter-spacing:1.4px;margin-bottom:9px">TRUNG TÂM ĐIỀU KHIỂN</div><h1>Tổng quan hệ thống</h1><div class="muted" id="who"></div></div>
+  <section class="stats" aria-label="Thống kê hệ thống">
+   <div class="stat"><div class="stat-label">TỔNG TÀI KHOẢN</div><div class="stat-value" id="statTotal">—</div><div class="stat-hint">Tất cả tài khoản trong hệ thống</div></div>
+   <div class="stat"><div class="stat-label">ĐANG HOẠT ĐỘNG</div><div class="stat-value" id="statActive">—</div><div class="stat-hint">Tài khoản chưa bị khóa</div></div>
+   <div class="stat"><div class="stat-label">ĐANG ĐĂNG NHẬP</div><div class="stat-value" id="statLogged">—</div><div class="stat-hint">Member có phiên Chrome hiện tại</div></div>
+   <div class="stat"><div class="stat-label">DÙNG THỬ</div><div class="stat-value" id="statTrial">—</div><div class="stat-hint">Tài khoản trải nghiệm 12 tiếng</div></div>
+  </section>
   <section class="panel">
    <h2>Tạo tài khoản Member</h2>
    <form id="createForm">
@@ -74,9 +74,12 @@ td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
    <div id="bhytKeyListMsg" class="note" role="status"></div>
   </section>
   <section class="panel">
-   <div class="toolbar"><div><h2 style="margin-bottom:4px">Danh sách tài khoản</h2><div class="muted" id="count"></div></div><button id="refresh" class="secondary">Làm mới</button></div>
+   <div class="toolbar"><div><h2 style="margin-bottom:4px">Quản lý thành viên</h2><div class="muted" id="count"></div></div><div class="filters"><input id="userSearch" type="search" placeholder="Tìm theo email hoặc UID..."><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="member">Thành Viên</option><option value="trial">Thành Viên Dùng Thử</option><option value="admin">Admin</option></select></div><button id="refresh" class="secondary">Làm mới</button></div>
    <div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome đang dùng</th><th>Đăng nhập gần nhất</th><th>Hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"></tbody></table></div>
    <div id="listMsg" class="note" role="status"></div>
+  </section>
+  <section class="panel">
+   <div class="settings-row"><div><h2 style="margin-bottom:5px">Cài đặt quản trị</h2><div class="muted">Quản lý phiên đăng nhập Admin trên thiết bị hiện tại.</div></div><button id="logout" class="secondary hidden">Đăng xuất HD</button></div>
   </section>
  </main>
 </div>
@@ -133,11 +136,18 @@ async function loadUsers() {
  try {
   const data=await request("/admin/users");
   cachedUsers=data.users;
+  $("statTotal").textContent=cachedUsers.length;
+  $("statActive").textContent=cachedUsers.filter(x=>x.status==="active").length;
+  $("statLogged").textContent=cachedUsers.filter(x=>["member","trial"].includes(x.role)&&x.loginSessionActive).length;
+  $("statTrial").textContent=cachedUsers.filter(x=>x.role==="trial").length;
   const memberSelect=$("bhytKeyMember");
   if(memberSelect){const selected=memberSelect.value;memberSelect.replaceChildren(new Option("Chọn tài khoản Member",""));for(const u of cachedUsers.filter(x=>x.role!=="admin"&&x.owner!==true)){memberSelect.add(new Option(u.email||u.uid,u.uid));}memberSelect.value=selected;}
-  $("count").textContent=data.users.length+" tài khoản";
+  const query=($("userSearch")?.value||"").trim().toLowerCase();
+  const roleFilter=$("roleFilter")?.value||"all";
+  const visibleUsers=cachedUsers.filter(u=>(roleFilter==="all"||u.role===roleFilter)&&(!query||(u.email||"").toLowerCase().includes(query)||(u.uid||"").toLowerCase().includes(query)));
+  $("count").textContent=visibleUsers.length+" / "+data.users.length+" tài khoản";
   $("users").replaceChildren();
-  for(const u of data.users) {
+  for(const u of visibleUsers) {
    const tr=document.createElement("tr");
    const email=document.createElement("td"); email.textContent=u.email||u.uid; 
    const role=document.createElement("td"); role.textContent=u.role==="admin"?"ADMIN - Quản Trị Viên":u.role==="trial"?"Thành Viên Dùng Thử (12 tiếng)":u.role==="member"?"Thành Viên":(u.role||"member");
@@ -196,7 +206,9 @@ $("createForm").addEventListener("submit",async e=>{
 });
 $("accountType").addEventListener("change",()=>{$("durationWrap").classList.toggle("hidden",$("accountType").value==="trial");});
 $("refresh").addEventListener("click",loadUsers);
-$("logout").addEventListener("click",()=>{token="";sessionStorage.removeItem("hdz_token");currentUser=null;showLogin("Đã đăng xuất.");});
+$("userSearch").addEventListener("input",loadUsers);
+$("roleFilter").addEventListener("change",loadUsers);
+$("logout").addEventListener("click",()=>{if(!confirm("Bạn có chắc muốn đăng xuất khỏi HD ZALO Admin?"))return;token="";sessionStorage.removeItem("hdz_token");currentUser=null;showLogin("Đã đăng xuất.");});
 (async()=>{
  if(!token)return showLogin();
  try {const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Không có quyền Admin.");showApp(me.user);await loadUsers();}
