@@ -56,6 +56,12 @@ async function requireUser(req, res, next) {
         return res.status(403).json({ error: "Member account has expired." });
       }
     }
+    if (profile.role === "member" && profile.owner !== true) {
+      const deviceId = String(req.get("x-hd-device-id") || "");
+      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích HD ZALO." });
+      const sessionSnap = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
+      if (!sessionSnap.exists || sessionSnap.data().deviceId !== deviceId) return res.status(403).json({ error: "Tài khoản đang được sử dụng trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
+    }
     req.user = { uid: decoded.uid, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
     next();
   } catch (error) {
@@ -66,10 +72,20 @@ async function requireUser(req, res, next) {
 
 function requireAdmin(req, res, next) {
   // Only the explicitly provisioned owner account may manage members.
-  if (req.user?.role !== "admin" || req.user.owner !== true) {
-    return res.status(403).json({ error: "Owner admin access required." });
-  }
+  if (req.user?.role !== "admin" || req.user.owner !== true) return res.status(403).json({ error: "Owner admin access required." });
   next();
+}
+
+async function claimMemberSession(uid, deviceId) {
+  const id = String(deviceId || "");
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
+  const db = getFirestore(), ref = db.collection("loginSessions").doc(uid);
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (snap.exists && snap.data().deviceId !== id) return false;
+    tx.set(ref, { deviceId: id, updatedAt: FieldValue.serverTimestamp(), ...(snap.exists ? {} : { createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
+    return true;
+  });
 }
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "HD ZALO API" }));
@@ -102,6 +118,10 @@ app.post("/auth/login", async (req, res) => {
       return res.status(403).json({ error: "Account is not active or has no HD ZALO profile." });
     }
     const profile = snap.data();
+    if (profile.role === "member" && profile.owner !== true) {
+      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId);
+      if (!claimed) return res.status(409).json({ error: "Tài khoản này đang đăng nhập trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
+    }
     return res.json({
       ok: true,
       token: result.idToken,
@@ -137,6 +157,10 @@ app.post("/auth/refresh", async (req, res) => {
       await getAuth().updateUser(decoded.uid, { disabled: true });
       return res.status(403).json({ error: "Member account has expired." });
     }
+    if (profile.role === "member" && profile.owner !== true) {
+      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId);
+      if (!claimed) return res.status(409).json({ error: "Tài khoản này đang đăng nhập trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
+    }
     return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
   } catch (error) {
     console.error("Token refresh failed:", error);
@@ -145,6 +169,19 @@ app.post("/auth/refresh", async (req, res) => {
 });
 
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
+
+app.post("/auth/logout", requireUser, async (req, res) => {
+  try {
+    if (req.user.role === "member" && req.user.owner !== true) {
+      await getAuth().revokeRefreshTokens(req.user.uid);
+      await getFirestore().collection("loginSessions").doc(req.user.uid).delete();
+    }
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error("Logout failed:", error);
+    return res.status(500).json({ error: "Could not end this login session." });
+  }
+});
 
 
 function bhytKeyHash(value) {
@@ -219,7 +256,11 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
   try {
     initFirebase();
     const snap = await getFirestore().collection("users").get();
-    const users = snap.docs.map(doc => ({ uid: doc.id, ...toClientValue(doc.data()), password: undefined }));
+    const users = await Promise.all(snap.docs.map(async doc => {
+      const data = toClientValue(doc.data());
+      const session = data.role === "member" ? await getFirestore().collection("loginSessions").doc(doc.id).get() : null;
+      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, password: undefined };
+    }));
     return res.json({ ok: true, users });
   } catch (error) {
     console.error("List users failed:", error);
@@ -292,7 +333,13 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
     }
     if (!Object.keys(updates).length) return res.status(400).json({ error: "No valid fields to update." });
     await ref.update(updates);
-    if (updates.status) await getAuth().updateUser(uid, { disabled: updates.status !== "active" });
+    if (updates.status) {
+      await getAuth().updateUser(uid, { disabled: updates.status !== "active" });
+      if (updates.status !== "active") {
+        await getAuth().revokeRefreshTokens(uid);
+        await getFirestore().collection("loginSessions").doc(uid).delete();
+      }
+    }
     return res.json({ ok: true, uid, updates });
   } catch (error) {
     console.error("Update member failed:", error);
@@ -300,6 +347,21 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
   }
 });
 
+
+app.post("/admin/users/:uid/reset-session", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const uid = String(req.params.uid || ""), ref = getFirestore().collection("users").doc(uid), snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: "User not found." });
+    if (snap.data().owner === true || snap.data().role === "admin") return res.status(403).json({ error: "Cannot reset an admin session here." });
+    await getAuth().revokeRefreshTokens(uid);
+    await getFirestore().collection("loginSessions").doc(uid).delete();
+    return res.json({ ok: true, uid });
+  } catch (error) {
+    console.error("Reset member session failed:", error);
+    return res.status(500).json({ error: "Could not reset member session." });
+  }
+});
 
 // Delete a member. Only the owner admin can call this route.
 app.delete("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
@@ -311,6 +373,7 @@ app.delete("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
     if (!snap.exists) return res.status(404).json({ error: "User not found." });
     if (snap.data().owner === true || uid === req.user.uid) return res.status(403).json({ error: "The owner account cannot be deleted." });
     await getAuth().deleteUser(uid).catch(error => { if (error.code !== "auth/user-not-found") throw error; });
+    await getFirestore().collection("loginSessions").doc(uid).delete();
     await ref.delete();
     return res.json({ ok: true, uid });
   } catch (error) {
