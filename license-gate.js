@@ -98,7 +98,7 @@
   `;
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
-  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2>HD ZALO</h2><div id="hdz-license-tagline">Tool Zalo Liên Hệ Telegram hdtoolv1</div></div></div><p>ĐĂNG NHẬP HỆ THỐNG<br>Liên hệ Telegram @hdtoolv1 nhận tài khoản được phê duyệt mới có quyền truy cập!</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
+  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2 class="hd-brand-glow">HD ZALO</h2><div id="hdz-license-tagline"></div></div></div><p>ĐĂNG NHẬP HỆ THỐNG</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
   document.documentElement.append(shield);
   const $ = id => document.getElementById(id);
   const say = value => { $("hdz-license-msg").textContent = value || ""; };
