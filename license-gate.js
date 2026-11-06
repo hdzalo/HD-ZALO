@@ -2,20 +2,29 @@
   const API = "https://hd-zalo.onrender.com";
   const TOKEN_KEY = "hdz_license_token";
   const REFRESH_KEY = "hdz_license_refresh";
+  const DEVICE_KEY = "zalo_device_id";
+  async function getDeviceId() {
+    const saved = await chrome.storage.local.get(DEVICE_KEY);
+    if (saved[DEVICE_KEY]) return saved[DEVICE_KEY];
+    const id = "hdz-" + crypto.randomUUID();
+    await chrome.storage.local.set({[DEVICE_KEY]:id});
+    return id;
+  }
   // Shared authenticated API client used by the legacy dashboard data layer.
   window.HDZ_API = async (path, options = {}) => {
     const saved = await chrome.storage.local.get([TOKEN_KEY, REFRESH_KEY]);
+    const deviceId = await getDeviceId();
     let token = saved[TOKEN_KEY];
     if (!token) throw new Error("Phiên HD ZALO đã hết hạn. Vui lòng đăng nhập lại.");
     const send = async current => fetch(API + path, {
       ...options,
-      headers: { ...(options.headers || {}), Authorization: "Bearer " + current,
+      headers: { ...(options.headers || {}), Authorization: "Bearer " + current, "X-HD-Device-ID": deviceId,
         ...(options.body && typeof options.body !== "string" ? {"Content-Type":"application/json"} : {}) },
       body: options.body && typeof options.body !== "string" ? JSON.stringify(options.body) : options.body
     });
     let response = await send(token);
     if (response.status === 401 && saved[REFRESH_KEY]) {
-      const rr = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY]})});
+      const rr = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY],deviceId})});
       const refreshed = await rr.json().catch(()=>({}));
       if (rr.ok && refreshed.token) {
         token = refreshed.token;
@@ -58,25 +67,43 @@
     $("hdz-license-meta").textContent = user ? (user.email + " • " + user.role + (user.owner ? " • Chủ sở hữu" : "") + expiry) : "";
   };
   async function getMe(token) {
-    const r = await fetch(API + "/auth/me", {headers:{Authorization:"Bearer " + token}});
+    const deviceId = await getDeviceId();
+    const r = await fetch(API + "/auth/me", {headers:{Authorization:"Bearer " + token,"X-HD-Device-ID":deviceId}});
     const d = await r.json().catch(()=>({}));
     if (!r.ok) throw new Error(d.error || "Phiên đăng nhập không hợp lệ.");
     return d.user;
+  }
+  function showLogoutControl() {
+    if (document.getElementById("hdz-license-logout")) return;
+    const button = document.createElement("button");
+    button.id = "hdz-license-logout"; button.type = "button"; button.textContent = "Đăng xuất HD";
+    button.style.cssText = "position:fixed;right:12px;top:12px;z-index:2147483646;padding:7px 11px;border:1px solid #8b95a5;border-radius:9px;background:#111923;color:#fff;font:700 11px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 3px 14px #0008";
+    button.addEventListener("click", async () => {
+      if (!window.confirm("Đăng xuất tài khoản HD ZALO khỏi Chrome này?")) return;
+      button.disabled = true;
+      try {
+        const saved = await chrome.storage.local.get([TOKEN_KEY]);
+        if (saved[TOKEN_KEY]) await fetch(API + "/auth/logout", {method:"POST",headers:{Authorization:"Bearer "+saved[TOKEN_KEY],"X-HD-Device-ID":await getDeviceId()}});
+      } catch (error) { console.warn("[HD ZALO] Logout request failed:", error); }
+      await chrome.storage.local.remove([TOKEN_KEY, REFRESH_KEY]);
+      location.reload();
+    });
+    document.documentElement.append(button);
   }
   async function validateSaved() {
     const saved = await chrome.storage.local.get([TOKEN_KEY, REFRESH_KEY]);
     if (!saved[TOKEN_KEY]) return false;
     try {
       const user = await getMe(saved[TOKEN_KEY]);
-      meta(user); shield.remove(); return true;
+      meta(user); shield.remove(); showLogoutControl(); return true;
     } catch (first) {
       if (saved[REFRESH_KEY]) {
         try {
-          const r = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY]})});
+          const r = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY],deviceId:await getDeviceId()})});
           const d = await r.json().catch(()=>({}));
           if (r.ok && d.token) {
             await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken || saved[REFRESH_KEY]});
-            const user = await getMe(d.token); meta(user); shield.remove(); return true;
+            const user = await getMe(d.token); meta(user); shield.remove(); showLogoutControl(); return true;
           }
           throw new Error(d.error || "Tài khoản đã hết hạn hoặc bị khóa.");
         } catch (e) { await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]); say(e.message); return false; }
@@ -110,12 +137,12 @@
     const button = $("hdz-license-form").querySelector("button");
     button.disabled = true; say("Đang xác thực tài khoản...");
     try {
-      const r = await fetch(API + "/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("hdz-license-email").value.trim(),password:$("hdz-license-password").value})});
+      const r = await fetch(API + "/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("hdz-license-email").value.trim(),password:$("hdz-license-password").value,deviceId:await getDeviceId()})});
       const d = await r.json().catch(()=>({}));
       if (!r.ok) throw new Error(d.error || "Đăng nhập thất bại.");
       await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken});
       const user = await getMe(d.token);
-      meta(user); shield.remove();
+      meta(user); shield.remove(); showLogoutControl();
     } catch (error) { say(error.message || "Không thể kết nối máy chủ."); }
     finally { button.disabled = false; }
   });
