@@ -156,3 +156,62 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif!important}
 #root main .bg-violet-500\/15,#root main .bg-blue-500\/15,#root main .bg-green-500\/15,#root main .bg-yellow-500\/15,#root main .bg-red-500\/15,#root main .bg-orange-500\/15{background:#303030!important}
 #root main .border-white\/8,#root main .border-white\/10{border-color:#383838!important}
 @media(max-width:900px){#root main{padding:16px!important}#root main>.space-y-6.max-w-6xl>div:first-child{padding:22px!important}#root main>.space-y-6.max-w-6xl>div:first-child:after{right:12px;font-size:58px}}
+
+
+/* HD ZALO — User UI aligned with Control Center Admin (visual-only override) */
+:root{color-scheme:dark;--hd-bg:#080b12;--hd-panel:#101722;--hd-panel2:#141e2b;--hd-line:#263447;--hd-text:#edf3fb;--hd-muted:#8b9bb0;--hd-blue:#8bbcff;--hd-blue2:#78aef0;--hd-green:#55d6a3;--hd-red:#ff7e8b;--hd-amber:#f5c66b}
+html,body,#root{background:var(--hd-bg)!important;color:var(--hd-text)!important}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;-webkit-font-smoothing:antialiased}
+#root{filter:none!important}
+#root .flex.h-screen.bg-dark-900{background:radial-gradient(ellipse at 78% -18%,#1c3652 0,transparent 40%),var(--hd-bg)!important}
+#root aside.fixed{background:linear-gradient(180deg,#101722 0%,#080b12 100%)!important;border-right:1px solid var(--hd-line)!important;box-shadow:12px 0 38px #0006!important}
+#root aside.fixed>div:first-child{border-bottom:1px solid #1c2a3b!important}
+#root aside.fixed>div:first-child>div:first-child{background:linear-gradient(145deg,#1b2d42,#101925)!important;border:1px solid #56718f!important;box-shadow:0 8px 24px #0005!important}
+#root aside.fixed>div:first-child span{color:#eaf4ff!important}
+#root .sidebar-item,#root .sidebar-item-active{color:#9aabc0!important;border-color:transparent!important}
+#root .sidebar-item:hover{background:#172334!important;border-color:#2b4058!important;color:#edf3fb!important}
+#root .sidebar-item-active{background:linear-gradient(100deg,#1b3047,#142234)!important;border:1px solid #355578!important;color:#e5f2ff!important;box-shadow:inset 3px 0 #8bbcff!important}
+#root header.h-16{background:rgba(11,18,28,.94)!important;border-bottom:1px solid #1c2a3b!important;backdrop-filter:blur(18px)!important}
+#root main{background:transparent!important;color:var(--hd-text)!important}
+#root main .glass-card,#root main .glass-card-hover,#root .glass-card,#root .glass-card-hover{background:linear-gradient(145deg,rgba(19,29,42,.98),rgba(13,20,30,.99))!important;border:1px solid var(--hd-line)!important;border-radius:16px!important;box-shadow:0 16px 40px #0004!important;backdrop-filter:blur(8px)!important}
+#root main .glass-card-hover:hover,#root .glass-card-hover:hover{background:linear-gradient(145deg,#1a2a3d,#111c2a)!important;border-color:#527ca7!important;box-shadow:0 18px 44px #0006!important;transform:translateY(-1px)!important}
+#root main input,#root main select,#root main textarea,#root input.input-field,#root select.input-field,#root textarea.input-field{background:#0b121c!important;color:var(--hd-text)!important;border:1px solid #2a3a4d!important;border-radius:10px!important;box-shadow:none!important;accent-color:#8bbcff}
+#root main input::placeholder,#root main textarea::placeholder,#root input.input-field::placeholder,#root textarea.input-field::placeholder{color:#64768d!important}
+#root main input:focus,#root main select:focus,#root main textarea:focus,#root input.input-field:focus,#root select.input-field:focus,#root textarea.input-field:focus{border-color:#80b9ff!important;box-shadow:0 0 0 3px #80b9ff18!important;outline:0!important}
+#root select option{background:#101722!important;color:#edf3fb!important}
+#root main label{color:#9aabc0!important}
+#root main .btn-primary,#root .btn-primary{background:linear-gradient(135deg,#c6e0ff,#78aef0)!important;color:#081321!important;border:1px solid #a8cefa!important;border-radius:10px!important;font-weight:800!important;box-shadow:0 6px 18px #0004!important}
+#root main .btn-primary:hover,#root .btn-primary:hover{background:linear-gradient(135deg,#d7eaff,#91bdf0)!important;filter:none!important}
+#root main .btn-ghost,#root .btn-ghost{background:#172334!important;border:1px solid #2b4058!important;color:#d9e7f8!important;border-radius:10px!important}
+#root main .btn-ghost:hover,#root .btn-ghost:hover{background:#20334a!important;border-color:#527ca7!important;color:#fff!important}
+#root main .btn-danger,#root .btn-danger{background:#351d28!important;border:1px solid #643443!important;color:#ffb4bf!important;border-radius:10px!important}
+#root main table{border-collapse:separate!important;border-spacing:0 5px!important}
+#root main thead th{background:#152131!important;color:#8ea2ba!important;border-bottom:1px solid #29384a!important}
+#root main tbody tr{background:rgba(13,20,30,.9)!important;outline:1px solid #233246!important}
+#root main tbody tr:hover{background:#1a2a3d!important}
+#root main tbody td{color:#dbe5f1!important;border-top:1px solid #202d3d!important;border-bottom:1px solid #202d3d!important}
+#root main .text-slate-100{color:#edf3fb!important}
+#root main .text-slate-200,#root main .text-slate-300{color:#dbe5f1!important}
+#root main .text-slate-400,#root main .text-slate-500,#root main .text-slate-600{color:#8b9bb0!important}
+#root main .text-violet-400,#root main .text-blue-400{color:#a7ceff!important}
+#root main .text-green-400{color:#70e0b2!important}
+#root main .text-yellow-400{color:#f5ce80!important}
+#root main .text-red-400{color:#ff9ca7!important}
+#root main .bg-violet-500\/15,#root main .bg-blue-500\/15{background:#15263b!important}
+#root main .bg-green-500\/15{background:#10281f!important}
+#root main .bg-yellow-500\/15{background:#292213!important}
+#root main .bg-red-500\/15{background:#2a1720!important}
+#root main .border-white\/8,#root main .border-white\/10{border-color:#263447!important}
+#root main .bg-dark-900,#root main .bg-dark-800,#root main .bg-dark-800\/40,#root main .bg-dark-800\/80{background-color:#080b12!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center{background:radial-gradient(ellipse at 78% -18%,#1c3652 0,transparent 40%),#080b12!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{background:linear-gradient(145deg,#101722,#0b121c)!important;border:1px solid #263447!important;box-shadow:0 28px 90px #000b!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>.glass-card{background:linear-gradient(145deg,#131d2a,#0d141e)!important;border:1px solid #263447!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center form input{background:#0b121c!important;color:#edf3fb!important;border-color:#2a3a4d!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center form input:focus{border-color:#80b9ff!important;box-shadow:0 0 0 3px #80b9ff18!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center form button{background:linear-gradient(135deg,#c6e0ff,#78aef0)!important;color:#081321!important;border:1px solid #a8cefa!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center h1,#root .min-h-screen.bg-dark-900.flex.items-center.justify-center h2{color:#edf3fb!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center p{color:#8b9bb0!important}
+#root ::-webkit-scrollbar-track{background:#0b121c!important}
+#root ::-webkit-scrollbar-thumb{background:#344b66!important;border-radius:8px}
+#root ::-webkit-scrollbar-thumb:hover{background:#527ca7!important}
+@media(max-width:760px){#root main{padding:16px!important}#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{grid-template-columns:1fr!important;width:min(520px,calc(100vw - 24px))!important}}
