@@ -1,206 +1,96 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HD ZALO • Admin</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12"><title>HD ZALO • Control Center</title>
 <style>
-:root{color-scheme:dark;--bg:#08090c;--panel:#111318;--panel2:#171a21;--line:#292d37;--text:#f4f6fa;--muted:#929baa;--accent:#e9edf5;--good:#b9f2d0;--bad:#ffb9c0}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#252a35 0%,#101218 38%,#08090c 76%);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:1180px;margin:0 auto;padding:30px 22px 56px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding:0 0 18px;border-bottom:1px solid var(--line)}
-.brand{font-size:21px;font-weight:850;letter-spacing:.7px}.brand span:first-child{color:#fff}.brand span:nth-child(2){color:#7e8797}
-.muted{color:var(--muted)}
-.panel{background:linear-gradient(145deg,rgba(23,26,33,.96),rgba(15,17,22,.98));border:1px solid #2a2e38;border-radius:17px;padding:23px;margin-bottom:17px;box-shadow:0 18px 48px rgba(0,0,0,.22)}
-h1{font-size:21px;letter-spacing:-.35px;margin:0 0 8px}h2{font-size:15px;letter-spacing:.1px;margin:0 0 16px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-input,select,button{font:inherit;border-radius:10px;padding:12px 13px;border:1px solid var(--line)}
-input,select{width:100%;background:#0c0e13;color:var(--text);outline:none}
-input::placeholder{color:#687181}
-input:focus,select:focus{border-color:#8d98aa!important;box-shadow:0 0 0 3px rgba(220,228,240,.08);outline:none}
-button{background:linear-gradient(135deg,#f4f6fa,#cbd2de);color:#11141a;border:0;font-weight:800;cursor:pointer;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
-button:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 7px 20px rgba(220,228,240,.1)}
-button:disabled{opacity:.55;cursor:wait;transform:none}
-button.secondary{background:#20242d;color:#e7ebf2;border:1px solid #353b47;box-shadow:none}
-button.danger{background:#321b21;color:#ffb9c0;border:1px solid #62313b;box-shadow:none}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
-.note{margin-top:12px;color:var(--muted);min-height:20px}.status{font-weight:700}
-.active{color:var(--good)}.disabled{color:var(--bad)}
-table{width:100%;border-collapse:separate;border-spacing:0}
-th,td{text-align:left;padding:14px 12px;border-bottom:1px solid #282c35;vertical-align:middle}
-th{color:#8e98a8;font-size:10px;letter-spacing:1px;text-transform:uppercase;background:#171a21}
-th:first-child{border-radius:9px 0 0 9px}th:last-child{border-radius:0 9px 9px 0}
-td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
-.small{font-size:12px;color:var(--muted);word-break:break-all}
-.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:17px}
-#who{font-size:12px;margin-top:5px}
-#login{max-width:440px;margin:9vh auto!important}
-#login form{margin-top:20px}
-#login form>div{gap:13px!important}
-#login button{width:100%;margin-top:2px}
-#app>.panel:first-child{padding:21px 23px}
-#app>.panel:first-child h1{font-size:23px}
-#users td:nth-child(2){font-size:12px;font-weight:750;letter-spacing:.1px}
-#users td:nth-child(3){font-size:12px;font-weight:700}
-@media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{padding:18px 13px 36px}.panel{padding:17px}.toolbar{align-items:flex-start;flex-direction:column}table{font-size:12px}th,td{padding:10px 7px}}
+:root{color-scheme:dark;--bg:#080b12;--panel:#101722;--panel2:#141e2b;--line:#263447;--text:#edf3fb;--muted:#8b9bb0;--blue:#8bbcff;--green:#55d6a3;--red:#ff7e8b;--amber:#f5c66b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -18%,#1c3652 0,transparent 40%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:1px solid transparent;border-radius:10px;padding:10px 14px;font-weight:750;background:linear-gradient(135deg,#c6e0ff,#78aef0);color:#081321;transition:.18s}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.5;cursor:wait;transform:none}.btn-ghost{background:#172334;border-color:#2b4058;color:#d9e7f8}.btn-danger{background:#351d28;border-color:#643443;color:#ffb4bf}.btn-sm{padding:7px 10px;font-size:11px}
+input,select{background:#0b121c;color:var(--text);border:1px solid #2a3a4d;border-radius:10px;padding:11px 12px;outline:none;width:100%;min-width:0}input:focus,select:focus{border-color:#80b9ff;box-shadow:0 0 0 3px #80b9ff18}input::placeholder{color:#64768d}
+.shell{max-width:1440px;margin:auto;padding:28px 30px 60px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:22px;border-bottom:1px solid #1c2a3b;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.brandmark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #56718f;border-radius:13px;background:linear-gradient(145deg,#1b2d42,#101925);font-weight:950;letter-spacing:-2px;font-size:19px;box-shadow:0 8px 24px #0005}.brandname{font-weight:850;letter-spacing:.08em;font-size:16px}.brandname small{display:block;color:#8194ab;font-size:10px;letter-spacing:.2em;margin-top:3px}.topright{display:flex;align-items:center;gap:10px}.live{display:flex;align-items:center;gap:7px;color:#a9c1d9;font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #55d6a3}
+h1{font-size:26px;letter-spacing:-.7px;margin:0 0 7px}h2{font-size:15px;margin:0;font-weight:800}.sub{color:var(--muted);font-size:12px;line-height:1.6}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 0 22px}.heading-actions{display:flex;gap:9px;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.card,.panel{background:linear-gradient(145deg,rgba(19,29,42,.97),rgba(13,20,30,.98));border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 45px #0002}.card{padding:18px 19px;min-height:122px;position:relative;overflow:hidden}.card:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-30px;top:-36px;background:#82baff0c}.metric-label{color:#91a3b9;font-size:11px;font-weight:700;letter-spacing:.04em}.metric{font-size:29px;font-weight:850;letter-spacing:-1px;margin:10px 0 3px}.metric-foot{font-size:10px;color:#72859c}.metric.blue{color:#a7ceff}.metric.green{color:#70e0b2}.metric.amber{color:#f5ce80}.metric.red{color:#ff9ca7}
+.grid-main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr);gap:15px;margin-bottom:16px}.panel{padding:20px;margin-bottom:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.chart{height:174px;display:flex;align-items:flex-end;gap:12px;padding:8px 5px 0;border-bottom:1px solid #29384a}.bar-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;min-width:0}.bar{width:min(34px,70%);min-height:4px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#9acaff,#477bb5);box-shadow:0 0 18px #6eaff522}.bar-label{font-size:10px;color:#7e90a6}.bar-value{font-size:10px;color:#b9cce1}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;color:#91a3b9;font-size:10px}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#83baff;margin-right:6px}
+.health-list{display:grid;gap:13px}.health-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #202e3e}.health-row:last-child{border:0;padding:0}.health-row span:first-child{color:#9aabc0;font-size:12px}.health-row strong{font-size:13px}.health-good{color:var(--green)}.health-warn{color:var(--amber)}
+.section-tabs{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap}.tab{padding:9px 13px;border:1px solid #27384c;border-radius:9px;background:#101a27;color:#9eb0c5;font-size:11px;font-weight:750}.tab.active{background:#1b3047;border-color:#527ca7;color:#e5f2ff}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.toolbar input{flex:1;min-width:220px}.toolbar select{width:auto;min-width:140px}.count{color:#91a3b9;font-size:11px;margin-left:auto}
+.table-wrap{overflow:auto;border:1px solid #233246;border-radius:12px}table{width:100%;border-collapse:collapse;min-width:900px}th{text-align:left;padding:13px 14px;background:#152131;color:#8ea2ba;font-size:10px;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}td{padding:14px;border-top:1px solid #202d3d;color:#dbe5f1;font-size:12px;vertical-align:middle}tbody tr:hover{background:#ffffff06}.email-main{font-weight:750;color:#eff5fc}.email-sub{font-size:10px;color:#6f829a;margin-top:4px}.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:99px;font-size:10px;font-weight:750;border:1px solid #35465b;background:#172334;color:#b9cce2;white-space:nowrap}.pill.good{color:#82e4ba;border-color:#285844;background:#10281f}.pill.bad{color:#ff9ba7;border-color:#633744;background:#2a1720}.pill.warn{color:#f4d08b;border-color:#67512a;background:#292213}.pill.info{color:#a9ceff;border-color:#355578;background:#15263b}.row-actions{display:flex;gap:6px;flex-wrap:wrap}.small{font-size:10px;color:#7e91a8}.note{min-height:18px;margin-top:10px;color:#91a5bc;font-size:11px}.form-grid{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:10px}.form-grid.trial{grid-template-columns:1.2fr 1fr}.field label{display:block;color:#8ea2ba;font-size:10px;font-weight:700;margin:0 0 7px}.form-actions{display:flex;align-items:center;gap:10px;margin-top:13px}.empty{padding:30px;text-align:center;color:#8294aa}.hidden{display:none!important}
+#login{max-width:430px;margin:9vh auto;padding:26px}#login h1{font-size:22px}#login form{display:grid;gap:12px;margin-top:20px}#login button{width:100%}
+@media(max-width:950px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-main{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}.form-grid .field:first-child{grid-column:span 2}}
+@media(max-width:620px){.shell{padding:17px 12px 40px}.topbar{align-items:flex-start}.topright{flex-direction:column;align-items:flex-end}.heading{align-items:flex-start;flex-direction:column}h1{font-size:22px}.cards{gap:9px}.card{padding:14px;min-height:108px}.metric{font-size:24px}.form-grid,.form-grid.trial{grid-template-columns:1fr}.form-grid .field:first-child{grid-column:auto}.panel{padding:15px}.toolbar input{min-width:100%}.count{margin-left:0}}
 </style>
 </head>
-<body>
-<div class="wrap">
- <div class="top"><div class="brand">HD <span>ZALO</span> <span class="muted">/ ADMIN</span></div><button id="logout" class="secondary hidden">Đăng xuất</button></div>
- <section id="login" class="panel" style="max-width:440px;margin:8vh auto">
-  <h1>Đăng nhập quản trị</h1><p class="muted">Chỉ tài khoản Admin được cấp quyền mới truy cập được.</p>
-  <form id="loginForm"><div style="display:grid;gap:12px"><input id="email" type="email" placeholder="Email Admin" autocomplete="username" required><input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button>Đăng nhập</button></div></form>
-  <div id="loginMsg" class="note" role="status"></div>
+<body><div class="shell">
+<header class="topbar"><div class="brand"><div class="brandmark">HD</div><div class="brandname">HD ZALO<small>CONTROL CENTER / ADMIN</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
+<section id="login" class="panel"><h1>Chào mừng trở lại</h1><p class="sub">Đăng nhập bằng tài khoản quản trị được cấp quyền.</p><form id="loginForm"><input id="email" type="email" placeholder="Email Admin" autocomplete="username" required><input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button>Đăng nhập quản trị</button></form><div id="loginMsg" class="note" role="status"></div></section>
+<main id="app" class="hidden">
+ <div class="heading"><div><h1>Tổng quan hệ thống</h1><div class="sub" id="who">Đang tải dữ liệu quản trị…</div></div><div class="heading-actions"><span class="pill good"><i class="dot"></i> Hệ thống kết nối</span><button id="refresh" class="btn-ghost">↻ Làm mới dữ liệu</button></div></div>
+ <section class="cards">
+  <div class="card"><div class="metric-label">TỔNG TÀI KHOẢN</div><div class="metric blue" id="statTotal">—</div><div class="metric-foot">Tất cả hồ sơ trong hệ thống</div></div>
+  <div class="card"><div class="metric-label">ĐANG HOẠT ĐỘNG</div><div class="metric green" id="statActive">—</div><div class="metric-foot">Tài khoản được phép truy cập</div></div>
+  <div class="card"><div class="metric-label">ĐANG ĐĂNG NHẬP</div><div class="metric" id="statOnline">—</div><div class="metric-foot">Phiên Chrome đang được giữ</div></div>
+  <div class="card"><div class="metric-label">SẮP HẾT HẠN (7 NGÀY)</div><div class="metric amber" id="statExpiring">—</div><div class="metric-foot">Member và tài khoản dùng thử</div></div>
  </section>
- <main id="app" class="hidden">
-  <div class="panel"><h1>Quản lý thành viên</h1><div class="muted" id="who"></div></div>
-  <section class="panel">
-   <h2>Tạo tài khoản Member</h2>
-   <form id="createForm">
-    <div class="grid"><input id="newEmail" type="email" placeholder="Email thành viên" required><input id="newPassword" type="password" placeholder="Mật khẩu (ít nhất 12 ký tự)" minlength="12" required></div>
-    <div style="margin-top:12px"><label for="accountType" class="muted">Vai trò</label><select id="accountType" style="display:block;width:100%;margin-top:6px;background:#f9fcff;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px 12px"><option value="member">Thành Viên</option><option value="trial">Thành Viên Dùng Thử (12 tiếng)</option></select></div>
-    <div id="durationWrap" style="margin-top:12px"><label for="durationDays" class="muted">Thời hạn sử dụng</label><select id="durationDays" required style="display:block;width:100%;margin-top:6px;background:#f9fcff;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px 12px"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="120">120 ngày</option></select></div>
-    <div class="actions"><button>Tạo Member</button></div>
-   </form><div id="createMsg" class="note" role="status"></div>
-  </section>
-  <section class="panel">
-   <h2>Quản lý Key Check BHYT</h2>
-   <p class="muted" style="margin-top:-8px">Mỗi Key chỉ dành cho đúng một tài khoản Member đã chọn.</p>
-   <form id="bhytKeyForm"><div class="grid"><select id="bhytKeyMember" required><option value="">Chọn tài khoản Member</option></select><button type="submit">Tạo Key mới</button></div></form>
-   <div id="bhytKeyResult" class="note" role="status"></div>
-   <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Tài khoản được cấp</th><th>Ngày tạo</th><th>Kích hoạt</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="bhytKeys"><tr><td colspan="5" class="muted">Chưa có Key.</td></tr></tbody></table></div>
-   <div id="bhytKeyListMsg" class="note" role="status"></div>
-  </section>
-  <section class="panel">
-   <div class="toolbar"><div><h2 style="margin-bottom:4px">Danh sách tài khoản</h2><div class="muted" id="count"></div></div><button id="refresh" class="secondary">Làm mới</button></div>
-   <div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome đang dùng</th><th>Đăng nhập gần nhất</th><th>Hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"></tbody></table></div>
-   <div id="listMsg" class="note" role="status"></div>
-  </section>
- </main>
-</div>
+ <section class="grid-main">
+  <div class="panel"><div class="panel-head"><div><h2>Hoạt động tạo tài khoản</h2><div class="sub">Số tài khoản tạo mới trong 7 ngày gần nhất</div></div><span class="pill info">7 NGÀY</span></div><div class="chart" id="activityChart"></div><div class="legend"><span><i></i>Tài khoản mới</span></div></div>
+  <div class="panel"><div class="panel-head"><div><h2>Tình trạng hệ thống</h2><div class="sub">Tổng hợp từ dữ liệu API hiện tại</div></div></div><div class="health-list" id="healthList"></div></div>
+ </section>
+ <section class="panel">
+  <div class="panel-head"><div><h2>Tạo tài khoản thành viên</h2><div class="sub">Cấp tài khoản mới trực tiếp qua Firebase Admin API</div></div><span class="pill info">MEMBER MANAGEMENT</span></div>
+  <form id="createForm"><div class="form-grid" id="createGrid">
+   <div class="field"><label>EMAIL THÀNH VIÊN</label><input id="newEmail" type="email" placeholder="member@email.com" required></div>
+   <div class="field"><label>MẬT KHẨU (TỐI THIỂU 12 KÝ TỰ)</label><input id="newPassword" type="password" placeholder="Nhập mật khẩu" minlength="12" required></div>
+   <div class="field"><label>LOẠI TÀI KHOẢN</label><select id="accountType"><option value="member">Thành viên</option><option value="trial">Dùng thử 12 tiếng</option></select></div>
+  </div><div class="form-actions"><div id="durationWrap" class="field" style="width:190px"><label>THỜI HẠN</label><select id="durationDays"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="120">120 ngày</option></select></div><button id="createBtn">＋ Tạo tài khoản</button></div></form><div id="createMsg" class="note"></div>
+ </section>
+ <section class="panel">
+  <div class="panel-head"><div><h2>Quản lý thành viên</h2><div class="sub">Theo dõi trạng thái, thiết bị đăng nhập và thời hạn sử dụng</div></div><span class="pill" id="count">0 tài khoản</span></div>
+  <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo email hoặc UID…"><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="admin">Admin</option><option value="member">Thành viên</option><option value="trial">Dùng thử</option></select><select id="statusFilter"><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option><option value="expired">Hết hạn</option></select><span class="count" id="filteredCount"></span></div>
+  <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Thiết bị</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="7" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div id="listMsg" class="note"></div>
+ </section>
+ <section class="panel">
+  <div class="panel-head"><div><h2>Quản lý Key Check BHYT</h2><div class="sub">Mỗi Key được gắn với một tài khoản thành viên cụ thể</div></div><span class="pill info">BHYT ACCESS</span></div>
+  <form id="bhytKeyForm" class="toolbar"><select id="bhytKeyMember" required style="max-width:380px"><option value="">Chọn tài khoản Member</option></select><button type="submit">＋ Tạo Key mới</button></form><div id="bhytKeyResult" class="note"></div>
+  <div class="table-wrap"><table style="min-width:650px"><thead><tr><th>Tài khoản được cấp</th><th>Ngày tạo</th><th>Kích hoạt</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="bhytKeys"><tr><td colspan="5" class="empty">Chưa có Key.</td></tr></tbody></table></div><div id="bhytKeyListMsg" class="note"></div>
+ </section>
+</main></div>
 <script>
-const API = location.origin;
-let token = sessionStorage.getItem("hdz_token") || "";
-let currentUser = null;
-let cachedUsers = [];
-const $ = id => document.getElementById(id);
-async function request(path, options={}) {
- const headers = {...(options.headers||{}), "Content-Type":"application/json"};
- if(token) headers.Authorization = "Bearer " + token;
- const response = await fetch(API + path, {...options, headers});
- const data = await response.json().catch(()=>({error:"Phản hồi máy chủ không hợp lệ."}));
- if(!response.ok) throw new Error(data.error || ("HTTP " + response.status));
- return data;
+const API=location.origin;let token=sessionStorage.getItem("hdz_token")||"",currentUser=null,cachedUsers=[],cachedKeys=[];
+const $=id=>document.getElementById(id);
+async function request(path,options={}){const headers={...(options.headers||{}),"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:"Phản hồi máy chủ không hợp lệ."}));if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
+function showLogin(message=""){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");$("loginMsg").textContent=message;}
+function showApp(user){currentUser=user;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=(user.email||"Admin")+" · "+(user.owner?"Chủ sở hữu hệ thống":"Quản trị viên")+" · Dữ liệu cập nhật theo API";}
+function fmtDate(v){if(!v)return"Chưa có dữ liệu";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("vi-VN",{dateStyle:"short",timeStyle:"short"});}
+function pill(text,kind=""){const s=document.createElement("span");s.className="pill "+kind;s.textContent=text;return s;}
+function addCell(tr,node){const td=document.createElement("td");if(node instanceof Node)td.append(node);else td.textContent=node;tr.append(td);return td;}
+function renderStats(){const users=cachedUsers,now=Date.now(),members=users.filter(u=>["member","trial"].includes(u.role));$("statTotal").textContent=users.length;$("statActive").textContent=users.filter(u=>u.status==="active").length;$("statOnline").textContent=members.filter(u=>u.loginSessionActive).length;$("statExpiring").textContent=members.filter(u=>u.expiresAt&&new Date(u.expiresAt).getTime()>now&&new Date(u.expiresAt).getTime()<=now+7*86400000).length;
+ const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(6-i));return d;});const counts=days.map(d=>users.filter(u=>u.createdAt&&new Date(u.createdAt).toDateString()===d.toDateString()).length),max=Math.max(1,...counts);$("activityChart").replaceChildren();days.forEach((d,i)=>{const col=document.createElement("div");col.className="bar-col";const val=document.createElement("span");val.className="bar-value";val.textContent=counts[i];const bar=document.createElement("div");bar.className="bar";bar.style.height=Math.max(4,counts[i]/max*112)+"px";bar.title=counts[i]+" tài khoản";const label=document.createElement("span");label.className="bar-label";label.textContent=d.toLocaleDateString("vi-VN",{weekday:"short"});col.append(val,bar,label);$("activityChart").append(col);});
+ const active=users.filter(u=>u.status==="active").length,disabled=users.filter(u=>u.status!=="active").length,keysActive=cachedKeys.filter(k=>k.status==="active").length,logged=members.filter(u=>u.loginSessionActive).length;
+ const rows=[["API quản trị","Đã xác thực","good"],["Tài khoản đang hoạt động",active+" / "+users.length,active===users.length?"good":"warn"],["Phiên Chrome đang giữ",logged+" phiên",logged?"good":""],["Key BHYT còn hiệu lực",keysActive+" / "+cachedKeys.length,keysActive?"good":""]];
+ $("healthList").replaceChildren();rows.forEach(([a,b,k])=>{const row=document.createElement("div");row.className="health-row";const l=document.createElement("span");l.textContent=a;const v=document.createElement("strong");v.className=k==="good"?"health-good":k==="warn"?"health-warn":"";v.textContent=b;row.append(l,v);$("healthList").append(row);});
 }
-function showLogin(message="") {
- $("login").classList.remove("hidden"); $("app").classList.add("hidden"); $("logout").classList.add("hidden");
- $("loginMsg").textContent=message;
-}
-function showApp(user) {
- currentUser=user; $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
- $("who").textContent=user.email+" • "+(user.role==="admin"?"ADMIN - Quản Trị Viên":user.role==="member"?"Member - Thành Viên":user.role)+" • Owner: "+(user.owner?"Có":"Không");
-}
-async function loadBhytKeys(){
- try{
-  const data=await request("/admin/bhyt-keys"),body=$("bhytKeys");body.replaceChildren();
-  if(!data.keys.length){body.innerHTML='<tr><td colspan="5" class="muted">Chưa có Key nào được tạo.</td></tr>';return;}
-  for(const k of data.keys){
-   const tr=document.createElement("tr"),account=document.createElement("td"),created=document.createElement("td"),activated=document.createElement("td"),status=document.createElement("td"),action=document.createElement("td");
-   account.textContent=k.email||k.uid;created.textContent=k.createdAt?new Date(k.createdAt).toLocaleString("vi-VN"):"—";
-   activated.textContent=k.activatedAt?"Đã kích hoạt":"Chưa kích hoạt";status.className="status "+(k.status==="active"?"active":"disabled");status.textContent=k.status==="active"?"Đang hoạt động":"Đã thu hồi";
-   if(k.status==="active"){const b=document.createElement("button");b.className="danger";b.textContent="Thu hồi";b.addEventListener("click",async()=>{if(!confirm("Thu hồi Key của "+(k.email||k.uid)+"?"))return;b.disabled=true;try{await request("/admin/bhyt-keys/"+encodeURIComponent(k.id),{method:"PATCH",body:JSON.stringify({status:"revoked"})});await loadBhytKeys();}catch(e){$("bhytKeyListMsg").textContent=e.message;b.disabled=false;}});action.append(b);}else action.textContent="—";
-   tr.append(account,created,activated,status,action);body.append(tr);
-  }$("bhytKeyListMsg").textContent="";
- }catch(e){$("bhytKeyListMsg").textContent=e.message;}
-}
-$("bhytKeyForm").addEventListener("submit",async e=>{
- e.preventDefault();const uid=$("bhytKeyMember").value;if(!uid){$("bhytKeyResult").textContent="Hãy chọn tài khoản Member.";return;}
- $("bhytKeyResult").textContent="Đang tạo Key...";
- try{
-  const data=await request("/admin/bhyt-keys",{method:"POST",body:JSON.stringify({uid})});
-  const wrap=document.createElement("div");wrap.style.cssText="padding:12px;border:1px solid #40536c;border-radius:10px;background:#0b111a";
-  const label=document.createElement("div");label.className="small";label.textContent="KEY MỚI — chỉ hiển thị lần này";
-  const code=document.createElement("strong");code.style.cssText="display:block;margin:8px 0;letter-spacing:.08em;word-break:break-all";code.textContent=data.key;
-  const copy=document.createElement("button");copy.className="secondary";copy.textContent="Sao chép Key";copy.addEventListener("click",async()=>{await navigator.clipboard.writeText(data.key);copy.textContent="Đã sao chép";});
-  wrap.append(label,code,copy);$("bhytKeyResult").replaceChildren(wrap);await loadBhytKeys();
- }catch(err){$("bhytKeyResult").textContent=err.message;}
-});
-
-async function loadUsers() {
- $("listMsg").textContent="Đang tải...";
- try {
-  const data=await request("/admin/users");
-  cachedUsers=data.users;
-  const memberSelect=$("bhytKeyMember");
-  if(memberSelect){const selected=memberSelect.value;memberSelect.replaceChildren(new Option("Chọn tài khoản Member",""));for(const u of cachedUsers.filter(x=>x.role!=="admin"&&x.owner!==true)){memberSelect.add(new Option(u.email||u.uid,u.uid));}memberSelect.value=selected;}
-  $("count").textContent=data.users.length+" tài khoản";
-  $("users").replaceChildren();
-  for(const u of data.users) {
-   const tr=document.createElement("tr");
-   const email=document.createElement("td"); email.textContent=u.email||u.uid; 
-   const role=document.createElement("td"); role.textContent=u.role==="admin"?"ADMIN - Quản Trị Viên":u.role==="trial"?"Thành Viên Dùng Thử (12 tiếng)":u.role==="member"?"Thành Viên":(u.role||"member");
-   const status=document.createElement("td"); status.className="status "+(u.status==="active"?"active":"disabled"); status.textContent=u.status||"unknown";
-   const isMember=["member","trial"].includes(u.role);
-   const device=document.createElement("td"); device.textContent=isMember?(u.loginSessionActive?(u.sessionInfo?.browserName||"Google Chrome")+" • Đang đăng nhập":"Chưa đăng nhập"):"—";
-   const lastLogin=document.createElement("td"); lastLogin.textContent=isMember?(u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString("vi-VN"):"Chưa có dữ liệu"):"—";
-   const expiry=document.createElement("td"); expiry.textContent=u.owner?"Không giới hạn":(u.expiresAt?new Date(u.expiresAt).toLocaleString("vi-VN"):"Chưa đặt");
-   const action=document.createElement("td");
-   if(u.owner || u.uid===currentUser.uid) action.textContent="Tài khoản chủ sở hữu";
-   else {
-    if(isMember) {
-     const reset=document.createElement("button"); reset.className="secondary"; reset.textContent="Đăng xuất từ xa";
-     reset.addEventListener("click",async()=>{
-      if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi HD ZALO? Họ sẽ phải đăng nhập lại."))return;
-      reset.disabled=true;
-      try {await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}
-      catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}
-     });
-     action.append(reset);
-    }
-    const b=document.createElement("button"); b.className=u.status==="active"?"danger":"secondary";
-    b.textContent=u.status==="active"?"Khóa":"Mở khóa";
-    b.style.marginLeft=isMember?"6px":"0";
-    b.addEventListener("click",async()=>{
-     b.disabled=true;
-     try {await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}
-     catch(e){$("listMsg").textContent=e.message;b.disabled=false;}
-    });
-    action.append(b);
-   }
-   tr.append(email,role,status,device,lastLogin,expiry,action); $("users").append(tr);
-  }
-  $("listMsg").textContent="";
-  await loadBhytKeys();
- } catch(e) { $("listMsg").textContent=e.message; }
-}
-$("loginForm").addEventListener("submit",async e=>{
- e.preventDefault(); $("loginMsg").textContent="Đang đăng nhập...";
- try {
-  const data=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});
-  token=data.token; sessionStorage.setItem("hdz_token",token); $("password").value="";
-  const me=await request("/auth/me");
-  if(me.user.role!=="admin") throw new Error("Tài khoản không có quyền Admin.");
-  showApp(me.user); await loadUsers();
- } catch(err){token="";sessionStorage.removeItem("hdz_token");showLogin(err.message);}
-});
-$("createForm").addEventListener("submit",async e=>{
- e.preventDefault(); $("createMsg").textContent="Đang tạo...";
- try {
-  const accountType=$("accountType").value;
-  const data=await request("/admin/users",{method:"POST",body:JSON.stringify({email:$("newEmail").value,password:$("newPassword").value,accountType,durationDays:Number($("durationDays").value)})});
-  $("createMsg").textContent="Đã tạo "+(accountType==="trial"?"Thành Viên Dùng Thử (12 tiếng): ":"Thành Viên: ")+data.user.email;
-  $("createForm").reset(); await loadUsers();
- } catch(err){$("createMsg").textContent=err.message;}
-});
-$("accountType").addEventListener("change",()=>{$("durationWrap").classList.toggle("hidden",$("accountType").value==="trial");});
-$("refresh").addEventListener("click",loadUsers);
-$("logout").addEventListener("click",()=>{token="";sessionStorage.removeItem("hdz_token");currentUser=null;showLogin("Đã đăng xuất.");});
-(async()=>{
- if(!token)return showLogin();
- try {const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Không có quyền Admin.");showApp(me.user);await loadUsers();}
- catch(e){token="";sessionStorage.removeItem("hdz_token");showLogin("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.");}
-})();
-</script>
-</body></html>
+function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("roleFilter").value,status=$("statusFilter").value;const list=cachedUsers.filter(u=>(!q||String(u.email||"").toLowerCase().includes(q)||String(u.uid||"").toLowerCase().includes(q))&&(role==="all"||u.role===role)&&(status==="all"||u.status===status));$("users").replaceChildren();$("count").textContent=cachedUsers.length+" tài khoản";$("filteredCount").textContent="Hiển thị "+list.length+" / "+cachedUsers.length;
+ if(!list.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";td.textContent="Không tìm thấy tài khoản phù hợp.";tr.append(td);$("users").append(tr);return;}
+ list.forEach(u=>{const tr=document.createElement("tr"),isMember=["member","trial"].includes(u.role),email=document.createElement("div"),sub=document.createElement("div");email.className="email-main";email.textContent=u.displayName||u.email||u.uid;sub.className="email-sub";sub.textContent=u.email||u.uid;const identity=document.createElement("div");identity.append(email,sub);addCell(tr,identity);
+ const roleText=u.role==="admin"?"Quản trị viên":u.role==="trial"?"Dùng thử · 12 giờ":u.role==="member"?"Thành viên":u.role||"—";addCell(tr,pill(roleText,u.role==="admin"?"info":u.role==="trial"?"warn":""));
+ addCell(tr,pill(u.status==="active"?"Đang hoạt động":u.status==="expired"?"Hết hạn":"Đã khóa",u.status==="active"?"good":"bad"));
+ addCell(tr,isMember?(u.loginSessionActive?pill(u.sessionInfo?.browserName||"Google Chrome","good"):pill("Chưa đăng nhập")):"—");
+ addCell(tr,isMember?fmtDate(u.lastLoginAt):"—");
+ const exp=u.owner?"Không giới hạn":fmtDate(u.expiresAt);addCell(tr,exp);
+ const actions=document.createElement("div");actions.className="row-actions";
+ if(u.owner||u.uid===currentUser.uid){actions.append(pill("Chủ sở hữu","info"));}
+ else{if(isMember){const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất";reset.disabled=!u.loginSessionActive;reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi HD ZALO?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
+ const toggle=document.createElement("button");toggle.className=(u.status==="active"?"btn-danger":"btn-ghost")+" btn-sm";toggle.textContent=u.status==="active"?"Khóa":"Mở khóa";toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}catch(e){$("listMsg").textContent=e.message;toggle.disabled=false;}});actions.append(toggle);}
+ addCell(tr,actions);$("users").append(tr);
+ });}
+async function loadBhytKeys(){try{const d=await request("/admin/bhyt-keys");cachedKeys=d.keys||[];$("bhytKeys").replaceChildren();if(!cachedKeys.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Chưa có Key nào được tạo.";tr.append(td);$("bhytKeys").append(tr);}cachedKeys.forEach(k=>{const tr=document.createElement("tr");addCell(tr,k.email||k.uid);addCell(tr,fmtDate(k.createdAt));addCell(tr,k.activatedAt?"Đã kích hoạt":"Chưa kích hoạt");addCell(tr,pill(k.status==="active"?"Đang hoạt động":"Đã thu hồi",k.status==="active"?"good":"bad"));const act=document.createElement("div");if(k.status==="active"){const b=document.createElement("button");b.className="btn-danger btn-sm";b.textContent="Thu hồi";b.addEventListener("click",async()=>{if(!confirm("Thu hồi Key này?"))return;b.disabled=true;try{await request("/admin/bhyt-keys/"+encodeURIComponent(k.id),{method:"PATCH",body:JSON.stringify({status:"revoked"})});await loadBhytKeys();renderStats();}catch(e){$("bhytKeyListMsg").textContent=e.message;b.disabled=false;}});act.append(b);}else act.textContent="—";addCell(tr,act);$("bhytKeys").append(tr);});renderStats();$("bhytKeyListMsg").textContent="";}catch(e){$("bhytKeyListMsg").textContent=e.message;}}
+async function loadUsers(){ $("listMsg").textContent="Đang đồng bộ dữ liệu…";try{const d=await request("/admin/users");cachedUsers=d.users||[];const select=$("bhytKeyMember"),selected=select.value;select.replaceChildren(new Option("Chọn tài khoản Member",""));cachedUsers.filter(u=>["member","trial"].includes(u.role)&&u.owner!==true).forEach(u=>select.add(new Option(u.email||u.uid,u.uid)));select.value=selected;renderUsers();await loadBhytKeys();$("listMsg").textContent="Đã cập nhật dữ liệu từ API.";}catch(e){$("listMsg").textContent=e.message;}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Đang xác thực…";try{const d=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});token=d.token;sessionStorage.setItem("hdz_token",token);$("password").value="";const me=await request("/auth/me");if(me.user.role!=="admin"||me.user.owner!==true)throw new Error("Tài khoản không có quyền Owner Admin.");showApp(me.user);await loadUsers();}catch(err){token="";sessionStorage.removeItem("hdz_token");showLogin(err.message);}});
+$("createForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("createBtn");b.disabled=true;$("createMsg").textContent="Đang tạo tài khoản…";try{const accountType=$("accountType").value;const d=await request("/admin/users",{method:"POST",body:JSON.stringify({email:$("newEmail").value.trim(),password:$("newPassword").value,accountType,durationDays:Number($("durationDays").value)})});$("createMsg").textContent="Đã tạo "+(accountType==="trial"?"tài khoản dùng thử 12 tiếng: ":"thành viên: ")+d.user.email;$("createForm").reset();$("durationWrap").classList.remove("hidden");$("createGrid").classList.remove("trial");await loadUsers();}catch(err){$("createMsg").textContent=err.message;}finally{b.disabled=false;}});
+$("accountType").addEventListener("change",()=>{const trial=$("accountType").value==="trial";$("durationWrap").classList.toggle("hidden",trial);$("createGrid").classList.toggle("trial",trial);});
+$("refresh").addEventListener("click",loadUsers);["search","roleFilter","statusFilter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderUsers));
+$("bhytKeyForm").addEventListener("submit",async e=>{e.preventDefault();const uid=$("bhytKeyMember").value;if(!uid)return;$("bhytKeyResult").textContent="Đang tạo Key…";try{const d=await request("/admin/bhyt-keys",{method:"POST",body:JSON.stringify({uid})});const wrap=document.createElement("div");wrap.style.cssText="padding:13px;border:1px solid #385879;border-radius:11px;background:#0b1725";const label=document.createElement("div");label.className="small";label.textContent="KEY MỚI — chỉ hiển thị lần này";const code=document.createElement("strong");code.style.cssText="display:block;margin:9px 0;word-break:break-all;letter-spacing:.08em";code.textContent=d.key;const copy=document.createElement("button");copy.className="btn-ghost btn-sm";copy.textContent="Sao chép Key";copy.addEventListener("click",async()=>{await navigator.clipboard.writeText(d.key);copy.textContent="Đã sao chép";});wrap.append(label,code,copy);$("bhytKeyResult").replaceChildren(wrap);await loadBhytKeys();}catch(err){$("bhytKeyResult").textContent=err.message;}});
+$("logout").addEventListener("click",()=>{token="";sessionStorage.removeItem("hdz_token");currentUser=null;showLogin("Đã đăng xuất khỏi Control Center.");});
+(async()=>{if(!token)return showLogin();try{const me=await request("/auth/me");if(me.user.role!=="admin"||me.user.owner!==true)throw new Error("Không có quyền Owner Admin.");showApp(me.user);await loadUsers();}catch(e){token="";sessionStorage.removeItem("hdz_token");showLogin("Phiên hết hạn hoặc không đủ quyền. Vui lòng đăng nhập lại.");}})();
+</script></body></html>
