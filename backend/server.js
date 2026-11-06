@@ -81,11 +81,13 @@ function requireAdmin(req, res, next) {
 async function claimMemberSession(uid, deviceId, browserName) {
   const id = String(deviceId || "");
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
-  const db = getFirestore(), ref = db.collection("loginSessions").doc(uid);
+  const db = getFirestore(), ref = db.collection("loginSessions").doc(uid), userRef = db.collection("users").doc(uid);
   return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (snap.exists && snap.data().deviceId !== id) return false;
-    tx.set(ref, { deviceId: id, browserName: String(browserName || (snap.exists ? snap.data().browserName : "Google Chrome")).slice(0, 60), updatedAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(), ...(snap.exists ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() }) }, { merge: true });
+    const browser = String(browserName || (snap.exists ? snap.data().browserName : "Google Chrome")).slice(0, 60);
+    tx.set(ref, { deviceId: id, browserName: browser, updatedAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(), ...(snap.exists ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() }) }, { merge: true });
+    if (!snap.exists) tx.set(userRef, { lastLoginAt: FieldValue.serverTimestamp(), lastBrowserName: browser }, { merge: true });
     return true;
   });
 }
@@ -266,7 +268,7 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
     const users = await Promise.all(snap.docs.map(async doc => {
       const data = toClientValue(doc.data());
       const session = isMemberRole(data.role) ? await getFirestore().collection("loginSessions").doc(doc.id).get() : null;
-      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, sessionInfo: session?.exists ? toClientValue(session.data()) : null, password: undefined };
+      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, sessionInfo: session?.exists ? toClientValue(session.data()) : null, lastLoginAt: session?.exists ? toClientValue(session.data().lastLoginAt) : data.lastLoginAt || null, lastBrowserName: session?.exists ? session.data().browserName : data.lastBrowserName || null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
