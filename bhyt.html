@@ -60,14 +60,15 @@ main{max-width:1320px;margin:0 auto;padding:30px 28px 60px}.top{display:flex;ali
 <script>
 (async function(){
  const gate=document.getElementById('keyGate'),form=document.getElementById('keyForm'),input=document.getElementById('accessKey'),feedback=document.getElementById('keyFeedback');
- async function token(){
-  const saved=await chrome.storage.local.get('hdz_license_token');
+ async function credentials(){
+  const saved=await chrome.storage.local.get(['hdz_license_token','zalo_device_id']);
   if(!saved.hdz_license_token) throw new Error('Vui lòng đăng nhập HD ZALO trước khi nhập Key.');
-  return saved.hdz_license_token;
+  if(!saved.zalo_device_id) throw new Error('Không tìm thấy mã Chrome. Vui lòng đăng xuất rồi đăng nhập lại HD ZALO.');
+  return {token:saved.hdz_license_token,deviceId:saved.zalo_device_id};
  }
  async function call(path,body){
-  const t=await token();
-  const r=await fetch('https://hd-zalo.onrender.com'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:body?JSON.stringify(body):undefined});
+  const auth=await credentials();
+  const r=await fetch('https://hd-zalo.onrender.com'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth.token,'X-HD-Device-ID':auth.deviceId},body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||'Không thể xác thực Key.');
   return d;
