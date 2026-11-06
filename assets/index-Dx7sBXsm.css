@@ -277,3 +277,32 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 #root ::-webkit-scrollbar-thumb:hover{background:#8ebfe1!important}
 .hd-brand-glow{color:#267eb5!important;text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 10px rgba(117,184,237,.22)!important}
 @media(max-width:760px){#root main{padding:16px!important}#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{grid-template-columns:1fr!important;width:min(520px,calc(100vw - 24px))!important}}
+
+/* HD ZALO v1.2.5 — Light theme contrast repair */
+html,body,#root,#root .flex.h-screen.bg-dark-900{background:#f3f7fb!important;color:#26384a!important}
+#root main,#root main *{--tw-text-opacity:1}
+#root main{color:#26384a!important}
+#root main h1,#root main h2,#root main h3,#root main h4,#root main h5,#root main strong,#root main b{color:#26384a!important}
+#root main p,#root main span,#root main label,#root main li,#root main td,#root main th,#root main div{ text-shadow:none!important}
+#root main .text-white,#root main [class~="text-white"],#root main [class*="text-gray-"],#root main [class*="text-slate-"],#root main [class*="text-zinc-"],#root main [class*="text-neutral-"]{color:#34495e!important}
+#root main .text-slate-400,#root main .text-slate-500,#root main .text-slate-600,#root main [class*="text-gray-400"],#root main [class*="text-gray-500"],#root main [class*="text-gray-600"]{color:#718399!important}
+#root main .text-blue-400,#root main .text-sky-400,#root main .text-cyan-400,#root main .text-violet-400{color:#287eb5!important}
+#root main .text-green-400,#root main .text-emerald-400{color:#16865f!important}
+#root main .text-yellow-400,#root main .text-amber-400{color:#a96b13!important}
+#root main .text-red-400,#root main .text-rose-400{color:#c94352!important}
+#root main .bg-dark-900,#root main .bg-dark-800,#root main .bg-dark-800\/40,#root main .bg-dark-800\/80,#root main [class*="bg-gray-900"],#root main [class*="bg-slate-900"],#root main [class*="bg-zinc-900"]{background:#f4f8fc!important}
+#root main [class*="bg-gray-800"],#root main [class*="bg-slate-800"],#root main [class*="bg-zinc-800"]{background:#f7fbff!important}
+#root main .glass-card,#root main .glass-card-hover,#root .glass-card,#root .glass-card-hover{background:#fff!important;color:#34495e!important;border-color:#dce8f3!important}
+#root main .glass-card * ,#root main .glass-card-hover *{color:inherit}
+#root main input,#root main select,#root main textarea{background:#fff!important;color:#26384a!important}
+#root main input::placeholder,#root main textarea::placeholder{color:#8da0b2!important}
+#root main table thead th{background:#eaf3fa!important;color:#526d84!important}
+#root main table tbody tr,#root main table tbody td{background:#fff!important;color:#34495e!important}
+#root main table tbody tr:hover{background:#f1f8fd!important}
+#root header.h-16{background:#fff!important;color:#34495e!important;border-color:#dce8f3!important}
+#root header.h-16 *{color:#34495e}
+#root aside.fixed{background:#fff!important}
+#root aside.fixed span,#root aside.fixed p{color:#526d84!important}
+#root aside.fixed .sidebar-item-active{color:#176da8!important;background:#e6f3fd!important}
+#root main button:not(.btn-primary):not(.btn-danger){color:#49647c}
+#root main svg{color:inherit}
