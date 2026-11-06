@@ -1,0 +1,42 @@
+name: Package HD-ZALO Chrome Extension
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'manifest.json'
+      - 'popup.html'
+      - 'dashboard.html'
+      - 'license-gate.js'
+      - 'firebase-config.js'
+      - 'background.js'
+      - 'content.js'
+      - 'bhyt-tool.js'
+      - 'bhyt.html'
+      - 'assets/**'
+      - 'icons/**'
+      - '.github/workflows/package-extension.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build extension ZIP
+        run: |
+          mkdir -p dist/HD-ZALO
+          cp manifest.json popup.html dashboard.html license-gate.js firebase-config.js background.js content.js bhyt-tool.js bhyt.html dist/HD-ZALO/
+          cp -r assets icons dist/HD-ZALO/
+          cd dist
+          zip -qr HD-ZALO-Chrome-Extension.zip HD-ZALO
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: HD-ZALO-Chrome-Extension
+          path: dist/HD-ZALO-Chrome-Extension.zip
+          retention-days: 14
