@@ -37,6 +37,8 @@ function requireBootstrapSecret(req, res, next) {
   next();
 }
 
+function isMemberRole(role) { return role === "member" || role === "trial"; }
+
 async function requireUser(req, res, next) {
   try {
     initFirebase();
@@ -56,7 +58,7 @@ async function requireUser(req, res, next) {
         return res.status(403).json({ error: "Member account has expired." });
       }
     }
-    if (profile.role === "member" && profile.owner !== true) {
+    if (isMemberRole(profile.role) && profile.owner !== true) {
       const deviceId = String(req.get("x-hd-device-id") || "");
       if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích HD ZALO." });
       const sessionSnap = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
@@ -76,14 +78,14 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-async function claimMemberSession(uid, deviceId) {
+async function claimMemberSession(uid, deviceId, browserName) {
   const id = String(deviceId || "");
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
   const db = getFirestore(), ref = db.collection("loginSessions").doc(uid);
   return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (snap.exists && snap.data().deviceId !== id) return false;
-    tx.set(ref, { deviceId: id, updatedAt: FieldValue.serverTimestamp(), ...(snap.exists ? {} : { createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
+    tx.set(ref, { deviceId: id, browserName: String(browserName || (snap.exists ? snap.data().browserName : "Google Chrome")).slice(0, 60), updatedAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(), ...(snap.exists ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() }) }, { merge: true });
     return true;
   });
 }
@@ -118,8 +120,13 @@ app.post("/auth/login", async (req, res) => {
       return res.status(403).json({ error: "Account is not active or has no HD ZALO profile." });
     }
     const profile = snap.data();
-    if (profile.role === "member" && profile.owner !== true) {
-      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId);
+    if (profile.owner !== true && profile.expiresAt && new Date(profile.expiresAt).getTime() <= Date.now()) {
+      await snap.ref.update({ status: "expired" });
+      await getAuth().updateUser(decoded.uid, { disabled: true });
+      return res.status(403).json({ error: "Member account has expired." });
+    }
+    if (isMemberRole(profile.role) && profile.owner !== true) {
+      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
       if (!claimed) return res.status(409).json({ error: "Tài khoản này đang đăng nhập trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
     }
     return res.json({
@@ -157,8 +164,8 @@ app.post("/auth/refresh", async (req, res) => {
       await getAuth().updateUser(decoded.uid, { disabled: true });
       return res.status(403).json({ error: "Member account has expired." });
     }
-    if (profile.role === "member" && profile.owner !== true) {
-      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId);
+    if (isMemberRole(profile.role) && profile.owner !== true) {
+      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
       if (!claimed) return res.status(409).json({ error: "Tài khoản này đang đăng nhập trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
     }
     return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
@@ -172,7 +179,7 @@ app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.us
 
 app.post("/auth/logout", requireUser, async (req, res) => {
   try {
-    if (req.user.role === "member" && req.user.owner !== true) {
+    if (isMemberRole(req.user.role) && req.user.owner !== true) {
       await getAuth().revokeRefreshTokens(req.user.uid);
       await getFirestore().collection("loginSessions").doc(req.user.uid).delete();
     }
@@ -258,8 +265,8 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
     const snap = await getFirestore().collection("users").get();
     const users = await Promise.all(snap.docs.map(async doc => {
       const data = toClientValue(doc.data());
-      const session = data.role === "member" ? await getFirestore().collection("loginSessions").doc(doc.id).get() : null;
-      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, password: undefined };
+      const session = isMemberRole(data.role) ? await getFirestore().collection("loginSessions").doc(doc.id).get() : null;
+      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, sessionInfo: session?.exists ? toClientValue(session.data()) : null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
@@ -273,28 +280,30 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
     initFirebase();
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
+    const accountType = String(req.body?.accountType || "member");
     const durationDays = Number(req.body?.durationDays);
     if (!email || password.length < 12) {
       return res.status(400).json({ error: "A valid email and password of at least 12 characters are required." });
     }
-    if (![30, 90, 120].includes(durationDays)) {
+    if (!["member", "trial"].includes(accountType)) return res.status(400).json({ error: "Invalid account role." });
+    if (accountType === "member" && ![30, 90, 120].includes(durationDays)) {
       return res.status(400).json({ error: "Choose an account duration of 30, 90, or 120 days." });
     }
-    const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + (accountType === "trial" ? 12 * 60 * 60 * 1000 : durationDays * 24 * 60 * 60 * 1000)).toISOString();
     const auth = getAuth();
     const uid = String(req.body?.uid || "").trim();
     const displayName = String(req.body?.displayName || "").trim();
     const created = await auth.createUser({ ...(uid ? { uid } : {}), email, password, displayName: displayName || undefined, emailVerified: false, disabled: false });
-    await auth.setCustomUserClaims(created.uid, { role: "member", owner: false });
+    await auth.setCustomUserClaims(created.uid, { role: accountType, owner: false });
     const profile = {
       uid: created.uid,
       email,
       displayName: displayName || email.split("@")[0],
-      role: "member",
+      role: accountType,
       status: "active",
       owner: false,
       online: false,
-      durationDays,
+      ...(accountType === "trial" ? { durationHours: 12 } : { durationDays }),
       expiresAt,
       createdAt: FieldValue.serverTimestamp()
     };
