@@ -215,3 +215,27 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 #root ::-webkit-scrollbar-thumb{background:#344b66!important;border-radius:8px}
 #root ::-webkit-scrollbar-thumb:hover{background:#527ca7!important}
 @media(max-width:760px){#root main{padding:16px!important}#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{grid-template-columns:1fr!important;width:min(520px,calc(100vw - 24px))!important}}
+
+/* HD-ZALO v1.2.3 — Light minimal theme */
+html,body,#root{background:#f5f9ff!important;color:#24364b!important}
+body{background:#f5f9ff!important;color:#24364b!important}
+aside{background:#ffffff!important;border-color:#e2ebf5!important;box-shadow:4px 0 24px rgba(35,92,150,.05)}
+header{background:rgba(255,255,255,.94)!important;border-color:#e3edf7!important;box-shadow:0 2px 14px rgba(35,92,150,.04)}
+main{background:#f5f9ff!important}
+[class*="bg-dark-"],[class*="bg-white/"]{background-color:#ffffff!important}
+[class*="border-white/"]{border-color:#e3edf7!important}
+[class*="text-slate-100"],[class*="text-slate-200"],[class*="text-slate-300"]{color:#263b52!important}
+[class*="text-slate-400"]{color:#60758c!important}
+[class*="text-slate-500"]{color:#8194a8!important}
+.glass-card,.glass-card-hover{background:#ffffff!important;border:1px solid #e2ebf5!important;box-shadow:0 5px 22px rgba(37,99,160,.055)}
+.glass-card-hover:hover{background:#fafdff!important;border-color:#b8d8f5!important}
+.sidebar-item,.sidebar-item-active{color:#83bce9!important}
+.sidebar-item:hover,.sidebar-item-active:hover{background:#edf7ff!important;color:#398bc9!important}
+.sidebar-item-active{background:#e8f4ff!important;border:1px solid #c9e5fb!important;color:#398bc9!important}
+.btn-primary{background:linear-gradient(110deg,#8bc9f4,#55a9e8)!important;color:#fff!important;box-shadow:0 5px 14px rgba(72,157,220,.18)!important}
+.btn-ghost{background:#fff!important;border-color:#dce8f3!important;color:#52718e!important}
+.btn-ghost:hover{background:#f0f8ff!important;color:#287fbd!important}
+.input-field{background:#fff!important;border-color:#dce8f3!important;color:#263b52!important}
+.input-field::placeholder{color:#9aabba!important}
+select.input-field option{background:#fff!important;color:#263b52!important}
+button{color:inherit}
