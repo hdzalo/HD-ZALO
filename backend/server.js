@@ -12,7 +12,7 @@ app.use(express.static("public"));
 // to call it from their own origins.
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret, x-hd-device-id");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
