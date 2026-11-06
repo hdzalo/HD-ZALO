@@ -268,7 +268,7 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
     const users = await Promise.all(snap.docs.map(async doc => {
       const data = toClientValue(doc.data());
       const session = isMemberRole(data.role) ? await getFirestore().collection("loginSessions").doc(doc.id).get() : null;
-      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, sessionInfo: session?.exists ? toClientValue(session.data()) : null, lastLoginAt: session?.exists ? toClientValue(session.data().lastLoginAt) : data.lastLoginAt || null, lastBrowserName: session?.exists ? session.data().browserName : data.lastBrowserName || null, password: undefined };
+      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, sessionInfo: session?.exists ? toClientValue(session.data()) : null, lastLoginAt: session?.exists ? toClientValue(session.data().lastLoginAt || session.data().createdAt) : data.lastLoginAt || null, lastBrowserName: session?.exists ? (session.data().browserName || data.lastBrowserName || "Google Chrome") : data.lastBrowserName || null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
