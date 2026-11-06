@@ -74,7 +74,7 @@ td{color:#e6e9ef}tbody tr:hover{background:rgba(255,255,255,.025)}
   </section>
   <section class="panel">
    <div class="toolbar"><div><h2 style="margin-bottom:4px">Danh sách tài khoản</h2><div class="muted" id="count"></div></div><button id="refresh" class="secondary">Làm mới</button></div>
-   <div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"></tbody></table></div>
+   <div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"></tbody></table></div>
    <div id="listMsg" class="note" role="status"></div>
   </section>
  </main>
@@ -141,12 +141,24 @@ async function loadUsers() {
    const email=document.createElement("td"); email.textContent=u.email||u.uid; 
    const role=document.createElement("td"); role.textContent=u.role==="admin"?"ADMIN - Quản Trị Viên":u.role==="member"?"Member - Thành Viên":(u.role||"member");
    const status=document.createElement("td"); status.className="status "+(u.status==="active"?"active":"disabled"); status.textContent=u.status||"unknown";
+   const device=document.createElement("td"); device.textContent=u.role==="member"?(u.loginSessionActive?"Đang đăng nhập":"Chưa đăng nhập"):"—";
    const expiry=document.createElement("td"); expiry.textContent=u.owner?"Không giới hạn":(u.expiresAt?new Date(u.expiresAt).toLocaleString("vi-VN"):"Chưa đặt");
    const action=document.createElement("td");
    if(u.owner || u.uid===currentUser.uid) action.textContent="Tài khoản chủ sở hữu";
    else {
+    if(u.role==="member" && u.loginSessionActive) {
+     const reset=document.createElement("button"); reset.className="secondary"; reset.textContent="Reset Chrome";
+     reset.addEventListener("click",async()=>{
+      if(!confirm("Ngắt phiên đăng nhập Chrome hiện tại của "+(u.email||u.uid)+"?"))return;
+      reset.disabled=true;
+      try {await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}
+      catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}
+     });
+     action.append(reset);
+    }
     const b=document.createElement("button"); b.className=u.status==="active"?"danger":"secondary";
     b.textContent=u.status==="active"?"Khóa":"Mở khóa";
+    b.style.marginLeft=u.role==="member"&&u.loginSessionActive?"6px":"0";
     b.addEventListener("click",async()=>{
      b.disabled=true;
      try {await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}
@@ -154,7 +166,7 @@ async function loadUsers() {
     });
     action.append(b);
    }
-   tr.append(email,role,status,expiry,action); $("users").append(tr);
+   tr.append(email,role,status,device,expiry,action); $("users").append(tr);
   }
   $("listMsg").textContent="";
   await loadBhytKeys();
