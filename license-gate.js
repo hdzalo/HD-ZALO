@@ -95,6 +95,22 @@
     #hdz-license-logout{background:rgba(23,35,52,.96)!important;border-color:#2b4058!important;color:#d9e7f8!important;box-shadow:0 8px 24px #0008!important}
     #hdz-license-logout:hover{background:#20334a!important;border-color:#527ca7!important;color:#fff!important}
     @media(max-width:480px){#hdz-license-card{max-width:430px!important;padding:21px!important}}
+    /* HD ZALO v1.2.4 — Light login screen */
+    #hdz-license-shield{background:linear-gradient(145deg,#f4f9fd,#eaf4fb)!important;color:#26384a!important}
+    #hdz-license-card{background:#fff!important;border:1px solid #dce8f3!important;border-radius:17px!important;box-shadow:0 18px 50px rgba(43,91,132,.14)!important}
+    #hdz-license-card:before{background:linear-gradient(90deg,transparent,#83c5ee,transparent)!important;box-shadow:0 0 10px rgba(112,183,229,.25)!important}
+    #hdz-license-logo{color:#245b7e!important;background:linear-gradient(145deg,#e7f4fd,#d6ebfa)!important;border:1px solid #c5e1f4!important;box-shadow:0 4px 12px rgba(76,153,210,.12)!important}
+    #hdz-license-card h2{color:#267eb5!important;text-shadow:none!important}
+    #hdz-license-card p{color:#647b90!important}
+    #hdz-license-card input{background:#fbfdff!important;color:#26384a!important;border:1px solid #d5e2ee!important}
+    #hdz-license-card input::placeholder{color:#9aabba!important}
+    #hdz-license-card input:focus{border-color:#78bce9!important;box-shadow:0 0 0 3px rgba(105,180,230,.16)!important}
+    #hdz-license-card button{background:linear-gradient(135deg,#a9d9f7,#78bce9)!important;color:#123c5a!important;border:1px solid #8bc8ef!important;box-shadow:0 4px 12px rgba(74,153,207,.15)!important}
+    #hdz-license-card button:hover{background:linear-gradient(135deg,#bfe5fb,#8bc8ef)!important;box-shadow:0 6px 15px rgba(74,153,207,.2)!important}
+    #hdz-license-msg{color:#287eaf!important}
+    #hdz-license-meta{color:#74879a!important}
+    #hdz-license-logout{background:rgba(255,255,255,.97)!important;border-color:#cfe0ed!important;color:#49647c!important;box-shadow:0 5px 16px rgba(43,91,132,.12)!important}
+    #hdz-license-logout:hover{background:#eaf5fd!important;border-color:#a9d3ef!important;color:#246b9e!important}
   `;
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
