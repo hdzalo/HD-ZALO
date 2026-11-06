@@ -215,3 +215,40 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 #root ::-webkit-scrollbar-thumb{background:#344b66!important;border-radius:8px}
 #root ::-webkit-scrollbar-thumb:hover{background:#527ca7!important}
 @media(max-width:760px){#root main{padding:16px!important}#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{grid-template-columns:1fr!important;width:min(520px,calc(100vw - 24px))!important}}
+
+
+/* HD-ZALO v1.2.1 — White / Light Blue visual refresh.
+   Presentation-only overrides: keep component logic and accent/status colors intact. */
+:root{color-scheme:light}
+html,body{background:#f4f9ff!important;color:#4779a8!important}
+body{background:#f4f9ff!important;color:#4779a8!important}
+#root{background:#f4f9ff!important;color:#4779a8!important}
+#root .min-h-screen{background:#f4f9ff!important}
+#root .bg-dark-900,#root .bg-dark-800,#root .bg-dark-800\/40,#root .bg-dark-800\/80{background-color:#f4f9ff!important}
+#root main{background:#f4f9ff!important;color:#4779a8!important}
+#root main .glass-card,#root main .glass-card-hover{background:#fff!important;border:1px solid #dceafa!important;color:#4779a8!important;box-shadow:0 8px 28px rgba(74,132,190,.08)!important}
+#root main .bg-white\/5,#root main .bg-white\/8,#root main .bg-white\/10{background:#f0f7ff!important}
+#root main .border-white\/5,#root main .border-white\/8,#root main .border-white\/10,#root main .border-white\/\[0\.08\]{border-color:#dceafa!important}
+#root main .text-white,#root main .text-slate-100,#root main .text-slate-200,#root main .text-slate-300{color:#4779a8!important}
+#root main .text-slate-400,#root main .text-slate-500,#root main .text-slate-600{color:#83a8cc!important}
+#root main input:not([type=checkbox]):not([type=radio]),#root main textarea,#root main select,
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center input{background:#fff!important;color:#4779a8!important;border-color:#cfe2f7!important}
+#root main input::placeholder,#root main textarea::placeholder{color:#9bb8d5!important}
+#root main input:focus,#root main textarea:focus,#root main select:focus{border-color:#91c5f3!important;box-shadow:0 0 0 3px rgba(145,197,243,.2)!important}
+#root main table thead,#root main th{background:#eaf4ff!important;color:#5488b7!important}
+#root main td{color:#527fa9!important;border-color:#e3eef9!important}
+#root main tr:hover{background:#f5faff!important}
+#root main .sidebar-item,#root main .sidebar-item-active{color:#6f9bc5!important}
+#root main .sidebar-item:hover,#root main .sidebar-item-active{background:#e8f3ff!important;color:#397bb8!important;border-color:#c9e2fb!important}
+#root main nav,#root main aside{background:#edf6ff!important;border-color:#d8e9fa!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center{background:linear-gradient(145deg,#f7fbff,#eaf4ff)!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{background:#fff!important;border:1px solid #d7e9fb!important;border-radius:24px!important;box-shadow:0 24px 70px rgba(65,126,184,.14)!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md>.glass-card{background:#fff!important;border:0!important;box-shadow:none!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center h1,#root .min-h-screen.bg-dark-900.flex.items-center.justify-center h2{color:#477fae!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center p,#root .min-h-screen.bg-dark-900.flex.items-center.justify-center label{color:#83a8cc!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center .text-slate-500{color:#83a8cc!important}
+#root .min-h-screen.bg-dark-900.flex.items-center.justify-center form button{box-shadow:0 8px 20px rgba(67,139,207,.18)!important}
+#root ::-webkit-scrollbar-track{background:#edf5fd!important}
+#root ::-webkit-scrollbar-thumb{background:#bfd8f1!important;border-radius:8px}
+#root ::-webkit-scrollbar-thumb:hover{background:#91bce5!important}
+@media(max-width:760px){#root main{padding:14px!important}#root .min-h-screen.bg-dark-900.flex.items-center.justify-center>.relative.w-full.max-w-md{width:min(520px,calc(100vw - 24px))!important}}
