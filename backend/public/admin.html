@@ -144,7 +144,7 @@ async function loadUsers() {
    const status=document.createElement("td"); status.className="status "+(u.status==="active"?"active":"disabled"); status.textContent=u.status||"unknown";
    const isMember=["member","trial"].includes(u.role);
    const device=document.createElement("td"); device.textContent=isMember?(u.loginSessionActive?(u.sessionInfo?.browserName||"Google Chrome")+" • Đang đăng nhập":"Chưa đăng nhập"):"—";
-   const lastLogin=document.createElement("td"); lastLogin.textContent=isMember?(u.sessionInfo?.lastLoginAt?new Date(u.sessionInfo.lastLoginAt).toLocaleString("vi-VN"):"Chưa có dữ liệu"):"—";
+   const lastLogin=document.createElement("td"); lastLogin.textContent=isMember?(u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString("vi-VN"):"Chưa có dữ liệu"):"—";
    const expiry=document.createElement("td"); expiry.textContent=u.owner?"Không giới hạn":(u.expiresAt?new Date(u.expiresAt).toLocaleString("vi-VN"):"Chưa đặt");
    const action=document.createElement("td");
    if(u.owner || u.uid===currentUser.uid) action.textContent="Tài khoản chủ sở hữu";
