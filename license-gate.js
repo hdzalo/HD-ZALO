@@ -137,7 +137,8 @@
     const button = $("hdz-license-form").querySelector("button");
     button.disabled = true; say("Đang xác thực tài khoản...");
     try {
-      const r = await fetch(API + "/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("hdz-license-email").value.trim(),password:$("hdz-license-password").value,deviceId:await getDeviceId()})});
+      const browserName = /Edg\//.test(navigator.userAgent) ? "Microsoft Edge" : /OPR\//.test(navigator.userAgent) ? "Opera" : /Brave/.test(navigator.userAgent) ? "Brave" : "Google Chrome";
+      const r = await fetch(API + "/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("hdz-license-email").value.trim(),password:$("hdz-license-password").value,deviceId:await getDeviceId(),browserName})});
       const d = await r.json().catch(()=>({}));
       if (!r.ok) throw new Error(d.error || "Đăng nhập thất bại.");
       await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken});
