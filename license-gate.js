@@ -56,6 +56,25 @@
     #hdz-license-meta{font-size:11px;color:#aaa;margin-top:12px;line-height:1.5}
   `;
   document.documentElement.append(style);
+
+  style.textContent += `
+    /* HD ZALO Admin – compact Black Glass table polish */
+    body:has(table thead th:nth-child(7)) table{border-collapse:separate;border-spacing:0;min-width:900px}
+    body:has(table thead th:nth-child(7)) table thead{background:rgba(255,255,255,.035)}
+    body:has(table thead th:nth-child(7)) table thead th{padding:15px 16px;color:#9ca9ba;font-size:10px;font-weight:800;letter-spacing:.09em;white-space:nowrap}
+    body:has(table thead th:nth-child(7)) table tbody tr{background:rgba(13,18,27,.42);transition:background .18s}
+    body:has(table thead th:nth-child(7)) table tbody tr:hover{background:rgba(148,163,184,.09)}
+    body:has(table thead th:nth-child(7)) table tbody td{padding:16px;border-top:1px solid rgba(255,255,255,.045);vertical-align:middle}
+    body:has(table thead th:nth-child(7)) table tbody tr:first-child td{border-top:0}
+    body:has(table thead th:nth-child(7)) table tbody td:first-child p:first-child{color:#f1f5f9;font-weight:700}
+    body:has(table thead th:nth-child(7)) table tbody td:first-child p:last-child{color:#8793a4}
+    body:has(table thead th:nth-child(7)) table tbody td button{border-radius:8px;transition:all .16s}
+    body:has(table thead th:nth-child(7)) table tbody td button:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2)}
+    #hdz-license-logout:hover{background:#263244!important;border-color:#9aa8bb!important;transform:translateY(-2px)}
+    #hdz-license-logout:disabled{opacity:.55;cursor:wait;transform:none}
+    @media(max-width:700px){#hdz-license-logout{right:12px!important;bottom:12px!important}}
+  `;
+
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
   shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2>HD ZALO</h2><div id="hdz-license-tagline">Tool Zalo Liên Hệ Telegram hdtoolv1</div></div></div><p>ĐĂNG NHẬP HỆ THỐNG<br>Liên hệ Telegram @hdtoolv1 nhận tài khoản được phê duyệt mới có quyền truy cập!</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
@@ -76,8 +95,8 @@
   function showLogoutControl() {
     if (document.getElementById("hdz-license-logout")) return;
     const button = document.createElement("button");
-    button.id = "hdz-license-logout"; button.type = "button"; button.textContent = "Đăng xuất HD";
-    button.style.cssText = "position:fixed;right:12px;top:12px;z-index:2147483646;padding:7px 11px;border:1px solid #8b95a5;border-radius:9px;background:#111923;color:#fff;font:700 11px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 3px 14px #0008";
+    button.id = "hdz-license-logout"; button.type = "button"; button.textContent = "Đăng Xuất";
+    button.style.cssText = "position:fixed;right:18px;bottom:18px;top:auto;z-index:2147483646;padding:8px 13px;border:1px solid #596579;border-radius:10px;background:rgba(15,20,29,.94);color:#e8edf5;font:700 11px Inter,Segoe UI,Arial,sans-serif;letter-spacing:.2px;cursor:pointer;box-shadow:0 6px 22px #0009;backdrop-filter:blur(12px);transition:background .18s,border-color .18s,transform .18s";
     button.addEventListener("click", async () => {
       if (!window.confirm("Đăng xuất tài khoản HD ZALO khỏi Chrome này?")) return;
       button.disabled = true;
