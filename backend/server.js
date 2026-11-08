@@ -1,5 +1,5 @@
 import express from "express";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -196,43 +196,37 @@ app.post("/auth/logout", requireUser, async (req, res) => {
 function bhytKeyHash(value) {
   return createHash("sha256").update(String(value).trim().toUpperCase()).digest("hex");
 }
-app.get("/admin/bhyt-keys", requireUser, requireAdmin, async (_req, res) => {
+// One-time owner-only cleanup for the retired BHYT key feature.
+app.delete("/admin/bhyt-keys", requireUser, requireAdmin, async (_req, res) => {
   try {
     initFirebase();
-    const snap = await getFirestore().collection("bhytKeys").get();
-    const keys = snap.docs.map(doc => { const d=toClientValue(doc.data()); return {id:doc.id,uid:d.uid,email:d.email,status:d.status,createdAt:d.createdAt,activatedAt:d.activatedAt}; })
-      .sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-    return res.json({ok:true,keys});
-  } catch(error) { console.error("List BHYT keys failed:",error); return res.status(500).json({error:"Could not load BHYT keys."}); }
+    const db = getFirestore();
+    const keysSnap = await db.collection("bhytKeys").get();
+    let deletedKeys = 0;
+    for (let i = 0; i < keysSnap.docs.length; i += 450) {
+      const batch = db.batch();
+      const group = keysSnap.docs.slice(i, i + 450);
+      group.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      deletedKeys += group.length;
+    }
+    const usersSnap = await db.collection("users").get();
+    let clearedProfiles = 0;
+    for (let i = 0; i < usersSnap.docs.length; i += 450) {
+      const group = usersSnap.docs.slice(i, i + 450).filter(doc => Object.prototype.hasOwnProperty.call(doc.data(), "bhytKeyHash"));
+      if (!group.length) continue;
+      const batch = db.batch();
+      group.forEach(doc => batch.update(doc.ref, { bhytKeyHash: FieldValue.delete() }));
+      await batch.commit();
+      clearedProfiles += group.length;
+    }
+    return res.json({ ok: true, deletedKeys, clearedProfiles });
+  } catch (error) {
+    console.error("BHYT key cleanup failed:", error);
+    return res.status(500).json({ error: "Could not delete retired BHYT key data." });
+  }
 });
-app.post("/admin/bhyt-keys", requireUser, requireAdmin, async (req,res)=>{
-  try {
-    initFirebase();
-    const uid=String(req.body?.uid||"").trim();
-    if(!uid) return res.status(400).json({error:"Choose a member account."});
-    const userSnap=await getFirestore().collection("users").doc(uid).get();
-    if(!userSnap.exists || userSnap.data().owner===true || userSnap.data().role==="admin")
-      return res.status(400).json({error:"Only a member account can be assigned a BHYT key."});
-    const plainKey="HD-BHYT-"+randomBytes(12).toString("hex").toUpperCase();
-    const keyHash=bhytKeyHash(plainKey);
-    await getFirestore().collection("bhytKeys").doc(keyHash).set({
-      uid,email:userSnap.data().email||"",status:"active",createdBy:req.user.uid,
-      createdAt:FieldValue.serverTimestamp(),activatedBy:null,activatedAt:null
-    });
-    return res.status(201).json({ok:true,key:plainKey,email:userSnap.data().email||""});
-  } catch(error) { console.error("Create BHYT key failed:",error); return res.status(500).json({error:"Could not create BHYT key."}); }
-});
-app.patch("/admin/bhyt-keys/:id", requireUser, requireAdmin, async (req,res)=>{
-  try {
-    initFirebase();
-    const id=String(req.params.id||"");
-    if(!/^[a-f0-9]{64}$/.test(id)||req.body?.status!=="revoked") return res.status(400).json({error:"Invalid key update."});
-    const ref=getFirestore().collection("bhytKeys").doc(id), snap=await ref.get();
-    if(!snap.exists) return res.status(404).json({error:"Key not found."});
-    await ref.update({status:"revoked",revokedAt:FieldValue.serverTimestamp(),revokedBy:req.user.uid});
-    return res.json({ok:true});
-  } catch(error) { console.error("Revoke BHYT key failed:",error); return res.status(500).json({error:"Could not revoke BHYT key."}); }
-});
+
 app.get("/bhyt/access", requireUser, async (req,res)=>{
   try {
     initFirebase();
