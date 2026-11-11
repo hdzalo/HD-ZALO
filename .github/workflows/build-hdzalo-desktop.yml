@@ -7,6 +7,12 @@ on:
     paths:
       - "desktop/**"
       - ".github/workflows/build-hdzalo-desktop.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-hdzalo-desktop.yml"
   workflow_dispatch:
 
 permissions:
