@@ -1,0 +1,39 @@
+name: Build HD-ZALO Desktop Windows EXE
+
+on:
+  push:
+    branches:
+      - build/hd-zalo-desktop-exe
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-hdzalo-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package.json
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Build Windows installer
+        working-directory: desktop
+        run: npm run dist
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: HD-ZALO-Desktop-Windows-EXE
+          path: desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 14
