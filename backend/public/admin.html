@@ -122,7 +122,7 @@ tbody tr:hover{background:#a66be50c}
 </style>
 </head>
 <body><div class="shell">
-<header class="topbar"><div class="brand"><div class="brandmark">HD</div><div class="brandname">ZyloZalo<small>CONTROL CENTER / ADMIN</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">ZY</div><div class="brandname">ZyloZalo<small>CONTROL CENTER / ADMIN</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
 <section id="login" class="panel"><h1>Chào mừng trở lại</h1><p class="sub">Đăng nhập bằng tài khoản quản trị được cấp quyền.</p><form id="loginForm"><input id="email" type="email" placeholder="Email Admin" autocomplete="username" required><input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button>Đăng nhập quản trị</button></form><div id="loginMsg" class="note" role="status"></div></section>
 <main id="app" class="hidden">
  <div class="heading"><div><h1>Tổng quan hệ thống</h1><div class="sub" id="who">Đang tải dữ liệu quản trị…</div></div><div class="heading-actions"><span class="pill good"><i class="dot"></i> Hệ thống kết nối</span><button id="refresh" class="btn-ghost">↻ Làm mới dữ liệu</button></div></div>
@@ -183,7 +183,7 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  remove.title="Xóa vĩnh viễn tài khoản khỏi Firebase Authentication và Firestore";
  remove.addEventListener("click",async()=>{
    const label=u.email||u.displayName||u.uid;
-   if(!confirm("XÓA VĨNH VIỄN tài khoản "+label+"?\\n\\nTài khoản sẽ bị xóa khỏi Firebase Authentication, hồ sơ Firestore và phiên đăng nhập. Không thể hoàn tác."))return;
+   if(!confirm("XÓA VĨNH VIỄN tài khoản "+label+"?\n\nTài khoản sẽ bị xóa khỏi Firebase Authentication, hồ sơ Firestore và phiên đăng nhập. Không thể hoàn tác."))return;
    remove.disabled=true;toggle.disabled=true;
    $("listMsg").textContent="Đang xóa tài khoản "+label+"…";
    try{
