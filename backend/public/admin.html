@@ -294,14 +294,61 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  actions.append(remove);}
  addCell(tr,actions);$("users").append(tr);
  });}
+
+function safeCell(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function renderSmartAlerts(){
+ const now=Date.now(),soon=now+7*86400000;
+ const expired=cachedUsers.filter(u=>u.expiresAt&&new Date(u.expiresAt).getTime()<=now&&u.status!=="expired");
+ const expiring=cachedUsers.filter(u=>u.expiresAt&&new Date(u.expiresAt).getTime()>now&&new Date(u.expiresAt).getTime()<=soon);
+ const disabled=cachedUsers.filter(u=>u.status==="disabled");
+ const stats=[["Đã hết hạn",expired.length],["Sắp hết hạn · 7 ngày",expiring.length],["Đang bị khóa",disabled.length]];
+ $("alertSummary").innerHTML=stats.map(x=>'<div class="executive-stat"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join("");
+ const items=[];
+ expired.forEach(u=>items.push(["critical","Tài khoản đã quá hạn",(u.email||u.uid)+" · cần kiểm tra trạng thái."]));
+ expiring.forEach(u=>items.push(["","Tài khoản sắp hết hạn",(u.email||u.uid)+" · "+fmtDate(u.expiresAt)]));
+ disabled.forEach(u=>items.push(["","Tài khoản đang bị khóa",(u.email||u.uid)]));
+ if(!items.length)items.push(["ok","Không phát hiện cảnh báo","Không có tài khoản hết hạn, sắp hết hạn trong 7 ngày hoặc đang bị khóa."]);
+ $("alertList").innerHTML=items.slice(0,80).map(x=>'<div class="alert-item '+x[0]+'"><div class="alert-icon">'+(x[0]==="critical"?"!":x[0]==="ok"?"✓":"i")+'</div><div><strong>'+safeCell(x[1])+'</strong><p>'+safeCell(x[2])+'</p></div></div>').join("");
+}
+async function loadAudit(){
+ $("auditMsg").textContent="Đang tải nhật ký…";
+ try{
+  const d=await request("/admin/audit?limit=150"),rows=d.items||[];$("auditRows").replaceChildren();
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Chưa có hoạt động được ghi nhận.";tr.append(td);$("auditRows").append(tr);}
+  rows.forEach(x=>{const tr=document.createElement("tr"),action=({admin_login:"Đăng nhập quản trị",members_created:"Tạo thành viên",member_updated:"Cập nhật thành viên",member_session_reset:"Đặt lại phiên",member_deleted:"Xóa thành viên",admin_password_changed:"Đổi mật khẩu quản trị"}[x.action]||x.action||"—");[fmtDate(x.createdAt),x.actorEmail||x.actorUid||"—",action,x.target||"—",x.ip||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});$("auditRows").append(tr);});
+  $("auditMsg").textContent="Đã tải "+rows.length+" bản ghi.";
+ }catch(e){$("auditMsg").textContent="Không tải được nhật ký: "+e.message;}
+}
+async function loadSecurity(){
+ $("securityMsg").textContent="";
+ try{const d=await request("/admin/security"),v=d.security||{},pairs=[["Tài khoản quản trị",v.email],["UID",v.uid],["Email xác minh",v.emailVerified?"Đã xác minh":"Chưa xác minh"],["Trạng thái",v.disabled?"Vô hiệu hóa":"Đang hoạt động"],["Xác thực đa yếu tố",v.mfaEnrolled?"Đã đăng ký":"Chưa đăng ký"],["Phương thức MFA",(v.mfaFactors||[]).join(", ")||"Chưa có"],["Ngày tạo",fmtDate(v.createdAt)],["Đăng nhập gần nhất",fmtDate(v.lastSignInAt)]];$("securityInfo").innerHTML=pairs.map(x=>'<div class="security-item"><span>'+safeCell(x[0])+'</span><strong>'+safeCell(x[1]||"—")+'</strong></div>').join("");}
+ catch(e){$("securityInfo").textContent=e.message;}
+}
+function exportExcel(){
+ const heads=["Email","UID","Vai trò","Trạng thái","Thiết bị","Đăng nhập gần nhất","Ngày hết hạn","Ngày tạo"];
+ const rows=cachedUsers.map(u=>[u.email||"",u.uid||"",u.role||"",u.status||"",u.sessionInfo?.browserName||"",u.lastLoginAt||"",u.expiresAt||"",u.createdAt||""]);
+ const cell=v=>"<td>"+safeCell(v)+"</td>";
+ const html='<html><head><meta charset="utf-8"></head><body><table><thead><tr>'+heads.map(cell).join("")+'</tr></thead><tbody>'+rows.map(r=>"<tr>"+r.map(cell).join("")+"</tr>").join("")+'</tbody></table></body></html>';
+ const blob=new Blob(["\uFEFF",html],{type:"application/vnd.ms-excel;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="ZyloZalo_BaoCao_ThanhVien_"+new Date().toISOString().slice(0,10)+".xls";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+$("exportExcel").addEventListener("click",exportExcel);
+$("refreshAlerts").addEventListener("click",renderSmartAlerts);
+$("refreshAudit").addEventListener("click",loadAudit);
+$("securityPasswordForm").addEventListener("submit",async e=>{
+ e.preventDefault();const b=$("changeAdminPassword");b.disabled=true;$("securityMsg").textContent="Đang xác minh…";
+ try{const d=await request("/admin/security/password",{method:"POST",body:JSON.stringify({currentPassword:$("currentAdminPassword").value,newPassword:$("newAdminPassword").value})});$("securityMsg").textContent=d.message||"Đã đổi mật khẩu. Vui lòng đăng nhập lại.";token="";sessionStorage.removeItem("hdz_token");$("currentAdminPassword").value="";$("newAdminPassword").value="";setTimeout(()=>showLogin("Mật khẩu đã đổi. Vui lòng đăng nhập lại."),700);}
+ catch(err){$("securityMsg").textContent=err.message;}finally{b.disabled=false;}
+});
+
 async function cleanupBhytKeys(){
  try{
   const result=await request("/admin/bhyt-keys",{method:"DELETE",body:"{}"});
   return "Đã xóa "+(result.deletedKeys||0)+" Key BHYT và gỡ liên kết khỏi "+(result.clearedProfiles||0)+" hồ sơ thành viên.";
  }catch(e){return "Chưa dọn được dữ liệu Key BHYT: "+e.message;}
 }
-async function loadUsers(){ $("listMsg").textContent="Đang đồng bộ dữ liệu…";try{const d=await request("/admin/users");cachedUsers=d.users||[];renderUsers();renderStats();$("listMsg").textContent="Đã cập nhật dữ liệu từ API.";}catch(e){$("listMsg").textContent=e.message;}}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Đang xác thực…";try{const d=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});token=d.token;sessionStorage.setItem("hdz_token",token);$("password").value="";const me=await request("/auth/me");if(me.user.role!=="admin"||me.user.owner!==true)throw new Error("Tài khoản không có quyền Owner Admin.");showApp(me.user);const cleanupMsg=await cleanupBhytKeys();await loadUsers();$("listMsg").textContent=cleanupMsg;}catch(err){token="";sessionStorage.removeItem("hdz_token");showLogin(err.message);}});
+async function loadUsers(){ $("listMsg").textContent="Đang đồng bộ dữ liệu…";try{const d=await request("/admin/users");cachedUsers=d.users||[];renderUsers();renderStats();renderSmartAlerts();$("listMsg").textContent="Đã cập nhật dữ liệu từ API.";}catch(e){$("listMsg").textContent=e.message;}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Đang xác thực…";try{const d=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});token=d.token;sessionStorage.setItem("hdz_token",token);$("password").value="";const me=await request("/auth/me");if(me.user.role!=="admin"||me.user.owner!==true)throw new Error("Tài khoản không có quyền Owner Admin.");showApp(me.user);const cleanupMsg=await cleanupBhytKeys();await loadUsers();await Promise.all([loadAudit(),loadSecurity()]);$("listMsg").textContent=cleanupMsg;}catch(err){token="";sessionStorage.removeItem("hdz_token");showLogin(err.message);}});
 $("createForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("createBtn");b.disabled=true;$("createdResults").classList.add("hidden");$("createMsg").textContent="Đang tạo tài khoản…";try{const accountType=$("accountType").value;const d=await request("/admin/users",{method:"POST",body:JSON.stringify({usernameBase:$("newUsername").value.trim(),count:Number($("accountCount").value),password:$("newPassword").value,accountType,durationDays:Number($("durationDays").value)})});const rows=d.users||[];const expiry=rows[0]?.expiresAt;const expiryText=expiry?new Date(expiry).toLocaleString("vi-VN"):"Không giới hạn";const durationText=accountType==="trial"?"12 tiếng":$("durationDays").value+" ngày";const output=rows.map(u=>u.email+"\nThời Gian Sử Dụng : "+durationText+"\nNgày hết hạn : "+(u.expiresAt?new Date(u.expiresAt).toLocaleString("vi-VN"):"Không giới hạn")+"\nMật Khẩu : "+d.password).join("\n\n");$("createdText").value=output;$("createdResults").classList.toggle("hidden",rows.length===0);$("createMsg").textContent="Tạo thành công "+rows.length+"/"+d.requested+" tài khoản."+(d.errors?.length?" Có "+d.errors.length+" tài khoản lỗi.":"");await loadUsers();}catch(err){$("createMsg").textContent=err.message;}finally{b.disabled=false;}});
 $("copyCreated").addEventListener("click",async()=>{const text=$("createdText").value;try{await navigator.clipboard.writeText(text);$("copyCreated").textContent="Đã sao chép!";}catch{$("createdText").select();document.execCommand("copy");$("copyCreated").textContent="Đã sao chép!";}setTimeout(()=>$("copyCreated").textContent="Sao chép tất cả",1800);});
 $("accountType").addEventListener("change",()=>{const trial=$("accountType").value==="trial";$("durationWrap").classList.toggle("hidden",trial);$("createGrid").classList.toggle("trial",trial);});
