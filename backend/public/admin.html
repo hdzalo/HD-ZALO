@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080b12"><title>HD ZALO • Control Center</title>
+<meta name="theme-color" content="#080b12"><title>ZyloZalo • Control Center</title>
 <style>
 :root{color-scheme:dark;--bg:#080b12;--panel:#101722;--panel2:#141e2b;--line:#263447;--text:#edf3fb;--muted:#8b9bb0;--blue:#8bbcff;--green:#55d6a3;--red:#ff7e8b;--amber:#f5c66b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -18%,#1c3652 0,transparent 40%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -20,7 +20,7 @@ h1{font-size:26px;letter-spacing:-.7px;margin:0 0 7px}h2{font-size:15px;margin:0
 @media(max-width:950px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-main{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}.form-grid .field:first-child{grid-column:span 2}}
 @media(max-width:620px){.shell{padding:17px 12px 40px}.topbar{align-items:flex-start}.topright{flex-direction:column;align-items:flex-end}.heading{align-items:flex-start;flex-direction:column}h1{font-size:22px}.cards{gap:9px}.card{padding:14px;min-height:108px}.metric{font-size:24px}.form-grid,.form-grid.trial{grid-template-columns:1fr}.form-grid .field:first-child{grid-column:auto}.panel{padding:15px}.toolbar input{min-width:100%}.count{margin-left:0}}
 
-/* ===== HD ZALO / PREMIUM VIOLET ADMIN THEME ===== */
+/* ===== ZyloZalo / PREMIUM VIOLET ADMIN THEME ===== */
 :root{
  color-scheme:dark;
  --bg:#080610;--panel:#110d1c;--panel2:#181126;--line:#302044;
@@ -122,7 +122,7 @@ tbody tr:hover{background:#a66be50c}
 </style>
 </head>
 <body><div class="shell">
-<header class="topbar"><div class="brand"><div class="brandmark">HD</div><div class="brandname">HD ZALO<small>CONTROL CENTER / ADMIN</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
+<header class="topbar"><div class="brand"><div class="brandmark">HD</div><div class="brandname">ZyloZalo<small>CONTROL CENTER / ADMIN</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
 <section id="login" class="panel"><h1>Chào mừng trở lại</h1><p class="sub">Đăng nhập bằng tài khoản quản trị được cấp quyền.</p><form id="loginForm"><input id="email" type="email" placeholder="Email Admin" autocomplete="username" required><input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button>Đăng nhập quản trị</button></form><div id="loginMsg" class="note" role="status"></div></section>
 <main id="app" class="hidden">
  <div class="heading"><div><h1>Tổng quan hệ thống</h1><div class="sub" id="who">Đang tải dữ liệu quản trị…</div></div><div class="heading-actions"><span class="pill good"><i class="dot"></i> Hệ thống kết nối</span><button id="refresh" class="btn-ghost">↻ Làm mới dữ liệu</button></div></div>
@@ -175,8 +175,28 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  const exp=u.owner?"Không giới hạn":fmtDate(u.expiresAt);addCell(tr,exp);
  const actions=document.createElement("div");actions.className="row-actions";
  if(u.owner||u.uid===currentUser.uid){actions.append(pill("Chủ sở hữu","info"));}
- else{if(isMember){const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất";reset.disabled=!u.loginSessionActive;reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi HD ZALO?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
- const toggle=document.createElement("button");toggle.className=(u.status==="active"?"btn-danger":"btn-ghost")+" btn-sm";toggle.textContent=u.status==="active"?"Khóa":"Mở khóa";toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}catch(e){$("listMsg").textContent=e.message;toggle.disabled=false;}});actions.append(toggle);}
+ else{if(isMember){const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất";reset.disabled=!u.loginSessionActive;reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi ZyloZalo?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
+ const toggle=document.createElement("button");toggle.className=(u.status==="active"?"btn-danger":"btn-ghost")+" btn-sm";toggle.textContent=u.status==="active"?"Khóa":"Mở khóa";toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}catch(e){$("listMsg").textContent=e.message;toggle.disabled=false;}});actions.append(toggle);
+ const remove=document.createElement("button");
+ remove.className="btn-danger btn-sm";
+ remove.textContent="Xóa";
+ remove.title="Xóa vĩnh viễn tài khoản khỏi Firebase Authentication và Firestore";
+ remove.addEventListener("click",async()=>{
+   const label=u.email||u.displayName||u.uid;
+   if(!confirm("XÓA VĨNH VIỄN tài khoản "+label+"?\\n\\nTài khoản sẽ bị xóa khỏi Firebase Authentication, hồ sơ Firestore và phiên đăng nhập. Không thể hoàn tác."))return;
+   remove.disabled=true;toggle.disabled=true;
+   $("listMsg").textContent="Đang xóa tài khoản "+label+"…";
+   try{
+     await request("/admin/users/"+encodeURIComponent(u.uid),{method:"DELETE"});
+     cachedUsers=cachedUsers.filter(item=>item.uid!==u.uid);
+     renderUsers();renderStats();
+     $("listMsg").textContent="Đã xóa vĩnh viễn tài khoản "+label+" khỏi hệ thống.";
+   }catch(e){
+     $("listMsg").textContent="Không thể xóa tài khoản: "+e.message;
+     remove.disabled=false;toggle.disabled=false;
+   }
+ });
+ actions.append(remove);}
  addCell(tr,actions);$("users").append(tr);
  });}
 async function cleanupBhytKeys(){
