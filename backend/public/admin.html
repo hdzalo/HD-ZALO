@@ -19,6 +19,106 @@ h1{font-size:26px;letter-spacing:-.7px;margin:0 0 7px}h2{font-size:15px;margin:0
 #login{max-width:430px;margin:9vh auto;padding:26px}#login h1{font-size:22px}#login form{display:grid;gap:12px;margin-top:20px}#login button{width:100%}
 @media(max-width:950px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-main{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}.form-grid .field:first-child{grid-column:span 2}}
 @media(max-width:620px){.shell{padding:17px 12px 40px}.topbar{align-items:flex-start}.topright{flex-direction:column;align-items:flex-end}.heading{align-items:flex-start;flex-direction:column}h1{font-size:22px}.cards{gap:9px}.card{padding:14px;min-height:108px}.metric{font-size:24px}.form-grid,.form-grid.trial{grid-template-columns:1fr}.form-grid .field:first-child{grid-column:auto}.panel{padding:15px}.toolbar input{min-width:100%}.count{margin-left:0}}
+
+/* ===== HD ZALO / PREMIUM VIOLET ADMIN THEME ===== */
+:root{
+ color-scheme:dark;
+ --bg:#080610;--panel:#110d1c;--panel2:#181126;--line:#302044;
+ --text:#f5efff;--muted:#a394b8;--blue:#b99aff;
+ --green:#62e6b2;--red:#ff829d;--amber:#f6ca79;
+}
+body{
+ background:
+  radial-gradient(ellipse at 12% -12%,rgba(111,49,184,.25),transparent 38%),
+  radial-gradient(ellipse at 94% 8%,rgba(91,43,154,.18),transparent 32%),
+  #080610;
+ color:var(--text);
+}
+.shell{max-width:1500px;padding-top:30px}
+.topbar{border-bottom-color:#2b1c3d}
+.brandmark{
+ border-color:#7950ad;
+ background:linear-gradient(145deg,#6d35a5,#251238 72%);
+ color:#fff;box-shadow:0 8px 30px #7c3acb35, inset 0 1px #ffffff26;
+}
+.brandname{color:#fff;letter-spacing:.11em}
+.brandname small{color:#a98bc9}
+.live{color:#c8b5e4}
+.dot{background:#65e6b5;box-shadow:0 0 12px #65e6b5}
+button{
+ background:linear-gradient(135deg,#a978ed,#7541bd);
+ color:#fff;border-color:#a77be04a;
+ box-shadow:0 5px 18px #7138b52b;
+}
+button:hover{filter:brightness(1.12);box-shadow:0 8px 24px #8d4be94a}
+.btn-ghost{background:#1b1428;border-color:#493263;color:#e2d2fa;box-shadow:none}
+.btn-ghost:hover{background:#291b3b;border-color:#7951a7}
+.btn-danger{background:#3a1929;border-color:#79334f;color:#ffb5c6;box-shadow:none}
+input,select{
+ background:#0d0915;color:var(--text);border-color:#3b2a50;
+}
+input:focus,select:focus{border-color:#a978ed;box-shadow:0 0 0 3px #a978ed22}
+input::placeholder{color:#776889}
+h1{color:#fff;letter-spacing:-.8px}
+h2{color:#f4eaff}
+.sub{color:#a998bd}
+.card,.panel{
+ background:linear-gradient(145deg,rgba(24,17,37,.97),rgba(14,10,23,.99));
+ border-color:#352348;border-radius:18px;
+ box-shadow:0 18px 48px #0005, inset 0 1px #ffffff08;
+}
+.card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);border-color:#70499a;box-shadow:0 20px 48px #0006,0 0 24px #8b4ad51b}
+.card:after{background:radial-gradient(circle,#9d63df25,transparent 70%)}
+.metric-label{color:#b39bcf;letter-spacing:.09em}
+.metric{color:#eee1ff}
+.metric.blue{color:#c4a5ff}
+.metric.green{color:#71e7b8}
+.metric.amber{color:#f6d28b}
+.metric.red{color:#ff9fb2}
+.metric-foot{color:#89789e}
+.chart{border-bottom-color:#3b2b4d}
+.bar{background:linear-gradient(180deg,#d1aaff,#773fc0);box-shadow:0 0 20px #a05be044}
+.bar-label{color:#a18db8}.bar-value{color:#e2d0fa}
+.legend{color:#ad9abb}.legend i{background:#b17af0}
+.health-row{border-bottom-color:#30223f}
+.health-row span:first-child{color:#b5a5c7}
+.health-good{color:#68e2b0}.health-warn{color:#f3c978}
+.section-tabs .tab{background:#171021;border-color:#3b2a50;color:#bca9d1}
+.section-tabs .tab.active{background:#392251;border-color:#8c5bc0;color:#fff}
+.table-wrap{border-color:#39284d;border-radius:14px}
+table{border-collapse:separate;border-spacing:0}
+th{background:#211630;color:#bba4d6}
+td{border-top-color:#2c203b;color:#e9e0f3}
+tbody tr:hover{background:#a66be50c}
+.email-main{color:#fff}.email-sub{color:#9583aa}
+.pill{background:#21182d;border-color:#49345e;color:#d3c0e9}
+.pill.good{color:#81edc0;border-color:#28664c;background:#10291f}
+.pill.bad{color:#ff9fb3;border-color:#71354d;background:#321624}
+.pill.warn{color:#f5d18c;border-color:#70572e;background:#302512}
+.pill.info{color:#d0b0ff;border-color:#68459a;background:#281a3d}
+.small,.count,.bar-label{color:#a18eB5}
+.note{color:#b6a4cb}
+#login{
+ margin-top:10vh;padding:30px;position:relative;overflow:hidden;
+ border-color:#553575;
+ box-shadow:0 24px 80px #0008,0 0 50px #7739b51c;
+}
+#login:before{
+ content:"";position:absolute;width:220px;height:220px;right:-110px;top:-120px;
+ border-radius:50%;background:#8f4ed52b;filter:blur(8px);pointer-events:none;
+}
+#login h1{font-size:25px}
+#login form{position:relative}
+#login button{min-height:44px}
+#logout{border-radius:11px}
+@media(max-width:620px){
+ .shell{padding:16px 12px 36px}
+ .topbar{padding-bottom:17px;margin-bottom:22px}
+ #login{margin:7vh 4px;padding:22px}
+ .card,.panel{border-radius:15px}
+}
+
 </style>
 </head>
 <body><div class="shell">
