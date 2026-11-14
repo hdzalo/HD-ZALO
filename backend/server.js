@@ -72,6 +72,14 @@ async function requireUser(req, res, next) {
   }
 }
 
+
+async function logAdminAction(req, action, target = null, details = {}) {
+  try {
+    initFirebase();
+    await getFirestore().collection("adminAuditLogs").add({ actorUid: req.user?.uid || null, actorEmail: req.user?.email || null, action, target: target ? String(target).slice(0, 180) : null, details, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() });
+  } catch (error) { console.error("Admin audit log failed:", error); }
+}
+
 function requireAdmin(req, res, next) {
   // Only the explicitly provisioned owner account may manage members.
   if (req.user?.role !== "admin" || req.user.owner !== true) return res.status(403).json({ error: "Owner admin access required." });
@@ -130,6 +138,9 @@ app.post("/auth/login", async (req, res) => {
     if (isMemberRole(profile.role) && profile.owner !== true) {
       const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
       if (!claimed) return res.status(409).json({ error: "Tài khoản này đang đăng nhập trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
+    }
+    if (profile.owner === true && profile.role === "admin") {
+      await getFirestore().collection("adminAuditLogs").add({ actorUid: decoded.uid, actorEmail: decoded.email || email, action: "admin_login", details: { method: "email_password" }, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() }).catch(error => console.error("Admin login audit failed:", error));
     }
     return res.json({
       ok: true,
@@ -254,6 +265,30 @@ app.post("/bhyt/activate", requireUser, async (req,res)=>{
   } catch(error) { console.error("Activate BHYT key failed:",error); return res.status(500).json({error:"Không thể kích hoạt Key lúc này."}); }
 });
 
+
+// Executive admin tools: audit history, security posture and password rotation.
+app.get("/admin/audit", requireUser, requireAdmin, async (req, res) => {
+  try { initFirebase(); const requested = Number(req.query.limit || 100); const limit = Math.min(250, Math.max(1, Number.isInteger(requested) ? requested : 100)); const snap = await getFirestore().collection("adminAuditLogs").orderBy("createdAt", "desc").limit(limit).get(); return res.json({ ok: true, items: snap.docs.map(doc => ({ id: doc.id, ...toClientValue(doc.data()) })) }); }
+  catch (error) { console.error("Admin audit read failed:", error); return res.status(500).json({ error: "Could not load admin audit history." }); }
+});
+app.get("/admin/security", requireUser, requireAdmin, async (req, res) => {
+  try { initFirebase(); const user = await getAuth().getUser(req.user.uid); const factors = user.multiFactor?.enrolledFactors || []; return res.json({ ok: true, security: { email: user.email || req.user.email, uid: user.uid, emailVerified: !!user.emailVerified, disabled: !!user.disabled, createdAt: user.metadata?.creationTime || null, lastSignInAt: user.metadata?.lastSignInTime || null, mfaEnrolled: factors.length > 0, mfaFactors: factors.map(factor => factor.factorId) } }); }
+  catch (error) { console.error("Admin security status failed:", error); return res.status(500).json({ error: "Could not load admin security status." }); }
+});
+app.post("/admin/security/password", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase(); const currentPassword = String(req.body?.currentPassword || ""); const newPassword = String(req.body?.newPassword || ""); const apiKey = process.env.FIREBASE_WEB_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: "FIREBASE_WEB_API_KEY is not configured on the server." });
+    if (newPassword.length < 12) return res.status(400).json({ error: "Mật khẩu mới phải có ít nhất 12 ký tự." });
+    if (newPassword === currentPassword) return res.status(400).json({ error: "Mật khẩu mới phải khác mật khẩu hiện tại." });
+    const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(apiKey), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: req.user.email, password: currentPassword, returnSecureToken: true }) });
+    if (!response.ok) return res.status(401).json({ error: "Mật khẩu hiện tại không chính xác." });
+    await getAuth().updateUser(req.user.uid, { password: newPassword }); await getAuth().revokeRefreshTokens(req.user.uid);
+    await logAdminAction(req, "admin_password_changed", req.user.email, { passwordPolicy: "minimum_12_characters" });
+    return res.json({ ok: true, message: "Đã đổi mật khẩu. Vui lòng đăng nhập lại." });
+  } catch (error) { console.error("Admin password update failed:", error); return res.status(500).json({ error: "Could not update admin password." }); }
+});
+
 // Admin user management. The owner account cannot be modified or removed here.
 app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
   try {
@@ -304,6 +339,7 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
         errors.push({ email, error: error.code === "auth/email-already-exists" ? "Email đã tồn tại." : (error.message || "Không thể tạo tài khoản.") });
       }
     }
+    if (users.length) await logAdminAction(req, "members_created", users.map(user => user.email).join(", "), { requested: count, created: users.length, failed: errors.length, accountType, durationDays: accountType === "member" ? durationDays : null });
     return res.status(users.length ? 201 : 409).json({ ok: users.length > 0, requested: count, created: users.length, users, errors, password });
   } catch (error) {
     console.error("Create members failed:", error);
@@ -344,6 +380,7 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
         await getFirestore().collection("loginSessions").doc(uid).delete();
       }
     }
+    await logAdminAction(req, "member_updated", uid, { fields: Object.keys(updates) });
     return res.json({ ok: true, uid, updates });
   } catch (error) {
     console.error("Update member failed:", error);
@@ -360,6 +397,7 @@ app.post("/admin/users/:uid/reset-session", requireUser, requireAdmin, async (re
     if (snap.data().owner === true || snap.data().role === "admin") return res.status(403).json({ error: "Cannot reset an admin session here." });
     await getAuth().revokeRefreshTokens(uid);
     await getFirestore().collection("loginSessions").doc(uid).delete();
+    await logAdminAction(req, "member_session_reset", uid);
     return res.json({ ok: true, uid });
   } catch (error) {
     console.error("Reset member session failed:", error);
@@ -379,6 +417,7 @@ app.delete("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
     await getAuth().deleteUser(uid).catch(error => { if (error.code !== "auth/user-not-found") throw error; });
     await getFirestore().collection("loginSessions").doc(uid).delete();
     await ref.delete();
+    await logAdminAction(req, "member_deleted", uid, { email: snap.data().email || null });
     return res.json({ ok: true, uid });
   } catch (error) {
     console.error("Delete member failed:", error);
