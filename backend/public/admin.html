@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080b12"><title>ZyloZalo • Control Center</title>
+<meta name="theme-color" content="#f3f5f8"><title>ZyloZalo • Control Center</title>
 <style>
 :root{color-scheme:dark;--bg:#080b12;--panel:#101722;--panel2:#141e2b;--line:#263447;--text:#edf3fb;--muted:#8b9bb0;--blue:#8bbcff;--green:#55d6a3;--red:#ff7e8b;--amber:#f5c66b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -18%,#1c3652 0,transparent 40%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -117,6 +117,96 @@ tbody tr:hover{background:#a66be50c}
  .topbar{padding-bottom:17px;margin-bottom:22px}
  #login{margin:7vh 4px;padding:22px}
  .card,.panel{border-radius:15px}
+}
+
+
+/* ===== ZYLOZALO / SILVER PROFESSIONAL THEME ===== */
+:root{
+ color-scheme:light;
+ --bg:#f3f5f8;--panel:#ffffff;--panel2:#f7f8fa;--line:#dfe4eb;
+ --text:#202733;--muted:#687486;--blue:#526b8b;
+ --green:#16845b;--red:#c23e52;--amber:#a66b12;
+}
+body{
+ background:linear-gradient(180deg,#f8f9fb 0%,#eef1f5 100%);
+ color:#202733;
+}
+.shell{max-width:1500px;padding-top:26px}
+.topbar{border-bottom:1px solid #dce2e9}
+.brandmark{
+ background:linear-gradient(145deg,#596575,#303a48);
+ border:1px solid #778392;color:#fff;box-shadow:0 5px 14px #26334420;
+}
+.brandname{color:#202733}.brandname small{color:#7b8796}
+.live{color:#596779}.dot{background:#20a477;box-shadow:0 0 0 3px #20a47720}
+button{
+ background:linear-gradient(180deg,#596a7e,#3d4b5d);
+ color:#fff;border:1px solid #3d4b5d;box-shadow:0 2px 5px #1c2a3a18;
+}
+button:hover{filter:brightness(1.07);box-shadow:0 4px 10px #1c2a3a20}
+.btn-ghost{background:#fff;border:1px solid #cbd3dd;color:#3d4b5d;box-shadow:none}
+.btn-ghost:hover{background:#f1f4f7;border-color:#9eabb9}
+.btn-danger{background:#fff1f2;border:1px solid #efc4ca;color:#b52e43;box-shadow:none}
+input,select{
+ background:#fff;color:#202733;border:1px solid #cfd6df;
+ box-shadow:inset 0 1px 2px #1e293b08;
+}
+input:focus,select:focus{border-color:#71869e;box-shadow:0 0 0 3px #71869e20}
+input::placeholder{color:#9aa4b1}
+h1{color:#202733}h2{color:#293443}
+.sub{color:#758193}
+.card,.panel{
+ background:#fff;border:1px solid #e0e5eb;border-radius:14px;
+ box-shadow:0 3px 12px #26334408,0 1px 2px #26334408;
+}
+.card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover{transform:translateY(-2px);border-color:#c5ced8;box-shadow:0 8px 22px #26334412}
+.card:after{background:radial-gradient(circle,#9aa9ba18,transparent 70%)}
+.metric-label{color:#778394;letter-spacing:.07em}
+.metric{color:#293443}
+.metric.blue{color:#526f94}.metric.green{color:#16845b}
+.metric.amber{color:#a66b12}.metric.red{color:#c23e52}
+.metric-foot{color:#8993a1}
+.chart{border-bottom-color:#e1e6ec}
+.bar{background:linear-gradient(180deg,#9aa9b9,#64768a);box-shadow:none}
+.bar-label{color:#7d8998}.bar-value{color:#526071}
+.legend{color:#758193}.legend i{background:#71869e}
+.health-row{border-bottom-color:#edf0f3}
+.health-row span:first-child{color:#687486}
+.health-good{color:#16845b}.health-warn{color:#a66b12}
+.section-tabs .tab{background:#f7f8fa;border:1px solid #dce2e9;color:#596779}
+.section-tabs .tab.active{background:#e8edf2;border-color:#aeb9c6;color:#293443}
+.toolbar input,.toolbar select{background:#fff}
+.table-wrap{border:1px solid #e0e5eb;border-radius:11px;background:#fff}
+table{border-collapse:separate;border-spacing:0}
+th{background:#f2f4f7;color:#687486;border-bottom:1px solid #e0e5eb}
+td{border-top:1px solid #edf0f3;color:#394454}
+tbody tr:hover{background:#f7f9fb}
+.email-main{color:#263241}.email-sub{color:#8993a1}
+.pill{background:#f1f3f6;border:1px solid #dce2e9;color:#596779}
+.pill.good{color:#14764f;border-color:#b9e3d0;background:#eaf7f0}
+.pill.bad{color:#b52e43;border-color:#f0c7ce;background:#fff0f2}
+.pill.warn{color:#94600f;border-color:#ead7ae;background:#fff8e9}
+.pill.info{color:#4e6686;border-color:#cbd7e5;background:#eff3f8}
+.small,.count{color:#7d8998}
+.note{color:#687486}
+.empty{color:#8993a1}
+#login{
+ background:#fff;border-color:#dfe4eb;
+ box-shadow:0 12px 36px #26334412;
+}
+#login:before{background:#dce3eb55}
+#login h1{color:#202733}
+#createdResults{background:#f7f8fa!important}
+#createdText{
+ background:#fff!important;color:#293443!important;border-color:#d2d9e2!important;
+}
+#logout{border-radius:9px}
+@media(max-width:620px){
+ .shell{padding:16px 12px 36px}
+ .topbar{padding-bottom:17px;margin-bottom:22px}
+ #login{margin:7vh 4px;padding:22px}
+ .card,.panel{border-radius:13px}
 }
 
 </style>
