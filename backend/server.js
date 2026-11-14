@@ -274,41 +274,40 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
 app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
   try {
     initFirebase();
-    const email = String(req.body?.email || "").trim().toLowerCase();
-    const password = String(req.body?.password || "");
+    const usernameBase = String(req.body?.usernameBase || "").trim();
+    const count = Number(req.body?.count ?? 1);
+    const password = String(req.body?.password || "123456");
     const accountType = String(req.body?.accountType || "member");
     const durationDays = Number(req.body?.durationDays);
-    if (!email || password.length < 12) {
-      return res.status(400).json({ error: "A valid email and password of at least 12 characters are required." });
-    }
+    if (!/^[A-Za-z0-9._-]{1,50}$/.test(usernameBase)) return res.status(400).json({ error: "Tên gốc chỉ được chứa chữ, số, dấu chấm, gạch dưới hoặc gạch ngang." });
+    if (!Number.isInteger(count) || count < 1 || count > 5) return res.status(400).json({ error: "Số lượng tài khoản phải từ 1 đến 5." });
+    if (password.length < 6) return res.status(400).json({ error: "Mật khẩu phải có ít nhất 6 ký tự." });
     if (!["member", "trial"].includes(accountType)) return res.status(400).json({ error: "Invalid account role." });
-    if (accountType === "member" && ![30, 90, 120].includes(durationDays)) {
-      return res.status(400).json({ error: "Choose an account duration of 30, 90, or 120 days." });
-    }
+    if (accountType === "member" && ![30, 90, 120].includes(durationDays)) return res.status(400).json({ error: "Choose an account duration of 30, 90, or 120 days." });
+
     const expiresAt = new Date(Date.now() + (accountType === "trial" ? 12 * 60 * 60 * 1000 : durationDays * 24 * 60 * 60 * 1000)).toISOString();
-    const auth = getAuth();
-    const uid = String(req.body?.uid || "").trim();
-    const displayName = String(req.body?.displayName || "").trim();
-    const created = await auth.createUser({ ...(uid ? { uid } : {}), email, password, displayName: displayName || undefined, emailVerified: false, disabled: false });
-    await auth.setCustomUserClaims(created.uid, { role: accountType, owner: false });
-    const profile = {
-      uid: created.uid,
-      email,
-      displayName: displayName || email.split("@")[0],
-      role: accountType,
-      status: "active",
-      owner: false,
-      online: false,
-      ...(accountType === "trial" ? { durationHours: 12 } : { durationDays }),
-      expiresAt,
-      createdAt: FieldValue.serverTimestamp()
-    };
-    await getFirestore().collection("users").doc(created.uid).set(profile);
-    return res.status(201).json({ ok: true, user: { ...profile, createdAt: null } });
+    const auth = getAuth(), db = getFirestore(), users = [], errors = [];
+    for (let i = 1; i <= count; i++) {
+      const email = `${usernameBase}${i}@gmail.com`.toLowerCase();
+      try {
+        const created = await auth.createUser({ email, password, displayName: `${usernameBase}${i}`, emailVerified: false, disabled: false });
+        await auth.setCustomUserClaims(created.uid, { role: accountType, owner: false });
+        const profile = {
+          uid: created.uid, email, displayName: `${usernameBase}${i}`,
+          role: accountType, status: "active", owner: false, online: false,
+          ...(accountType === "trial" ? { durationHours: 12 } : { durationDays }),
+          expiresAt, createdAt: FieldValue.serverTimestamp()
+        };
+        await db.collection("users").doc(created.uid).set(profile);
+        users.push({ ...profile, createdAt: null });
+      } catch (error) {
+        errors.push({ email, error: error.code === "auth/email-already-exists" ? "Email đã tồn tại." : (error.message || "Không thể tạo tài khoản.") });
+      }
+    }
+    return res.status(users.length ? 201 : 409).json({ ok: users.length > 0, requested: count, created: users.length, users, errors, password });
   } catch (error) {
-    if (error.code === "auth/email-already-exists") return res.status(409).json({ error: "Email already exists." });
-    console.error("Create member failed:", error);
-    return res.status(500).json({ error: "Could not create member." });
+    console.error("Create members failed:", error);
+    return res.status(500).json({ error: "Could not create members." });
   }
 });
 
