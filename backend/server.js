@@ -628,7 +628,7 @@ app.post("/admin/updates/upload",requireUser,requirePermission("announcements"),
   if(!Buffer.isBuffer(req.body)||req.body.length<4)return res.status(400).json({error:"Vui lòng chọn tệp ZIP hợp lệ."});
   if(req.body.length>50*1024*1024)return res.status(413).json({error:"Tệp ZIP vượt quá giới hạn 50 MB."});
   const version=String(req.get("x-update-version")||"").trim().slice(0,40);
-  const originalName=String(req.get("x-file-name")||"ZyloZalo.zip").split("/").pop().split(String.fromCharCode(92)).pop().slice(0,120);
+  let originalName="ZyloZalo.zip";try{originalName=decodeURIComponent(String(req.get("x-file-name")||"ZyloZalo.zip"));}catch{}originalName=originalName.split("/").pop().split(String.fromCharCode(92)).pop().slice(0,120);
   if(!version||!/^[A-Za-z0-9][A-Za-z0-9._+-]{0,39}$/.test(version))return res.status(400).json({error:"Phiên bản không hợp lệ."});
   if(!originalName.toLowerCase().endsWith(".zip"))return res.status(400).json({error:"Chỉ chấp nhận tệp .zip."});
   if(req.body[0]!==0x50||req.body[1]!==0x4b)return res.status(400).json({error:"Nội dung tệp không phải ZIP hợp lệ."});
