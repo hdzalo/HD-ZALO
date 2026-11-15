@@ -64,7 +64,7 @@ async function requireUser(req, res, next) {
       const sessionSnap = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
       if (!sessionSnap.exists || sessionSnap.data().deviceId !== deviceId) return res.status(403).json({ error: "Tài khoản đang được sử dụng trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
     }
-    req.user = { uid: decoded.uid, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
+    req.user = { uid: decoded.uid, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
     next();
   } catch (error) {
     console.warn("Authentication rejected:", error.code || error.message);
@@ -555,6 +555,131 @@ app.delete("/data/:collection/:id", requireUser, async (req, res) => {
     return res.status(500).json({ error: "Could not delete data." });
   }
 });
+
+
+// ===== CYBER CONTROL: role-scoped administration modules =====
+const ADMIN_PERMISSIONS = ["admins","announcements","analytics","backup","monitor","plans","support","alerts","settings"];
+function requirePermission(permission) {
+  return (req,res,next) => {
+    if (req.user?.owner === true || (req.user?.role === "admin" && req.user.permissions?.includes(permission))) return next();
+    return res.status(403).json({error:"Bạn không có quyền thực hiện chức năng này."});
+  };
+}
+function requireOwner(req,res,next) {
+  if (req.user?.role === "admin" && req.user?.owner === true) return next();
+  return res.status(403).json({error:"Chỉ Owner Admin mới được thực hiện thao tác này."});
+}
+function safeDoc(doc) { return {id:doc.id,...toClientValue(doc.data())}; }
+
+app.get("/admin/admins",requireUser,requireOwner,async(_req,res)=>{
+ try{initFirebase();const snap=await getFirestore().collection("users").where("role","==","admin").get();return res.json({ok:true,items:snap.docs.map(d=>{const x=d.data();return {uid:d.id,email:x.email,displayName:x.displayName||"",owner:x.owner===true,status:x.status,permissions:Array.isArray(x.permissions)?x.permissions:[],createdAt:toClientValue(x.createdAt)};})});}
+ catch(e){console.error("List admins failed:",e);return res.status(500).json({error:"Không tải được danh sách Admin."});}
+});
+app.post("/admin/admins",requireUser,requireOwner,async(req,res)=>{
+ try{
+  initFirebase();const email=String(req.body?.email||"").trim().toLowerCase(),password=String(req.body?.password||""),displayName=String(req.body?.displayName||"").trim().slice(0,80);
+  const permissions=Array.isArray(req.body?.permissions)?[...new Set(req.body.permissions.filter(x=>ADMIN_PERMISSIONS.includes(x)))]:[];
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"Email Admin không hợp lệ."});
+  if(password.length<12)return res.status(400).json({error:"Mật khẩu Admin phải có ít nhất 12 ký tự."});
+  if(!permissions.length)return res.status(400).json({error:"Hãy cấp ít nhất một quyền."});
+  const auth=getAuth(),user=await auth.createUser({email,password,displayName:displayName||email.split("@")[0],emailVerified:false,disabled:false});
+  await auth.setCustomUserClaims(user.uid,{role:"admin",owner:false,permissions});
+  await getFirestore().collection("users").doc(user.uid).set({uid:user.uid,email,displayName:displayName||email.split("@")[0],role:"admin",status:"active",owner:false,permissions,createdAt:FieldValue.serverTimestamp()});
+  await logAdminAction(req,"admin_staff_created",email,{permissions});
+  return res.status(201).json({ok:true,uid:user.uid,email,permissions});
+ }catch(e){console.error("Create admin staff failed:",e);return res.status(e.code==="auth/email-already-exists"?409:500).json({error:e.code==="auth/email-already-exists"?"Email đã tồn tại.":"Không thể tạo Admin phụ."});}
+});
+app.patch("/admin/admins/:uid",requireUser,requireOwner,async(req,res)=>{
+ try{
+  initFirebase();const uid=String(req.params.uid||""),ref=getFirestore().collection("users").doc(uid),snap=await ref.get();
+  if(!snap.exists||snap.data().role!=="admin"||snap.data().owner===true)return res.status(404).json({error:"Không tìm thấy Admin phụ."});
+  const permissions=Array.isArray(req.body?.permissions)?[...new Set(req.body.permissions.filter(x=>ADMIN_PERMISSIONS.includes(x)))]:null;
+  const status=["active","disabled"].includes(req.body?.status)?req.body.status:null;
+  if(!permissions&&!status)return res.status(400).json({error:"Không có thay đổi hợp lệ."});
+  const patch={};if(permissions)patch.permissions=permissions;if(status)patch.status=status;
+  await ref.update(patch);const authPatch={disabled:status?status!=="active":false};
+  const claims={role:"admin",owner:false,permissions:permissions||snap.data().permissions||[]};
+  if(status==="disabled")await getAuth().revokeRefreshTokens(uid);
+  await getAuth().setCustomUserClaims(uid,claims);if(status)await getAuth().updateUser(uid,authPatch);
+  await logAdminAction(req,"admin_staff_updated",uid,{permissions,status});
+  return res.json({ok:true,uid,...patch});
+ }catch(e){console.error("Update admin staff failed:",e);return res.status(500).json({error:"Không thể cập nhật Admin phụ."});}
+});
+app.delete("/admin/admins/:uid",requireUser,requireOwner,async(req,res)=>{
+ try{initFirebase();const uid=String(req.params.uid||""),ref=getFirestore().collection("users").doc(uid),snap=await ref.get();if(!snap.exists||snap.data().role!=="admin"||snap.data().owner===true)return res.status(404).json({error:"Không tìm thấy Admin phụ."});await getAuth().deleteUser(uid);await ref.delete();await logAdminAction(req,"admin_staff_deleted",uid,{email:snap.data().email||null});return res.json({ok:true,uid});}
+ catch(e){console.error("Delete admin staff failed:",e);return res.status(500).json({error:"Không thể xóa Admin phụ."});}
+});
+
+app.get("/admin/analytics",requireUser,requirePermission("analytics"),async(_req,res)=>{
+ try{initFirebase();const db=getFirestore(),[users,audit,tickets]=await Promise.all([db.collection("users").get(),db.collection("adminAuditLogs").orderBy("createdAt","desc").limit(500).get(),db.collection("supportTickets").get()]);const all=users.docs.map(d=>d.data()),members=all.filter(u=>["member","trial"].includes(u.role)),now=Date.now();const days=Array.from({length:30},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-29+i);return {date:d.toISOString().slice(0,10),created:0};});for(const u of all){const v=u.createdAt?.toDate?u.createdAt.toDate():new Date(u.createdAt||0);const k=days.find(x=>x.date===v.toISOString?.().slice(0,10));if(k)k.created++;}return res.json({ok:true,summary:{total:all.length,members:members.length,active:members.filter(x=>x.status==="active").length,disabled:members.filter(x=>x.status==="disabled").length,expired:members.filter(x=>x.status==="expired"||(x.expiresAt&&new Date(x.expiresAt).getTime()<=now)).length,admins:all.filter(x=>x.role==="admin").length,openTickets:tickets.docs.filter(x=>x.data().status!=="closed").length,auditEvents:audit.size},daily:days});}
+ catch(e){console.error("Analytics failed:",e);return res.status(500).json({error:"Không thể tạo thống kê."});}
+});
+app.get("/admin/monitor",requireUser,requirePermission("monitor"),async(_req,res)=>{
+ const started=Date.now();try{initFirebase();const db=getFirestore();await db.collection("users").limit(1).get();let auth="ok";try{await getAuth().listUsers(1);}catch{auth="error";}return res.json({ok:true,api:"ok",firebase:"ok",auth,uptimeSeconds:Math.floor(process.uptime()),memory:process.memoryUsage().rss,latencyMs:Date.now()-started,node:process.version,checkedAt:new Date().toISOString()});}
+ catch(e){console.error("Monitor check failed:",e);return res.status(503).json({ok:false,api:"ok",firebase:"error",auth:"unknown",error:"Không kết nối được Firebase.",checkedAt:new Date().toISOString()});}
+});
+app.get("/admin/announcements",requireUser,requirePermission("announcements"),async(_req,res)=>{
+ try{initFirebase();const snap=await getFirestore().collection("announcements").orderBy("createdAt","desc").limit(100).get();return res.json({ok:true,items:snap.docs.map(safeDoc)});}
+ catch(e){console.error("Announcements list failed:",e);return res.status(500).json({error:"Không tải được thông báo."});}
+});
+app.post("/admin/announcements",requireUser,requirePermission("announcements"),async(req,res)=>{
+ try{initFirebase();const title=String(req.body?.title||"").trim().slice(0,120),message=String(req.body?.message||"").trim().slice(0,3000),level=["info","warning","maintenance"].includes(req.body?.level)?req.body.level:"info";if(!title||!message)return res.status(400).json({error:"Cần nhập tiêu đề và nội dung."});const ref=await getFirestore().collection("announcements").add({title,message,level,active:true,createdBy:req.user.uid,createdByEmail:req.user.email,createdAt:FieldValue.serverTimestamp()});await logAdminAction(req,"announcement_broadcast",ref.id,{title,level});return res.status(201).json({ok:true,id:ref.id});}
+ catch(e){console.error("Broadcast failed:",e);return res.status(500).json({error:"Không gửi được thông báo."});}
+});
+app.get("/announcements",requireUser,async(_req,res)=>{
+ try{initFirebase();const snap=await getFirestore().collection("announcements").where("active","==",true).limit(50).get();return res.json({ok:true,items:snap.docs.map(safeDoc).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))});}
+ catch(e){console.error("Member announcements failed:",e);return res.status(500).json({error:"Không tải được thông báo."});}
+});
+app.get("/admin/support",requireUser,requirePermission("support"),async(_req,res)=>{
+ try{initFirebase();const snap=await getFirestore().collection("supportTickets").orderBy("createdAt","desc").limit(200).get();return res.json({ok:true,items:snap.docs.map(safeDoc)});}
+ catch(e){console.error("Support list failed:",e);return res.status(500).json({error:"Không tải được yêu cầu hỗ trợ."});}
+});
+app.post("/support",requireUser,async(req,res)=>{
+ try{initFirebase();const subject=String(req.body?.subject||"").trim().slice(0,120),message=String(req.body?.message||"").trim().slice(0,3000);if(!subject||!message)return res.status(400).json({error:"Cần nhập tiêu đề và nội dung."});const ref=await getFirestore().collection("supportTickets").add({uid:req.user.uid,email:req.user.email,subject,message,status:"open",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});return res.status(201).json({ok:true,id:ref.id});}
+ catch(e){console.error("Support submit failed:",e);return res.status(500).json({error:"Không gửi được yêu cầu."});}
+});
+app.patch("/admin/support/:id",requireUser,requirePermission("support"),async(req,res)=>{
+ try{initFirebase();const status=["open","in_progress","closed"].includes(req.body?.status)?req.body.status:null;if(!status)return res.status(400).json({error:"Trạng thái không hợp lệ."});const ref=getFirestore().collection("supportTickets").doc(String(req.params.id));const snap=await ref.get();if(!snap.exists)return res.status(404).json({error:"Không tìm thấy yêu cầu."});await ref.update({status,updatedAt:FieldValue.serverTimestamp(),handledBy:req.user.uid});await logAdminAction(req,"support_ticket_updated",ref.id,{status});return res.json({ok:true,id:ref.id,status});}
+ catch(e){console.error("Support update failed:",e);return res.status(500).json({error:"Không cập nhật được yêu cầu."});}
+});
+app.get("/admin/plans",requireUser,requirePermission("plans"),async(_req,res)=>{
+ try{initFirebase();const snap=await getFirestore().collection("servicePlans").orderBy("days","asc").get();return res.json({ok:true,items:snap.docs.map(safeDoc)});}
+ catch(e){if(e.code==="failed-precondition"||e.code==="not-found")return res.json({ok:true,items:[]});console.error("Plans list failed:",e);return res.status(500).json({error:"Không tải được gói dịch vụ."});}
+});
+app.post("/admin/plans",requireUser,requirePermission("plans"),async(req,res)=>{
+ try{initFirebase();const name=String(req.body?.name||"").trim().slice(0,80),days=Number(req.body?.days),price=Number(req.body?.price||0);if(!name||!Number.isInteger(days)||days<1||days>3650||!Number.isFinite(price)||price<0)return res.status(400).json({error:"Tên gói, số ngày hoặc giá không hợp lệ."});const ref=await getFirestore().collection("servicePlans").add({name,days,price,active:req.body?.active!==false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});await logAdminAction(req,"service_plan_created",ref.id,{name,days,price});return res.status(201).json({ok:true,id:ref.id});}
+ catch(e){console.error("Create plan failed:",e);return res.status(500).json({error:"Không tạo được gói dịch vụ."});}
+});
+app.post("/admin/users/:uid/extend",requireUser,requirePermission("plans"),async(req,res)=>{
+ try{initFirebase();const days=Number(req.body?.days);if(!Number.isInteger(days)||days<1||days>3650)return res.status(400).json({error:"Số ngày gia hạn không hợp lệ."});const ref=getFirestore().collection("users").doc(String(req.params.uid)),snap=await ref.get();if(!snap.exists||snap.data().owner===true||snap.data().role==="admin")return res.status(404).json({error:"Không tìm thấy thành viên hợp lệ."});const old=snap.data().expiresAt?new Date(snap.data().expiresAt).getTime():Date.now(),base=Math.max(Date.now(),Number.isFinite(old)?old:Date.now()),expiresAt=new Date(base+days*86400000).toISOString();await ref.update({expiresAt,status:"active",durationDays:days,updatedAt:FieldValue.serverTimestamp()});await getAuth().updateUser(String(req.params.uid),{disabled:false});await getAuth().revokeRefreshTokens(String(req.params.uid));await logAdminAction(req,"member_subscription_extended",req.params.uid,{days,expiresAt});return res.json({ok:true,expiresAt});}
+ catch(e){console.error("Extend member failed:",e);return res.status(500).json({error:"Không gia hạn được thành viên."});}
+});
+app.get("/admin/settings",requireUser,requirePermission("settings"),async(_req,res)=>{
+ try{initFirebase();const snap=await getFirestore().collection("systemSettings").doc("global").get();return res.json({ok:true,settings:snap.exists?toClientValue(snap.data()):{maintenanceMode:false,maintenanceMessage:""}});}
+ catch(e){console.error("Settings read failed:",e);return res.status(500).json({error:"Không tải được thiết lập."});}
+});
+app.patch("/admin/settings",requireUser,requirePermission("settings"),async(req,res)=>{
+ try{initFirebase();const patch={};if(typeof req.body?.maintenanceMode==="boolean")patch.maintenanceMode=req.body.maintenanceMode;if(typeof req.body?.maintenanceMessage==="string")patch.maintenanceMessage=req.body.maintenanceMessage.slice(0,500);if(typeof req.body?.allowNewAccounts==="boolean")patch.allowNewAccounts=req.body.allowNewAccounts;if(!Object.keys(patch).length)return res.status(400).json({error:"Không có thiết lập hợp lệ."});patch.updatedAt=FieldValue.serverTimestamp();patch.updatedBy=req.user.uid;await getFirestore().collection("systemSettings").doc("global").set(patch,{merge:true});await logAdminAction(req,"system_settings_updated", "global",{fields:Object.keys(patch)});return res.json({ok:true,settings:toClientValue(patch)});}
+ catch(e){console.error("Settings update failed:",e);return res.status(500).json({error:"Không lưu được thiết lập."});}
+});
+async function runExpiryAlerts(){
+ initFirebase();const db=getFirestore(),now=Date.now(),end=now+7*86400000,snap=await db.collection("users").get(),batch=db.batch();let count=0;
+ for(const doc of snap.docs){const u=doc.data();if(!["member","trial"].includes(u.role)||u.owner===true||!u.expiresAt)continue;const expiry=new Date(u.expiresAt).getTime();if(!Number.isFinite(expiry)||expiry<=now||expiry>end)continue;const day=new Date(expiry).toISOString().slice(0,10),ref=db.collection("systemAlerts").doc(doc.id+"_"+day);const existing=await ref.get();if(existing.exists)continue;batch.set(ref,{uid:doc.id,email:u.email||null,expiresAt:u.expiresAt,daysLeft:Math.ceil((expiry-now)/86400000),createdAt:FieldValue.serverTimestamp(),type:"member_expiring"});count++;}
+ if(count)await batch.commit();return count;
+}
+app.get("/admin/alerts",requireUser,requirePermission("alerts"),async(_req,res)=>{
+ try{const created=await runExpiryAlerts();const snap=await getFirestore().collection("systemAlerts").orderBy("createdAt","desc").limit(100).get();return res.json({ok:true,created,items:snap.docs.map(safeDoc)});}
+ catch(e){console.error("Expiry alerts failed:",e);return res.status(500).json({error:"Không kiểm tra được cảnh báo tự động."});}
+});
+app.get("/admin/backup",requireUser,requirePermission("backup"),async(_req,res)=>{
+ try{initFirebase();const db=getFirestore(),names=["users","servicePlans","systemSettings","announcements","supportTickets","adminAuditLogs"],data={format:"zylozalo-backup-v1",createdAt:new Date().toISOString(),collections:{}};for(const name of names){const snap=await db.collection(name).get();data.collections[name]=snap.docs.map(d=>({id:d.id,data:toClientValue(d.data())}));}return res.json({ok:true,backup:data});}
+ catch(e){console.error("Backup export failed:",e);return res.status(500).json({error:"Không tạo được bản sao lưu."});}
+});
+app.post("/admin/backup/restore",requireUser,requireOwner,async(req,res)=>{
+ try{initFirebase();const backup=req.body?.backup;if(backup?.format!=="zylozalo-backup-v1"||!backup.collections||typeof backup.collections!=="object")return res.status(400).json({error:"Tệp sao lưu không đúng định dạng ZyloZalo."});const allowed=["servicePlans","systemSettings","announcements","supportTickets"];let restored=0;for(const name of allowed){const rows=Array.isArray(backup.collections[name])?backup.collections[name]:[];for(let i=0;i<rows.length;i+=400){const batch=getFirestore().batch();for(const row of rows.slice(i,i+400)){if(!row?.id||!row.data||typeof row.data!=="object")continue;batch.set(getFirestore().collection(name).doc(String(row.id)),row.data,{merge:true});restored++;}await batch.commit();}}await logAdminAction(req,"system_backup_restored",null,{restored,collections:allowed});return res.json({ok:true,restored,note:"Khôi phục cấu hình, gói dịch vụ, thông báo và yêu cầu hỗ trợ. Hồ sơ tài khoản và nhật ký không bị ghi đè."});}
+ catch(e){console.error("Backup restore failed:",e);return res.status(500).json({error:"Không khôi phục được dữ liệu."});}
+}
+);
 
 // One-time owner bootstrap. Only OWNER_EMAIL can be provisioned as the first admin.
 app.post("/admin/bootstrap", requireBootstrapSecret, async (req, res) => {
