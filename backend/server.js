@@ -561,7 +561,7 @@ app.delete("/data/:collection/:id", requireUser, async (req, res) => {
 
 
 // ===== CYBER CONTROL: role-scoped administration modules =====
-const ADMIN_PERMISSIONS = ["admins","announcements","analytics","backup","monitor","plans","support","alerts","settings"];
+const ADMIN_PERMISSIONS = ["announcements","analytics","backup","monitor","plans","support","alerts","settings"];
 function requirePermission(permission) {
   return (req,res,next) => {
     if (req.user?.owner === true || (req.user?.role === "admin" && req.user.permissions?.includes(permission))) return next();
@@ -671,6 +671,7 @@ async function runExpiryAlerts(){
  if(count)await batch.commit();return count;
 }
 // Automatic expiry scan every six hours; the admin endpoint also triggers an immediate scan.
+setTimeout(()=>runExpiryAlerts().catch(error=>console.error("Initial expiry scan failed:",error)),15000);
 setInterval(()=>runExpiryAlerts().catch(error=>console.error("Scheduled expiry scan failed:",error)),6*60*60*1000);
 app.get("/admin/alerts",requireUser,requirePermission("alerts"),async(_req,res)=>{
  try{const created=await runExpiryAlerts();const snap=await getFirestore().collection("systemAlerts").orderBy("createdAt","desc").limit(100).get();return res.json({ok:true,created,items:snap.docs.map(safeDoc)});}
