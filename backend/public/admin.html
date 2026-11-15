@@ -486,6 +486,27 @@ h1,h2{color:#f1efff}.sub,.note{color:#a4afd2}
 }
 /* ===== END UNIFIED DARK VIOLET OVERRIDES ===== */
 
+/* ===== LEFT ADMIN SIDEBAR ===== */
+@media(min-width:901px){
+ .shell{max-width:1760px;padding-left:270px;padding-right:30px}
+ #app{min-width:0}
+ #executiveNav{position:fixed;z-index:80;left:18px;top:112px;width:224px;margin:0;padding:12px;display:grid;grid-template-columns:1fr;gap:8px;border:1px solid #34375e;border-radius:15px;background:linear-gradient(160deg,#151a35f5,#0d1325f5);box-shadow:0 18px 48px #0008;backdrop-filter:blur(14px)}
+ #executiveNav a{display:flex;align-items:center;min-height:40px;padding:10px 12px;border:1px solid #343d66;border-radius:10px;background:#171d38;color:#dcd5ff;text-decoration:none;font-size:12px;font-weight:800}
+ #executiveNav a:hover{border-color:#8174ff;background:#29244e;color:#fff}
+ #cyberNav{position:fixed;z-index:81;left:18px;top:294px;width:224px;margin:0;padding:10px 12px;border:1px solid #34375e;border-radius:15px;background:linear-gradient(160deg,#151a35f5,#0d1325f5);box-shadow:0 18px 48px #0008;backdrop-filter:blur(14px)}
+ #cyberNav .cyber-nav-toggle{min-height:42px}
+ #cyberNav .cyber-nav-links{display:grid;grid-template-columns:1fr;gap:7px}
+ #cyberNav .cyber-nav-links a{display:flex;align-items:center;min-height:36px;padding:9px 12px;font-size:11px}
+ #app>.heading,#app>#legacyCards,#app>#legacyOverview,#app>#legacyCreatePanel,#app>#legacyUsersPanel,#app>.executive-panel,#app>.cyber-panel{max-width:100%}
+}
+@media(max-width:900px){
+ .shell{padding:18px 14px 40px}
+ #executiveNav,#cyberNav{position:static;width:auto;margin:12px 0;padding:10px}
+ #executiveNav{display:flex;flex-wrap:wrap;gap:7px}
+ #cyberNav .cyber-nav-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
 </style>
 </head>
 <body><div class="shell">
