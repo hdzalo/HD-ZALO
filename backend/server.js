@@ -629,6 +629,10 @@ app.post("/admin/announcements",requireUser,requirePermission("announcements"),a
  try{initFirebase();const title=String(req.body?.title||"").trim().slice(0,120),message=String(req.body?.message||"").trim().slice(0,3000),level=["info","warning","maintenance"].includes(req.body?.level)?req.body.level:"info";if(!title||!message)return res.status(400).json({error:"Cần nhập tiêu đề và nội dung."});const ref=await getFirestore().collection("announcements").add({title,message,level,active:true,createdBy:req.user.uid,createdByEmail:req.user.email,createdAt:FieldValue.serverTimestamp()});await logAdminAction(req,"announcement_broadcast",ref.id,{title,level});return res.status(201).json({ok:true,id:ref.id});}
  catch(e){console.error("Broadcast failed:",e);return res.status(500).json({error:"Không gửi được thông báo."});}
 });
+app.delete("/admin/announcements/:id",requireUser,requirePermission("announcements"),async(req,res)=>{
+ try{initFirebase();const id=String(req.params.id||"").trim();if(!id||id.length>150)return res.status(400).json({error:"Mã thông báo không hợp lệ."});const ref=getFirestore().collection("announcements").doc(id),snap=await ref.get();if(!snap.exists)return res.status(404).json({error:"Thông báo không tồn tại hoặc đã bị xóa."});const title=snap.get("title")||"Thông báo";await ref.delete();await logAdminAction(req,"announcement_deleted",id,{title});return res.json({ok:true,message:"Đã xóa thông báo."});}
+ catch(e){console.error("Announcement delete failed:",e);return res.status(500).json({error:"Không xóa được thông báo."});}
+});
 app.get("/announcements",requireUser,async(_req,res)=>{
  try{initFirebase();const snap=await getFirestore().collection("announcements").where("active","==",true).limit(50).get();return res.json({ok:true,items:snap.docs.map(safeDoc).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))});}
  catch(e){console.error("Member announcements failed:",e);return res.status(500).json({error:"Không tải được thông báo."});}
