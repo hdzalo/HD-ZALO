@@ -637,6 +637,10 @@ app.get("/admin/support",requireUser,requirePermission("support"),async(_req,res
  try{initFirebase();const snap=await getFirestore().collection("supportTickets").orderBy("createdAt","desc").limit(200).get();return res.json({ok:true,items:snap.docs.map(safeDoc)});}
  catch(e){console.error("Support list failed:",e);return res.status(500).json({error:"Không tải được yêu cầu hỗ trợ."});}
 });
+app.get("/support",requireUser,async(req,res)=>{
+ try{initFirebase();const snap=await getFirestore().collection("supportTickets").where("uid","==",req.user.uid).limit(50).get();return res.json({ok:true,items:snap.docs.map(safeDoc).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))});}
+ catch(e){console.error("Member support history failed:",e);return res.status(500).json({error:"Không tải được lịch sử hỗ trợ."});}
+});
 app.post("/support",requireUser,async(req,res)=>{
  try{initFirebase();const subject=String(req.body?.subject||"").trim().slice(0,120),message=String(req.body?.message||"").trim().slice(0,3000);if(!subject||!message)return res.status(400).json({error:"Cần nhập tiêu đề và nội dung."});const ref=await getFirestore().collection("supportTickets").add({uid:req.user.uid,email:req.user.email,subject,message,status:"open",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});return res.status(201).json({ok:true,id:ref.id});}
  catch(e){console.error("Support submit failed:",e);return res.status(500).json({error:"Không gửi được yêu cầu."});}
@@ -666,9 +670,9 @@ app.patch("/admin/settings",requireUser,requirePermission("settings"),async(req,
  catch(e){console.error("Settings update failed:",e);return res.status(500).json({error:"Không lưu được thiết lập."});}
 });
 async function runExpiryAlerts(){
- initFirebase();const db=getFirestore(),now=Date.now(),end=now+7*86400000,snap=await db.collection("users").get(),batch=db.batch();let count=0;
- for(const doc of snap.docs){const u=doc.data();if(!["member","trial"].includes(u.role)||u.owner===true||!u.expiresAt)continue;const expiry=new Date(u.expiresAt).getTime();if(!Number.isFinite(expiry)||expiry<=now||expiry>end)continue;const day=new Date(expiry).toISOString().slice(0,10),ref=db.collection("systemAlerts").doc(doc.id+"_"+day);const existing=await ref.get();if(existing.exists)continue;batch.set(ref,{uid:doc.id,email:u.email||null,expiresAt:u.expiresAt,daysLeft:Math.ceil((expiry-now)/86400000),createdAt:FieldValue.serverTimestamp(),type:"member_expiring"});count++;}
- if(count)await batch.commit();return count;
+ initFirebase();const db=getFirestore(),now=Date.now(),end=now+7*86400000,snap=await db.collection("users").get();let batch=db.batch(),count=0,pending=0;
+ for(const doc of snap.docs){const u=doc.data();if(!["member","trial"].includes(u.role)||u.owner===true||!u.expiresAt)continue;const expiry=new Date(u.expiresAt).getTime();if(!Number.isFinite(expiry)||expiry<=now||expiry>end)continue;const day=new Date(expiry).toISOString().slice(0,10),ref=db.collection("systemAlerts").doc(doc.id+"_"+day);const existing=await ref.get();if(existing.exists)continue;batch.set(ref,{uid:doc.id,email:u.email||null,expiresAt:u.expiresAt,daysLeft:Math.ceil((expiry-now)/86400000),createdAt:FieldValue.serverTimestamp(),type:"member_expiring"});count++;pending++;if(pending>=400){await batch.commit();batch=db.batch();pending=0;}}
+ if(pending)await batch.commit();return count;
 }
 // Automatic expiry scan every six hours; the admin endpoint also triggers an immediate scan.
 setTimeout(()=>runExpiryAlerts().catch(error=>console.error("Initial expiry scan failed:",error)),15000);
