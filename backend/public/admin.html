@@ -412,6 +412,78 @@ h1,h2{color:#f1efff}.sub,.note{color:#a4afd2}
 }
 /* ===== END AUDIT LOG THEME FIX ===== */
 
+
+/* ===== CYBER CONTROL: UNIFIED DARK VIOLET TABLES + ALERTS ===== */
+#legacyUsersPanel,#smartAlerts,#auditLog,#adminSecurity{
+  color-scheme:dark;
+  background:linear-gradient(145deg,#151a32f5,#0f1428f7)!important;
+  border:1px solid #30365a!important;
+  color:#e9edff!important;
+}
+#legacyUsersPanel .sub,#smartAlerts .sub,#auditLog .sub,#adminSecurity .sub{color:#a4afd2!important}
+#legacyUsersPanel .toolbar input,#legacyUsersPanel .toolbar select{
+  background:#0b1022!important;color:#edf0ff!important;
+  border:1px solid #343d66!important;
+}
+#legacyUsersPanel .toolbar input::placeholder{color:#8792b7!important}
+#legacyUsersPanel .count{color:#aab5dc!important}
+#legacyUsersPanel .table-wrap{
+  background:#0d1022!important;border:1px solid #39345f!important;
+  border-radius:14px!important;overflow:auto;
+}
+#legacyUsersPanel table{background:transparent!important;border-collapse:separate!important;border-spacing:0!important}
+#legacyUsersPanel thead th{
+  background:linear-gradient(180deg,#242044,#1b1a36)!important;
+  color:#c5baff!important;border:0!important;border-bottom:1px solid #40396c!important;
+}
+#legacyUsersPanel tbody td{
+  background:#11152b!important;color:#e5e8ff!important;
+  border:0!important;border-top:1px solid #292e50!important;
+}
+#legacyUsersPanel tbody tr:nth-child(even) td{background:#141831!important}
+#legacyUsersPanel tbody tr:hover td{background:#28234a!important;color:#fff!important}
+#legacyUsersPanel tbody td .email-main,
+#legacyUsersPanel tbody td strong{color:#f0eaff!important}
+#legacyUsersPanel tbody td .email-sub,
+#legacyUsersPanel tbody td .small{color:#a5afd0!important}
+#legacyUsersPanel .pill,#smartAlerts .pill,#adminSecurity .pill{
+  background:#211b3b!important;border:1px solid #51447b!important;color:#d7ceff!important;
+}
+#legacyUsersPanel .pill.good,#smartAlerts .pill.good{background:#102b2a!important;border-color:#28665c!important;color:#81edc0!important}
+#legacyUsersPanel .pill.bad,#smartAlerts .pill.bad{background:#321624!important;border-color:#71354d!important;color:#ff9fb3!important}
+#legacyUsersPanel .pill.warn,#smartAlerts .pill.warn{background:#302512!important;border-color:#70572e!important;color:#f5d18c!important}
+#legacyUsersPanel .pill.info,#smartAlerts .pill.info{background:#201d42!important;border-color:#514b91!important;color:#c7bdff!important}
+#legacyUsersPanel .btn-ghost,#smartAlerts .btn-ghost,#auditLog .btn-ghost,#adminSecurity .btn-ghost{
+  background:#171d38!important;border:1px solid #424b77!important;color:#d9ddff!important;
+}
+#legacyUsersPanel .btn-danger{background:#401c3b!important;border:1px solid #a34c91!important;color:#ffc0e8!important}
+#legacyUsersPanel .empty{background:#11152b!important;color:#a9afd0!important}
+#legacyUsersPanel .note,#smartAlerts .note,#auditLog .note,#adminSecurity .note{color:#a4afd2!important}
+#smartAlerts .executive-stat,#smartAlerts .security-item{
+  background:linear-gradient(145deg,#1a2141,#151a32)!important;
+  border:1px solid #3a3b70!important;color:#dfe5ff!important;
+}
+#smartAlerts .executive-stat strong,#smartAlerts .security-item strong{color:#c2b7ff!important}
+#smartAlerts .executive-stat span,#smartAlerts .security-item span{color:#aab5dc!important}
+#smartAlerts .alert-item{
+  background:#11172b!important;border:1px solid #30385f!important;color:#dfe5ff!important;
+}
+#smartAlerts .alert-item strong{color:#f0edff!important}
+#smartAlerts .alert-item p{color:#b6c0e2!important}
+#smartAlerts .alert-icon{background:#302512!important;color:#f5d18c!important}
+#smartAlerts .alert-item.critical .alert-icon{background:#321624!important;color:#ff9fb3!important}
+#smartAlerts .alert-item.ok .alert-icon{background:#102b2a!important;color:#81edc0!important}
+#adminSecurity .security-item{background:#11172b!important;border-color:#30385f!important}
+#adminSecurity .security-item strong{color:#e9edff!important}
+#adminSecurity .security-item span{color:#aab5dc!important}
+@media(max-width:650px){
+ #legacyUsersPanel .table-wrap,#auditLog .table-wrap{border-radius:11px!important}
+ #legacyUsersPanel th,#legacyUsersPanel td{padding:11px 12px}
+ #legacyUsersPanel .toolbar{gap:8px}
+ #legacyUsersPanel .toolbar input,#legacyUsersPanel .toolbar select{min-width:100%;width:100%}
+}
+/* ===== END UNIFIED DARK VIOLET OVERRIDES ===== */
+
 </style>
 </head>
 <body><div class="shell">
