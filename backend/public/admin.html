@@ -289,11 +289,96 @@ tbody tr:hover{background:#edf7ff}
 .executive-nav a[href="#adminSecurity"]:before{content:"🔐"}
 button:focus-visible,.tab:focus-visible,a:focus-visible{outline:3px solid #168be855;outline-offset:2px}
 
+
+/* ===== ZYLOZALO EXECUTIVE SPLIT LOGIN ===== */
+#login.login-split{
+ max-width:1000px;width:100%;margin:7vh auto 40px;padding:0;overflow:hidden;
+ display:grid;grid-template-columns:1.02fr .98fr;min-height:520px;
+ border:1px solid #cfe0f5;border-radius:24px;background:#fff;
+ box-shadow:0 28px 80px rgba(31,76,130,.14),0 3px 12px rgba(31,76,130,.06);
+}
+.login-visual{
+ position:relative;overflow:hidden;padding:48px 42px;display:flex;flex-direction:column;align-items:flex-start;
+ color:#fff;background:linear-gradient(145deg,#123c70 0%,#1769b7 52%,#368fe0 100%);
+}
+.login-visual:after{content:"";position:absolute;width:390px;height:390px;border:1px solid #ffffff20;border-radius:50%;right:-190px;bottom:-180px;box-shadow:0 0 0 35px #ffffff08,0 0 0 75px #ffffff06}
+.login-orb{position:absolute;border-radius:50%;pointer-events:none}
+.orb-one{width:250px;height:250px;right:-75px;top:-90px;background:#73c4ff30;filter:blur(2px)}
+.orb-two{width:150px;height:150px;right:90px;bottom:65px;background:#a6ddff18;filter:blur(5px)}
+.login-brandmark{width:66px;height:66px;border:1px solid #ffffff70;border-radius:19px;display:grid;place-items:center;font-size:27px;font-weight:950;letter-spacing:-3px;background:linear-gradient(145deg,#ffffff38,#ffffff0c);box-shadow:0 12px 28px #05284d45,inset 0 1px #ffffff70}
+.login-eyebrow{margin-top:34px;font-size:10px;font-weight:800;letter-spacing:.24em;color:#c8e5ff}
+.login-brandname{font-size:42px;font-weight:900;letter-spacing:-2px;line-height:1.1;margin-top:8px}
+.login-brandname span{color:#a9dcff}
+.login-tagline{font-size:13px;color:#d7ebff;margin:12px 0 0;line-height:1.7}
+.login-visual-line{height:1px;width:100%;background:#ffffff30;margin:38px 0 22px}
+.login-security{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+.login-shield{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#ffffff20;color:#d6efff;font-size:20px}
+.login-security strong,.login-security small{display:block}
+.login-security strong{font-size:12px;color:#fff}
+.login-security small{font-size:10px;color:#c7e4ff;margin-top:4px}
+.login-visual-foot{margin-top:auto;padding-top:34px;font-size:9px;letter-spacing:.18em;color:#b9dcfa}
+.login-form-side{padding:54px 48px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(180deg,#fff,#fafdff)}
+.login-form-top{display:flex;align-items:center;gap:9px;color:#3975b8;font-size:10px;font-weight:850;letter-spacing:.15em;margin-bottom:26px}
+.login-mini-icon{width:29px;height:29px;border-radius:9px;background:#e8f3ff;display:grid;place-items:center;color:#2879c9;font-size:16px}
+.login-form-side h1{font-size:28px;letter-spacing:-.9px;color:#1e334b;margin:0 0 8px}
+.login-form-side>.sub{font-size:12px;color:#8190a2;margin-bottom:25px}
+.login-form-side form{display:grid;gap:10px;margin:0}
+.login-form-side form label{font-size:9px;font-weight:850;letter-spacing:.1em;color:#536b84;margin-top:5px}
+.login-input-wrap{display:flex;align-items:center;gap:10px;border:1px solid #d8e5f2;border-radius:11px;background:#fff;padding:0 12px;transition:.18s}
+.login-input-wrap:focus-within{border-color:#5a9de0;box-shadow:0 0 0 3px #4c9be51c}
+.login-input-wrap>span{font-size:16px;color:#6d9dcc;width:18px;text-align:center}
+.login-input-wrap input{border:0!important;box-shadow:none!important;background:transparent!important;padding:13px 0;color:#233b55;font-size:12px}
+.login-input-wrap input::placeholder{color:#a3afbd}
+.login-form-side form button{margin-top:12px;min-height:48px;border:0;border-radius:11px;background:linear-gradient(110deg,#1768b5,#328fe0);color:#fff;font-size:12px;box-shadow:0 9px 20px #267bc52b}
+.login-form-side form button span{float:right;font-size:18px;line-height:12px}
+.login-form-side .note{color:#617991;min-height:22px}
+.login-form-foot{margin-top:24px;padding-top:17px;border-top:1px solid #e8eef5;color:#8494a7;font-size:9px;letter-spacing:.03em}
+.login-lock{color:#2b86cf;margin-right:5px}
+@media(max-width:760px){
+ #login.login-split{grid-template-columns:1fr;max-width:480px;margin:4vh auto 30px;min-height:0}
+ .login-visual{padding:27px 28px 24px;min-height:240px}
+ .login-brandmark{width:52px;height:52px;border-radius:15px;font-size:22px}
+ .login-eyebrow{margin-top:20px}.login-brandname{font-size:34px}
+ .login-visual-line{margin:18px 0 14px}.login-visual-foot{padding-top:18px}
+ .login-form-side{padding:34px 28px 30px}
+}
+@media(max-width:420px){
+ #login.login-split{margin:2vh 0 24px;border-radius:18px}
+ .login-visual{padding:23px 22px 20px;min-height:220px}
+ .login-form-side{padding:29px 22px 25px}
+ .login-form-side h1{font-size:24px}
+}
+
 </style>
 </head>
 <body><div class="shell">
 <header class="topbar"><div class="brand"><div class="brandmark">ZY</div><div class="brandname">ZyloZalo<small>CONTROL CENTER / ADMIN</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
-<section id="login" class="panel"><h1>Chào mừng trở lại</h1><p class="sub">Đăng nhập bằng tài khoản quản trị được cấp quyền.</p><form id="loginForm"><input id="email" type="email" placeholder="Email Admin" autocomplete="username" required><input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button>Đăng nhập quản trị</button></form><div id="loginMsg" class="note" role="status"></div></section>
+<section id="login" class="panel login-split">
+ <div class="login-visual">
+  <div class="login-orb orb-one"></div><div class="login-orb orb-two"></div>
+  <div class="login-brandmark">ZY</div>
+  <div class="login-eyebrow">CONTROL CENTER</div>
+  <div class="login-brandname">Zylo<span>Zalo</span></div>
+  <p class="login-tagline">Quản trị tập trung. Vận hành thông minh.</p>
+  <div class="login-visual-line"></div>
+  <div class="login-security"><span class="login-shield">✦</span><span><strong>Không gian quản trị an toàn</strong><small>Chỉ dành cho Owner Admin được cấp quyền</small></span></div>
+  <div class="login-visual-foot">ZYLOZALO • ADMIN PORTAL</div>
+ </div>
+ <div class="login-form-side">
+  <div class="login-form-top"><span class="login-mini-icon">⌘</span><span>KHU VỰC QUẢN TRỊ</span></div>
+  <h1>Chào mừng trở lại!</h1>
+  <p class="sub">Đăng nhập để tiếp tục quản lý hệ thống ZyloZalo.</p>
+  <form id="loginForm">
+   <label for="email">EMAIL QUẢN TRỊ</label>
+   <div class="login-input-wrap"><span>✉</span><input id="email" type="email" placeholder="Nhập email Admin" autocomplete="username" required></div>
+   <label for="password">MẬT KHẨU</label>
+   <div class="login-input-wrap"><span>⌑</span><input id="password" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required></div>
+   <button type="submit">Đăng nhập quản trị <span>→</span></button>
+  </form>
+  <div id="loginMsg" class="note" role="status"></div>
+  <div class="login-form-foot"><span class="login-lock">▣</span> Kết nối được bảo vệ • ZyloZalo Security</div>
+ </div>
+</section>
 <main id="app" class="hidden">
  <div class="heading"><div><h1>Tổng quan hệ thống</h1><div class="sub" id="who">Đang tải dữ liệu quản trị…</div></div><div class="heading-actions"><span class="pill good"><i class="dot"></i> Hệ thống kết nối</span><button id="refresh" class="btn-ghost">↻ Làm mới dữ liệu</button></div></div>
  <section class="cards">
