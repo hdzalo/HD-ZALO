@@ -146,12 +146,96 @@
     });
     document.documentElement.append(button);
   }
+
+  // Member announcements: shared by the extension popup and dashboard.
+  let announcementTimer = null;
+  async function initMemberAnnouncements() {
+    if (document.getElementById("zylo-announcement-bell")) return;
+    const style = document.createElement("style");
+    style.id = "zylo-announcement-style";
+    style.textContent = `
+      #zylo-announcement-bell{position:fixed;right:18px;top:18px;z-index:2147483645;width:44px;height:44px;border:1px solid #6845a5;border-radius:14px;background:linear-gradient(145deg,#211633,#100d19);color:#eee7ff;box-shadow:0 8px 28px #0008,0 0 18px #8b5cf633;cursor:pointer;font:700 19px Inter,Segoe UI,sans-serif}
+      #zylo-announcement-bell:hover{border-color:#b48aff;transform:translateY(-1px)}
+      #zylo-announcement-count{position:absolute;right:-5px;top:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#ef4444;color:white;font:800 10px/18px Inter,Segoe UI,sans-serif}
+      #zylo-announcement-panel{position:fixed;right:18px;top:70px;z-index:2147483646;width:min(390px,calc(100vw - 28px));max-height:min(560px,calc(100vh - 95px));overflow:auto;border:1px solid #49346b;border-radius:17px;background:linear-gradient(155deg,#191326,#0c0a12);color:#eee8ff;box-shadow:0 18px 60px #000c;font:13px Inter,Segoe UI,sans-serif}
+      #zylo-announcement-panel[hidden]{display:none}
+      #zylo-announcement-panel .zylo-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:15px 16px;background:#191326;border-bottom:1px solid #38284e;font-weight:850}
+      #zylo-announcement-panel .zylo-close{border:0;background:transparent;color:#c4b5fd;font-size:21px;cursor:pointer}
+      #zylo-announcement-list{padding:10px;display:grid;gap:9px}
+      .zylo-ann-item{padding:12px;border:1px solid #352747;border-radius:12px;background:#171121}
+      .zylo-ann-item[data-level="warning"]{border-color:#805b24;background:#21190f}
+      .zylo-ann-item[data-level="maintenance"]{border-color:#6845a5;background:#1d1530}
+      .zylo-ann-title{font-size:13px;font-weight:850;color:#f5efff;margin-bottom:5px}
+      .zylo-ann-meta{font-size:10px;color:#a99bbd;margin-bottom:8px}
+      .zylo-ann-message{white-space:pre-wrap;overflow-wrap:anywhere;color:#d8cfe6;line-height:1.55}
+      #zylo-announcement-toast{position:fixed;right:18px;top:72px;z-index:2147483647;width:min(350px,calc(100vw - 28px));padding:13px 15px;border:1px solid #8b5cf6;border-radius:13px;background:#1b1429;color:#f5efff;box-shadow:0 12px 36px #000b;font:12px/1.5 Inter,Segoe UI,sans-serif;cursor:pointer}
+      #zylo-announcement-toast[hidden]{display:none}
+      @media(max-width:480px){#zylo-announcement-bell{right:12px;top:12px;width:40px;height:40px}#zylo-announcement-panel{right:10px;top:60px;width:calc(100vw - 20px)}#zylo-announcement-toast{right:10px;top:60px}}
+    `;
+    document.documentElement.append(style);
+    const bell = document.createElement("button");
+    bell.id = "zylo-announcement-bell"; bell.type = "button"; bell.title = "Thông báo hệ thống"; bell.setAttribute("aria-label","Thông báo hệ thống");
+    bell.textContent = "♢";
+    const count = document.createElement("span"); count.id = "zylo-announcement-count"; count.hidden = true; bell.append(count);
+    const panel = document.createElement("section"); panel.id = "zylo-announcement-panel"; panel.hidden = true;
+    const head = document.createElement("div"); head.className = "zylo-head";
+    const heading = document.createElement("span"); heading.textContent = "🔔 Thông báo hệ thống";
+    const close = document.createElement("button"); close.className = "zylo-close"; close.type = "button"; close.textContent = "×"; close.setAttribute("aria-label","Đóng");
+    head.append(heading,close);
+    const list = document.createElement("div"); list.id = "zylo-announcement-list";
+    panel.append(head,list);
+    const toast = document.createElement("button"); toast.id = "zylo-announcement-toast"; toast.type = "button"; toast.hidden = true;
+    document.documentElement.append(bell,panel,toast);
+    const seenKey = "zylo_seen_announcements_v1";
+    let announcements = [];
+    let seen = new Set();
+    try { const saved = await chrome.storage.local.get(seenKey); seen = new Set(saved[seenKey] || []); } catch {}
+    const unseen = () => announcements.filter(item => item && item.id && !seen.has(item.id));
+    const updateCount = () => { const n=unseen().length; count.textContent=n>99?"99+":String(n); count.hidden=!n; };
+    const markAllSeen = async () => { announcements.forEach(item=>{if(item.id)seen.add(item.id)}); try{await chrome.storage.local.set({[seenKey]:Array.from(seen).slice(-500)})}catch{} updateCount(); };
+    const openPanel = async () => { panel.hidden=false; toast.hidden=true; await markAllSeen(); };
+    bell.addEventListener("click",()=>{if(panel.hidden)openPanel();else panel.hidden=true;});
+    close.addEventListener("click",()=>panel.hidden=true);
+    toast.addEventListener("click",openPanel);
+    const formatDate = value => { const d=value?.toDate?value.toDate():new Date(value); return Number.isNaN(d.getTime())?"":d.toLocaleString("vi-VN"); };
+    const render = () => {
+      list.replaceChildren();
+      if(!announcements.length){const empty=document.createElement("div");empty.className="zylo-ann-item";empty.textContent="Chưa có thông báo nào.";list.append(empty);return;}
+      announcements.forEach(item=>{
+        const card=document.createElement("article");card.className="zylo-ann-item";card.dataset.level=item.level||"info";
+        const title=document.createElement("div");title.className="zylo-ann-title";title.textContent=item.title||"Thông báo";
+        const metaLine=document.createElement("div");metaLine.className="zylo-ann-meta";
+        metaLine.textContent=({info:"Thông tin",warning:"Cảnh báo",maintenance:"Bảo trì"}[item.level]||"Thông báo")+" • "+formatDate(item.createdAt);
+        const message=document.createElement("div");message.className="zylo-ann-message";message.textContent=item.message||"";
+        card.append(title,metaLine,message);list.append(card);
+      });
+    };
+    const refresh = async () => {
+      try {
+        const data=await window.HDZ_API("/announcements");
+        if(!data || !Array.isArray(data.items)) return;
+        const previousIds=new Set(announcements.map(x=>x.id));
+        announcements=data.items;
+        render(); updateCount();
+        const fresh=announcements.filter(x=>x.id&&!seen.has(x.id)&&!previousIds.has(x.id));
+        if(fresh.length){
+          const newest=fresh[0];toast.textContent="🔔 Thông báo mới: "+(newest.title||"Bạn có thông báo mới")+" — Bấm để xem";
+          toast.hidden=false;
+          window.clearTimeout(toast._hideTimer);toast._hideTimer=window.setTimeout(()=>{toast.hidden=true},9000);
+        }
+      } catch(error) { console.debug("[ZyloZalo] Không tải được thông báo:",error); }
+    };
+    await refresh();
+    if(announcementTimer) window.clearInterval(announcementTimer);
+    announcementTimer=window.setInterval(refresh,60000);
+  }
+
   async function validateSaved() {
     const saved = await chrome.storage.local.get([TOKEN_KEY, REFRESH_KEY]);
     if (!saved[TOKEN_KEY]) return false;
     try {
       const user = await getMe(saved[TOKEN_KEY]);
-      meta(user); shield.remove(); showLogoutControl(); return true;
+      meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn); return true;
     } catch (first) {
       if (saved[REFRESH_KEY]) {
         try {
@@ -159,7 +243,7 @@
           const d = await r.json().catch(()=>({}));
           if (r.ok && d.token) {
             await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken || saved[REFRESH_KEY]});
-            const user = await getMe(d.token); meta(user); shield.remove(); showLogoutControl(); return true;
+            const user = await getMe(d.token); meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn); return true;
           }
           throw new Error(d.error || "Tài khoản đã hết hạn hoặc bị khóa.");
         } catch (e) { await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]); say(e.message); return false; }
@@ -199,7 +283,7 @@
       if (!r.ok) throw new Error(d.error || "Đăng nhập thất bại.");
       await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken});
       const user = await getMe(d.token);
-      meta(user); shield.remove(); showLogoutControl();
+      meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
     } catch (error) { say(error.message || "Không thể kết nối máy chủ."); }
     finally { button.disabled = false; }
   });
