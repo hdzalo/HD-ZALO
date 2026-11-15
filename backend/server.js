@@ -50,6 +50,7 @@ async function requireUser(req, res, next) {
     if (!snap.exists) return res.status(403).json({ error: "User profile not found." });
     const profile = snap.data();
     if (profile.status !== "active") return res.status(403).json({ error: "Account is not active." });
+    if (profile.owner !== true && profile.role !== "admin") { const maintenance = await getFirestore().collection("systemSettings").doc("global").get(); if (maintenance.exists && maintenance.data().maintenanceMode === true) return res.status(503).json({ error: maintenance.data().maintenanceMessage || "Hệ thống đang bảo trì. Vui lòng quay lại sau." }); }
     if (profile.owner !== true && profile.expiresAt) {
       const expiry = new Date(profile.expiresAt).getTime();
       if (Number.isFinite(expiry) && expiry <= Date.now()) {
@@ -318,6 +319,8 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
     if (!Number.isInteger(count) || count < 1 || count > 5) return res.status(400).json({ error: "Số lượng tài khoản phải từ 1 đến 5." });
     if (password.length < 6) return res.status(400).json({ error: "Mật khẩu phải có ít nhất 6 ký tự." });
     if (!["member", "trial"].includes(accountType)) return res.status(400).json({ error: "Invalid account role." });
+    const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
+    if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng tạo tài khoản mới." });
     if (accountType === "member" && ![30, 90, 120].includes(durationDays)) return res.status(400).json({ error: "Choose an account duration of 30, 90, or 120 days." });
 
     const expiresAt = new Date(Date.now() + (accountType === "trial" ? 12 * 60 * 60 * 1000 : durationDays * 24 * 60 * 60 * 1000)).toISOString();
@@ -667,6 +670,8 @@ async function runExpiryAlerts(){
  for(const doc of snap.docs){const u=doc.data();if(!["member","trial"].includes(u.role)||u.owner===true||!u.expiresAt)continue;const expiry=new Date(u.expiresAt).getTime();if(!Number.isFinite(expiry)||expiry<=now||expiry>end)continue;const day=new Date(expiry).toISOString().slice(0,10),ref=db.collection("systemAlerts").doc(doc.id+"_"+day);const existing=await ref.get();if(existing.exists)continue;batch.set(ref,{uid:doc.id,email:u.email||null,expiresAt:u.expiresAt,daysLeft:Math.ceil((expiry-now)/86400000),createdAt:FieldValue.serverTimestamp(),type:"member_expiring"});count++;}
  if(count)await batch.commit();return count;
 }
+// Automatic expiry scan every six hours; the admin endpoint also triggers an immediate scan.
+setInterval(()=>runExpiryAlerts().catch(error=>console.error("Scheduled expiry scan failed:",error)),6*60*60*1000);
 app.get("/admin/alerts",requireUser,requirePermission("alerts"),async(_req,res)=>{
  try{const created=await runExpiryAlerts();const snap=await getFirestore().collection("systemAlerts").orderBy("createdAt","desc").limit(100).get();return res.json({ok:true,created,items:snap.docs.map(safeDoc)});}
  catch(e){console.error("Expiry alerts failed:",e);return res.status(500).json({error:"Không kiểm tra được cảnh báo tự động."});}
