@@ -675,7 +675,7 @@ $("broadcastForm").addEventListener("submit",async e=>{
  b.disabled=true;
  try{let update=null;
   if(file){$("broadcastMsg").textContent="Đang tải ZIP lên Firebase Storage…";
-   const headers={"Content-Type":"application/zip","X-Update-Version":version,"X-File-Name":file.name};if(token)headers.Authorization="Bearer "+token;
+   const headers={"Content-Type":"application/zip","X-Update-Version":version,"X-File-Name":encodeURIComponent(file.name)};if(token)headers.Authorization="Bearer "+token;
    const upload=await fetch(API+"/admin/updates/upload",{method:"POST",headers,body:file});
    const uploaded=await upload.json().catch(()=>({}));if(!upload.ok)throw new Error(uploaded.error||("Upload HTTP "+upload.status));update=uploaded.update;
   }
