@@ -373,6 +373,45 @@ h1,h2{color:#f1efff}.sub,.note{color:#a4afd2}
 .cyber-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cyber-file{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid #424b77;border-radius:10px;background:#171d38;color:#dce2ff;font-size:11px;cursor:pointer}.cyber-file input{max-width:220px;margin-left:10px;font-size:10px}
 .extend-form{border-top:1px solid #30385f;padding-top:15px;margin-top:18px}
 @media(max-width:650px){.cyber-form{grid-template-columns:1fr}.permission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cyber-item{align-items:flex-start;flex-direction:column}.cyber-nav>span{width:100%}.cyber-bar-row{grid-template-columns:75px 1fr 24px}}
+
+/* ===== FIX AUDIT LOG: MATCH CYBER CONTROL DARK VIOLET ===== */
+#auditLog{color-scheme:dark}
+#auditLog .table-wrap{
+  background:#0d1022!important;
+  border:1px solid #39345f!important;
+  border-radius:14px;
+  box-shadow:inset 0 1px #ffffff08,0 10px 28px #02040d55;
+}
+#auditLog table{background:transparent!important;border-collapse:separate;border-spacing:0}
+#auditLog thead th{
+  background:linear-gradient(180deg,#242044,#1b1a36)!important;
+  color:#c5baff!important;
+  border:0!important;
+  border-bottom:1px solid #40396c!important;
+}
+#auditLog tbody td{
+  background:#11152b!important;
+  color:#e5e8ff!important;
+  border:0!important;
+  border-top:1px solid #292e50!important;
+}
+#auditLog tbody tr:nth-child(even) td{background:#141831!important}
+#auditLog tbody tr:hover td{background:#28234a!important;color:#fff!important}
+#auditLog tbody td:first-child{color:#c2b9ed!important;white-space:nowrap}
+#auditLog tbody td:nth-child(2){color:#e7dcff!important;font-weight:650}
+#auditLog tbody td:last-child{
+  color:#91baff!important;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  white-space:nowrap;
+}
+#auditLog .empty{background:#11152b!important;color:#a9afd0!important}
+#auditLog #auditMsg{color:#aaa6d2!important}
+@media(max-width:650px){
+  #auditLog .table-wrap{border-radius:11px}
+  #auditLog th,#auditLog td{padding:11px 12px}
+}
+/* ===== END AUDIT LOG THEME FIX ===== */
+
 </style>
 </head>
 <body><div class="shell">
