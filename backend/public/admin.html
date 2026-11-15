@@ -444,6 +444,9 @@ h1,h2{color:#f1efff}.sub,.note{color:#a4afd2}
 </main></div>
 <script>
 
+const API=location.origin;let token=sessionStorage.getItem("hdz_token")||"",currentUser=null,cachedUsers=[];
+const $=id=>document.getElementById(id);
+async function request(path,options={}){const headers={...(options.headers||{}),"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:"Phản hồi máy chủ không hợp lệ."}));if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
 const PERMISSION_LABELS={admins:"Quản lý Admin",announcements:"Thông báo",analytics:"Thống kê",backup:"Sao lưu",monitor:"Giám sát",plans:"Gói dịch vụ",support:"Hỗ trợ",alerts:"Cảnh báo",settings:"Thiết lập"};
 function cyberItem(title,meta,body=""){const d=document.createElement("div");d.className="cyber-item";const left=document.createElement("div"),strong=document.createElement("strong"),small=document.createElement("small");strong.textContent=title;small.textContent=meta||"";left.append(strong,small);if(body){const p=document.createElement("p");p.textContent=body;left.append(p);}d.append(left);return d;}
 function kpis(target,entries){$(target).replaceChildren();entries.forEach(([a,b])=>{const d=document.createElement("div");d.className="cyber-kpi";const s=document.createElement("span"),v=document.createElement("strong");s.textContent=a;v.textContent=b??"—";d.append(s,v);$(target).append(d);});}
@@ -466,9 +469,7 @@ $("systemSettingsForm").addEventListener("submit",async e=>{e.preventDefault();c
 $("backupDownload").addEventListener("click",async()=>{const b=$("backupDownload");b.disabled=true;$("backupMsg").textContent="Đang tạo bản sao lưu…";try{const d=await request("/admin/backup"),blob=new Blob([JSON.stringify(d.backup,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ZyloZalo_Backup_"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupMsg").textContent="Đã tải bản sao lưu.";}catch(e){$("backupMsg").textContent=e.message;}finally{b.disabled=false;}});
 $("backupRestore").addEventListener("click",async()=>{const file=$("backupFile").files[0];if(!file){$("backupMsg").textContent="Hãy chọn tệp JSON trước.";return;}if(!confirm("Khôi phục cấu hình và dữ liệu module từ tệp này? Hồ sơ người dùng và nhật ký sẽ không bị ghi đè."))return;const b=$("backupRestore");b.disabled=true;try{const backup=JSON.parse(await file.text()),d=await request("/admin/backup/restore",{method:"POST",body:JSON.stringify({backup})});$("backupMsg").textContent="Đã khôi phục "+d.restored+" mục. "+d.note;}catch(e){$("backupMsg").textContent="Khôi phục thất bại: "+e.message;}finally{b.disabled=false;}});
 
-const API=location.origin;let token=sessionStorage.getItem("hdz_token")||"",currentUser=null,cachedUsers=[];
-const $=id=>document.getElementById(id);
-async function request(path,options={}){const headers={...(options.headers||{}),"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:"Phản hồi máy chủ không hợp lệ."}));if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
+
 function showLogin(message=""){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");$("loginMsg").textContent=message;}
 function hasPermission(p){return currentUser?.owner===true||(currentUser?.permissions||[]).includes(p);}
 function showApp(user){currentUser=user;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=(user.email||"Admin")+" · "+(user.owner?"Chủ sở hữu hệ thống":"Admin phụ · phân quyền giới hạn")+" · Cyber Control";
