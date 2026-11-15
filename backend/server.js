@@ -1,6 +1,5 @@
 import express from "express";
-import { createHash, randomUUID } from "node:crypto";
-import { getStorage } from "firebase-admin/storage";
+import { createHash } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -622,25 +621,6 @@ app.get("/admin/monitor",requireUser,requirePermission("monitor"),async(_req,res
  const started=Date.now();try{initFirebase();const db=getFirestore();await db.collection("users").limit(1).get();let auth="ok";try{await getAuth().listUsers(1);}catch{auth="error";}return res.json({ok:true,api:"ok",firebase:"ok",auth,uptimeSeconds:Math.floor(process.uptime()),memory:process.memoryUsage().rss,latencyMs:Date.now()-started,node:process.version,checkedAt:new Date().toISOString()});}
  catch(e){console.error("Monitor check failed:",e);return res.status(503).json({ok:false,api:"ok",firebase:"error",auth:"unknown",error:"Không kết nối được Firebase.",checkedAt:new Date().toISOString()});}
 });
-app.post("/admin/updates/upload",requireUser,requirePermission("announcements"),express.raw({type:["application/zip","application/x-zip-compressed"],limit:"50mb"}),async(req,res)=>{
- try{
-  initFirebase();
-  if(!Buffer.isBuffer(req.body)||req.body.length<4)return res.status(400).json({error:"Vui lòng chọn tệp ZIP hợp lệ."});
-  if(req.body.length>50*1024*1024)return res.status(413).json({error:"Tệp ZIP vượt quá giới hạn 50 MB."});
-  const version=String(req.get("x-update-version")||"").trim().slice(0,40);
-  let originalName="ZyloZalo.zip";try{originalName=decodeURIComponent(String(req.get("x-file-name")||"ZyloZalo.zip"));}catch{}originalName=originalName.split("/").pop().split(String.fromCharCode(92)).pop().slice(0,120);
-  if(!version||!/^[A-Za-z0-9][A-Za-z0-9._+-]{0,39}$/.test(version))return res.status(400).json({error:"Phiên bản không hợp lệ."});
-  if(!originalName.toLowerCase().endsWith(".zip"))return res.status(400).json({error:"Chỉ chấp nhận tệp .zip."});
-  if(req.body[0]!==0x50||req.body[1]!==0x4b)return res.status(400).json({error:"Nội dung tệp không phải ZIP hợp lệ."});
-  const bucket=getStorage().bucket(process.env.FIREBASE_STORAGE_BUCKET||"hd-zalo.firebasestorage.app");
-  const objectPath="releases/zylozalo-"+version+"-"+Date.now()+".zip";
-  const downloadToken=randomUUID();
-  await bucket.file(objectPath).save(req.body,{resumable:false,metadata:{contentType:"application/zip",metadata:{firebaseStorageDownloadTokens:downloadToken,originalName}}});
-  const downloadUrl="https://firebasestorage.googleapis.com/v0/b/"+bucket.name+"/o/"+encodeURIComponent(objectPath)+"?alt=media&token="+downloadToken;
-  await logAdminAction(req,"release_zip_uploaded",version,{fileName:originalName,fileSize:req.body.length,objectPath});
-  return res.status(201).json({ok:true,update:{version,fileName:originalName,fileSize:req.body.length,downloadUrl}});
- }catch(e){console.error("Release ZIP upload failed:",e);return res.status(500).json({error:"Không tải được ZIP lên Firebase Storage. Kiểm tra Firebase Storage đã bật và bucket đã được cấu hình."});}
-});
 app.get("/admin/announcements",requireUser,requirePermission("announcements"),async(_req,res)=>{
  try{initFirebase();const snap=await getFirestore().collection("announcements").orderBy("createdAt","desc").limit(100).get();return res.json({ok:true,items:snap.docs.map(safeDoc)});}
  catch(e){console.error("Announcements list failed:",e);return res.status(500).json({error:"Không tải được thông báo."});}
@@ -654,8 +634,9 @@ app.post("/admin/announcements",requireUser,requirePermission("announcements"),a
   if(req.body?.update){
    const candidate=req.body.update;let parsed;
    try{parsed=new URL(String(candidate.downloadUrl||""));}catch{}
-   if(!parsed||parsed.protocol!=="https:"||parsed.hostname!=="firebasestorage.googleapis.com"||!String(candidate.version||"").trim()||!String(candidate.fileName||"").toLowerCase().endsWith(".zip"))return res.status(400).json({error:"Thông tin bản cập nhật ZIP không hợp lệ."});
-   update={version:String(candidate.version).slice(0,40),fileName:String(candidate.fileName).slice(0,120),fileSize:Math.max(0,Number(candidate.fileSize)||0),downloadUrl:parsed.toString()};
+   const version=String(candidate.version||"").trim().slice(0,40);
+   if(!parsed||parsed.protocol!=="https:"||!version||!/^[A-Za-z0-9][A-Za-z0-9._+-]{0,39}$/.test(version))return res.status(400).json({error:"Phiên bản hoặc đường link cập nhật không hợp lệ. Link phải bắt đầu bằng https://."});
+   update={version,fileName:"Liên kết cập nhật",fileSize:0,downloadUrl:parsed.toString()};
   }
   const ref=await getFirestore().collection("announcements").add({title,message,level,update,active:true,createdBy:req.user.uid,createdByEmail:req.user.email,createdAt:FieldValue.serverTimestamp()});
   await logAdminAction(req,update?"announcement_update_broadcast":"announcement_broadcast",ref.id,{title,level,version:update?.version||null});
