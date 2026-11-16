@@ -12,7 +12,7 @@ app.use(express.static("public"));
 // to call it from their own origins.
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret, x-hd-device-id");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret, x-hd-device-id, x-hd-machine-id");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -40,7 +40,27 @@ function requireBootstrapSecret(req, res, next) {
 function isMemberRole(role) { return role === "member" || role === "trial"; }
 
 const MAX_MEMBER_DEVICES = 5;
-const DEVICE_LIMIT_MESSAGE = "Đăng nhập thất bại!\n\nBạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị. Vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ Admin!";
+const MEMBER_SESSION_STALE_MS = 30 * 24 * 60 * 60 * 1000;
+const DEVICE_LIMIT_MESSAGE = "Tài khoản đã đạt giới hạn 5/5 Chrome.";
+const MACHINE_LIMIT_MESSAGE = "Tài khoản này đã được liên kết với một PC khác. Vui lòng liên hệ Admin để gỡ liên kết PC.";
+
+function normalizeMachineId(value) {
+  const id = String(value || "").trim().toLowerCase();
+  return /^win-[a-f0-9]{64}$/.test(id) ? id : "";
+}
+
+function timestampMillis(value) {
+  if (!value) return 0;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value.toDate === "function") return value.toDate().getTime();
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function isFreshMemberSession(data, now = Date.now()) {
+  const lastSeen = timestampMillis(data?.lastSeenAt || data?.updatedAt || data?.createdAt || data?.lastLoginAt);
+  return lastSeen > 0 && now - lastSeen <= MEMBER_SESSION_STALE_MS;
+}
 
 function memberDeviceRef(uid, deviceId) {
   return getFirestore().collection("loginSessions").doc(uid).collection("devices").doc(String(deviceId));
@@ -49,43 +69,116 @@ function memberDeviceRef(uid, deviceId) {
 async function getMemberSessions(uid) {
   const db = getFirestore(), parentRef = db.collection("loginSessions").doc(uid);
   const [snap, legacy] = await Promise.all([parentRef.collection("devices").get(), parentRef.get()]);
-  const sessions = snap.docs.map(doc => ({ deviceId: doc.id, ...toClientValue(doc.data()) })).filter(x => x.active !== false);
-  if (legacy.exists && legacy.data().deviceId && legacy.data().active !== false && !sessions.some(x => x.deviceId === legacy.data().deviceId)) sessions.push({ ...toClientValue(legacy.data()), legacy: true });
+  const sessions = snap.docs.map(doc => ({ deviceId: doc.id, ...toClientValue(doc.data()) }))
+    .filter(x => x.active !== false && isFreshMemberSession(x));
+  if (legacy.exists && legacy.data().deviceId && legacy.data().active !== false &&
+      isFreshMemberSession(legacy.data()) && !sessions.some(x => x.deviceId === legacy.data().deviceId)) {
+    sessions.push({ ...toClientValue(legacy.data()), legacy: true });
+  }
   return sessions;
 }
 
-async function claimMemberSession(uid, deviceId, browserName) {
+async function claimMemberSession(uid, deviceId, browserName, machineId) {
   const id = String(deviceId || "");
-  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return { ok: false, activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
-  const db = getFirestore(), parentRef = db.collection("loginSessions").doc(uid), devicesRef = parentRef.collection("devices");
-  const targetRef = devicesRef.doc(id), userRef = db.collection("users").doc(uid);
+  const pcId = normalizeMachineId(machineId);
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id) || !pcId) {
+    return { ok: false, reason: "invalid_device", activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
+  }
+  const db = getFirestore();
+  const parentRef = db.collection("loginSessions").doc(uid);
+  const devicesRef = parentRef.collection("devices");
+  const targetRef = devicesRef.doc(id);
+  const userRef = db.collection("users").doc(uid);
+
   return db.runTransaction(async tx => {
-    const [parentSnap, allSnap, targetSnap] = await Promise.all([tx.get(parentRef), tx.get(devicesRef), tx.get(targetRef)]);
-    const active = allSnap.docs.filter(doc => doc.data().active !== false);
-    const legacyId = parentSnap.exists ? String(parentSnap.data().deviceId || "") : "";
-    const legacyActive = !!legacyId && parentSnap.data().active !== false && !active.some(doc => doc.id === legacyId);
-    const alreadyActive = (targetSnap.exists && targetSnap.data().active !== false) || (legacyActive && legacyId === id);
+    const [parentSnap, allSnap, targetSnap, userSnap] = await Promise.all([
+      tx.get(parentRef), tx.get(devicesRef), tx.get(targetRef), tx.get(userRef)
+    ]);
+    if (!userSnap.exists) return { ok: false, reason: "profile_missing", activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
+
+    const profile = userSnap.data() || {};
+    const boundPcId = normalizeMachineId(profile.machineId || profile.boundMachineId);
+    if (boundPcId && boundPcId !== pcId) {
+      return { ok: false, reason: "pc_mismatch", activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
+    }
+
+    const now = Date.now();
+    const active = allSnap.docs.filter(doc => doc.data().active !== false && isFreshMemberSession(doc.data(), now));
+    const stale = allSnap.docs.filter(doc => doc.data().active !== false && !isFreshMemberSession(doc.data(), now));
+    for (const doc of stale) {
+      tx.set(doc.ref, { active: false, expiredAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
+
+    const legacyData = parentSnap.exists ? parentSnap.data() : {};
+    const legacyId = String(legacyData.deviceId || "");
+    const legacyFresh = !!legacyId && legacyData.active !== false && isFreshMemberSession(legacyData, now);
+    const legacyActive = legacyFresh && !active.some(doc => doc.id === legacyId);
+    const targetFresh = targetSnap.exists && targetSnap.data().active !== false && isFreshMemberSession(targetSnap.data(), now);
+    const alreadyActive = targetFresh || (legacyActive && legacyId === id);
     const activeCount = active.length + (legacyActive ? 1 : 0);
-    if (!alreadyActive && activeCount >= MAX_MEMBER_DEVICES) return { ok: false, activeDevices: activeCount, deviceLimit: MAX_MEMBER_DEVICES };
-    if (legacyActive && !active.some(doc => doc.id === legacyId)) tx.set(devicesRef.doc(legacyId), { ...parentSnap.data(), deviceId: FieldValue.delete(), active: true, migratedAt: FieldValue.serverTimestamp() }, { merge: true });
+
+    if (!alreadyActive && activeCount >= MAX_MEMBER_DEVICES) {
+      return { ok: false, reason: "device_limit", activeDevices: activeCount, deviceLimit: MAX_MEMBER_DEVICES };
+    }
+
+    if (legacyActive) {
+      tx.set(devicesRef.doc(legacyId), {
+        ...legacyData,
+        deviceId: FieldValue.delete(),
+        machineId: pcId,
+        active: true,
+        migratedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+    }
+
     const browser = String(browserName || (targetSnap.exists ? targetSnap.data().browserName : "Google Chrome")).slice(0, 60);
-    tx.set(targetRef, { browserName: browser, active: true, updatedAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(), ...(alreadyActive ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() }) }, { merge: true });
-    tx.set(parentRef, { activeCount: Math.min(MAX_MEMBER_DEVICES, activeCount + (alreadyActive ? 0 : 1)), deviceLimit: MAX_MEMBER_DEVICES, updatedAt: FieldValue.serverTimestamp(), deviceId: FieldValue.delete(), browserName: FieldValue.delete(), active: FieldValue.delete() }, { merge: true });
-    if (!alreadyActive) tx.set(userRef, { lastLoginAt: FieldValue.serverTimestamp(), lastBrowserName: browser }, { merge: true });
-    return { ok: true, activeDevices: Math.min(MAX_MEMBER_DEVICES, activeCount + (alreadyActive ? 0 : 1)), deviceLimit: MAX_MEMBER_DEVICES };
+    tx.set(targetRef, {
+      browserName: browser,
+      machineId: pcId,
+      active: true,
+      updatedAt: FieldValue.serverTimestamp(),
+      lastSeenAt: FieldValue.serverTimestamp(),
+      ...(alreadyActive ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() })
+    }, { merge: true });
+
+    const nextCount = Math.min(MAX_MEMBER_DEVICES, activeCount + (alreadyActive ? 0 : 1));
+    tx.set(parentRef, {
+      activeCount: nextCount,
+      deviceLimit: MAX_MEMBER_DEVICES,
+      updatedAt: FieldValue.serverTimestamp(),
+      deviceId: FieldValue.delete(),
+      browserName: FieldValue.delete(),
+      active: FieldValue.delete()
+    }, { merge: true });
+    tx.set(userRef, {
+      machineId: pcId,
+      boundMachineId: pcId,
+      pcLinkedAt: profile.pcLinkedAt || FieldValue.serverTimestamp(),
+      pcLastSeenAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    if (!alreadyActive) tx.set(userRef, {
+      lastLoginAt: FieldValue.serverTimestamp(),
+      lastBrowserName: browser
+    }, { merge: true });
+
+    return { ok: true, activeDevices: nextCount, deviceLimit: MAX_MEMBER_DEVICES, machineId: pcId };
   });
 }
 
-async function touchMemberSession(uid, deviceId) {
+async function touchMemberSession(uid, deviceId, machineId) {
   const id = String(deviceId || "");
-  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
+  const pcId = normalizeMachineId(machineId);
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id) || !pcId) return false;
   const ref = memberDeviceRef(uid, id), snap = await ref.get();
-  if (snap.exists && snap.data().active !== false) {
+  if (snap.exists && snap.data().active !== false && isFreshMemberSession(snap.data()) &&
+      normalizeMachineId(snap.data().machineId) === pcId) {
     await ref.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
     return true;
   }
   const legacyRef = getFirestore().collection("loginSessions").doc(uid), legacy = await legacyRef.get();
-  if (!legacy.exists || legacy.data().deviceId !== id || legacy.data().active === false) return false;
+  if (!legacy.exists || legacy.data().deviceId !== id || legacy.data().active === false ||
+      !isFreshMemberSession(legacy.data()) || normalizeMachineId(legacy.data().machineId) !== pcId) return false;
   await legacyRef.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
   return true;
 }
@@ -134,17 +227,28 @@ async function requireUser(req, res, next) {
       }
     }
     let deviceId = "";
+    let machineId = "";
     if (isMemberRole(profile.role) && profile.owner !== true) {
       deviceId = String(req.get("x-hd-device-id") || "");
+      machineId = normalizeMachineId(req.get("x-hd-machine-id"));
       if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích HD ZALO." });
+      if (!machineId) return res.status(401).json({ error: "Không đọc được Machine ID của PC. Vui lòng cài đặt Native Host rồi đăng nhập lại." });
+      const boundPcId = normalizeMachineId(profile.machineId || profile.boundMachineId);
+      if (!boundPcId || boundPcId !== machineId) return res.status(403).json({ error: MACHINE_LIMIT_MESSAGE });
       const deviceSnap = await memberDeviceRef(decoded.uid, deviceId).get();
-      if (!deviceSnap.exists || deviceSnap.data().active === false) {
+      if (!deviceSnap.exists || deviceSnap.data().active === false || !isFreshMemberSession(deviceSnap.data()) ||
+          normalizeMachineId(deviceSnap.data().machineId) !== machineId) {
         const legacy = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
-        if (!legacy.exists || legacy.data().deviceId !== deviceId || legacy.data().active === false) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
+        if (!legacy.exists || legacy.data().deviceId !== deviceId || legacy.data().active === false ||
+            !isFreshMemberSession(legacy.data()) || normalizeMachineId(legacy.data().machineId) !== machineId) {
+          return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
+        }
       }
-      if (deviceSnap.exists && deviceSnap.data().active !== false) await memberDeviceRef(decoded.uid, deviceId).set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
+      if (deviceSnap.exists && deviceSnap.data().active !== false) {
+        await memberDeviceRef(decoded.uid, deviceId).set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
+      }
     }
-    req.user = { uid: decoded.uid, deviceId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
+    req.user = { uid: decoded.uid, deviceId, machineId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
     next();
   } catch (error) {
     console.warn("Authentication rejected:", error.code || error.message);
@@ -203,8 +307,14 @@ app.post("/auth/login", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
-      if (!claimed.ok) return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
+      const machineId = normalizeMachineId(req.body?.machineId);
+      if (!machineId) return res.status(400).json({ error: "Không đọc được Machine ID của PC. Vui lòng cài đặt Native Host." });
+      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName, machineId);
+      if (!claimed.ok) {
+        if (claimed.reason === "pc_mismatch") return res.status(403).json({ error: MACHINE_LIMIT_MESSAGE });
+        if (claimed.reason === "device_limit") return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
+        return res.status(400).json({ error: "Thông tin thiết bị không hợp lệ." });
+      }
     }
     if (profile.owner === true && profile.role === "admin") {
       await getFirestore().collection("adminAuditLogs").add({ actorUid: decoded.uid, actorEmail: decoded.email || email, action: "admin_login", details: { method: "email_password" }, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() }).catch(error => console.error("Admin login audit failed:", error));
@@ -218,7 +328,8 @@ app.post("/auth/login", async (req, res) => {
       user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true },
       activeDevices,
       deviceLimit: activeDevices === null ? null : MAX_MEMBER_DEVICES,
-      message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công. Thiết bị đã đăng nhập " + activeDevices + "/" + MAX_MEMBER_DEVICES
+      machineId: isMemberRole(profile.role) && profile.owner !== true ? normalizeMachineId(profile.machineId || profile.boundMachineId) : null,
+      message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công – Thiết bị đã đăng nhập " + activeDevices + "/" + MAX_MEMBER_DEVICES
     });
   } catch (error) {
     console.error("Login failed:", error);
@@ -249,7 +360,7 @@ app.post("/auth/refresh", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const alive = await touchMemberSession(decoded.uid, req.body?.deviceId);
+      const alive = await touchMemberSession(decoded.uid, req.body?.deviceId, req.body?.machineId);
       if (!alive) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
     }
     return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
@@ -366,7 +477,7 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
       const data = toClientValue(doc.data());
       const sessions = isMemberRole(data.role) ? await getMemberSessions(doc.id) : [];
       const latest = sessions[0] || null;
-      return { uid: doc.id, ...data, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, deviceLimit: MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
+      return { uid: doc.id, ...data, machineId: normalizeMachineId(data.machineId || data.boundMachineId) || null, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, chromeCount: sessions.length, deviceLimit: MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
@@ -492,6 +603,7 @@ app.post("/admin/users/:uid/unlink-pc", requireUser, requireAdmin, async (req, r
     await ref.update({
       machineId: FieldValue.delete(),
       boundMachineId: FieldValue.delete(),
+      machineFingerprint: FieldValue.delete(),
       machineName: FieldValue.delete(),
       machine: FieldValue.delete(),
       deviceInfo: FieldValue.delete(),
