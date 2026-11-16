@@ -370,7 +370,22 @@ app.post("/auth/refresh", async (req, res) => {
   }
 });
 
-app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
+app.get("/auth/me", requireUser, async (req, res) => {
+  try {
+    const user = { ...req.user };
+    if (isMemberRole(user.role) && user.owner !== true) {
+      const sessions = await getMemberSessions(user.uid);
+      user.activeChromeSessions = sessions.length;
+      user.maxChromeSessions = MAX_MEMBER_DEVICES;
+      // Express req.ip is the client address after the deployment proxy configuration.
+      user.ipAddress = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+    }
+    return res.json({ ok: true, user });
+  } catch (error) {
+    console.error("Could not load account device status:", error);
+    return res.status(500).json({ error: "Could not load account device status." });
+  }
+});
 
 app.post("/auth/logout", requireUser, async (req, res) => {
   try {
