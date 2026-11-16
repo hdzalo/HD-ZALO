@@ -14,7 +14,7 @@ app.use(express.static("public"));
 // to call it from their own origins.
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret, x-hd-device-id, x-hd-machine-id");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret, x-hd-device-id");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -612,6 +612,10 @@ app.post("/admin/users/:uid/unlink-pc", requireUser, requireAdmin, async (req, r
       return res.status(403).json({ error: "Cannot unlink the owner or an admin PC here." });
     }
     await ref.update({
+      ipAddress: FieldValue.delete(),
+      boundIpAddress: FieldValue.delete(),
+      ipBoundAt: FieldValue.delete(),
+      ipLastSeenAt: FieldValue.delete(),
       machineId: FieldValue.delete(),
       boundMachineId: FieldValue.delete(),
       machineFingerprint: FieldValue.delete(),
@@ -623,8 +627,8 @@ app.post("/admin/users/:uid/unlink-pc", requireUser, requireAdmin, async (req, r
     });
     await getAuth().revokeRefreshTokens(uid);
     await deactivateMemberSessions(uid);
-    await logAdminAction(req, "member_pc_unlinked", uid);
-    return res.json({ ok: true, uid, message: "PC link removed. The member must sign in again." });
+    await logAdminAction(req, "member_ip_unlocked_and_sessions_cleared", uid);
+    return res.json({ ok: true, uid, message: "IP lock removed and all Chrome sessions ended. The member can sign in again." });
   } catch (error) {
     console.error("Unlink member PC failed:", error);
     return res.status(500).json({ error: "Could not unlink member PC." });
