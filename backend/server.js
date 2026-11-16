@@ -40,7 +40,7 @@ function requireBootstrapSecret(req, res, next) {
 function isMemberRole(role) { return role === "member" || role === "trial"; }
 
 const MAX_MEMBER_DEVICES = 5;
-const DEVICE_LIMIT_MESSAGE = "Đăng nhập thất bại! Bạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị, vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ admin!";
+const DEVICE_LIMIT_MESSAGE = "Đăng nhập thất bại!\n\nBạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị. Vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ Admin!";
 
 function memberDeviceRef(uid, deviceId) {
   return getFirestore().collection("loginSessions").doc(uid).collection("devices").doc(String(deviceId));
