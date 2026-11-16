@@ -476,6 +476,38 @@ app.post("/admin/users/:uid/reset-session", requireUser, requireAdmin, async (re
   }
 });
 
+// Unlink a member account from its bound PC. Existing member sessions are revoked
+// so the account must authenticate again after an administrator releases the PC.
+app.post("/admin/users/:uid/unlink-pc", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const uid = String(req.params.uid || "");
+    const ref = getFirestore().collection("users").doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: "User not found." });
+    const data = snap.data() || {};
+    if (data.owner === true || data.role === "admin" || uid === req.user.uid) {
+      return res.status(403).json({ error: "Cannot unlink the owner or an admin PC here." });
+    }
+    await ref.update({
+      machineId: FieldValue.delete(),
+      boundMachineId: FieldValue.delete(),
+      machineName: FieldValue.delete(),
+      machine: FieldValue.delete(),
+      deviceInfo: FieldValue.delete(),
+      pcLinkedAt: FieldValue.delete(),
+      pcLastSeenAt: FieldValue.delete()
+    });
+    await getAuth().revokeRefreshTokens(uid);
+    await deactivateMemberSessions(uid);
+    await logAdminAction(req, "member_pc_unlinked", uid);
+    return res.json({ ok: true, uid, message: "PC link removed. The member must sign in again." });
+  } catch (error) {
+    console.error("Unlink member PC failed:", error);
+    return res.status(500).json({ error: "Could not unlink member PC." });
+  }
+});
+
 // Delete a member. Only the owner admin can call this route.
 app.delete("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
   try {
