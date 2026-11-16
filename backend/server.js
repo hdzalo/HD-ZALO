@@ -223,10 +223,13 @@ app.post("/auth/login", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const ipBinding = await bindMemberLocalIp(decoded.uid, req.body?.localIp);
-      if (!ipBinding.ok) return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.localIp || null });
       const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
       if (!claimed.ok) return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
+      const ipBinding = await bindMemberLocalIp(decoded.uid, req.body?.localIp);
+      if (!ipBinding.ok) {
+        await endMemberSession(decoded.uid, req.body?.deviceId);
+        return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.localIp || null });
+      }
     }
     if (profile.owner === true && profile.role === "admin") {
       await getFirestore().collection("adminAuditLogs").add({ actorUid: decoded.uid, actorEmail: decoded.email || email, action: "admin_login", details: { method: "email_password" }, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() }).catch(error => console.error("Admin login audit failed:", error));
@@ -271,10 +274,13 @@ app.post("/auth/refresh", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const ipBinding = await bindMemberLocalIp(decoded.uid, req.body?.localIp);
-      if (!ipBinding.ok) return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.localIp || null });
       const alive = await touchMemberSession(decoded.uid, req.body?.deviceId);
       if (!alive) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
+      const ipBinding = await bindMemberLocalIp(decoded.uid, req.body?.localIp);
+      if (!ipBinding.ok) {
+        await endMemberSession(decoded.uid, req.body?.deviceId);
+        return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.localIp || null });
+      }
     }
     return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
   } catch (error) {
