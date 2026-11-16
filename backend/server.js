@@ -39,6 +39,70 @@ function requireBootstrapSecret(req, res, next) {
 
 function isMemberRole(role) { return role === "member" || role === "trial"; }
 
+const MAX_MEMBER_DEVICES = 5;
+const DEVICE_LIMIT_MESSAGE = "Đăng nhập thất bại! Bạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị, vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ admin!";
+
+function memberDeviceRef(uid, deviceId) {
+  return getFirestore().collection("loginSessions").doc(uid).collection("devices").doc(String(deviceId));
+}
+
+async function getMemberSessions(uid) {
+  const db = getFirestore(), parentRef = db.collection("loginSessions").doc(uid);
+  const [snap, legacy] = await Promise.all([parentRef.collection("devices").get(), parentRef.get()]);
+  const sessions = snap.docs.map(doc => ({ deviceId: doc.id, ...toClientValue(doc.data()) })).filter(x => x.active !== false);
+  if (legacy.exists && legacy.data().deviceId && legacy.data().active !== false && !sessions.some(x => x.deviceId === legacy.data().deviceId)) sessions.push({ ...toClientValue(legacy.data()), legacy: true });
+  return sessions;
+}
+
+async function claimMemberSession(uid, deviceId, browserName) {
+  const id = String(deviceId || "");
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return { ok: false, activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
+  const db = getFirestore(), parentRef = db.collection("loginSessions").doc(uid), devicesRef = parentRef.collection("devices");
+  const targetRef = devicesRef.doc(id), userRef = db.collection("users").doc(uid);
+  return db.runTransaction(async tx => {
+    const [parentSnap, allSnap, targetSnap] = await Promise.all([tx.get(parentRef), tx.get(devicesRef), tx.get(targetRef)]);
+    const active = allSnap.docs.filter(doc => doc.data().active !== false);
+    const legacyId = parentSnap.exists ? String(parentSnap.data().deviceId || "") : "";
+    const legacyActive = !!legacyId && parentSnap.data().active !== false && !active.some(doc => doc.id === legacyId);
+    const alreadyActive = (targetSnap.exists && targetSnap.data().active !== false) || (legacyActive && legacyId === id);
+    const activeCount = active.length + (legacyActive ? 1 : 0);
+    if (!alreadyActive && activeCount >= MAX_MEMBER_DEVICES) return { ok: false, activeDevices: activeCount, deviceLimit: MAX_MEMBER_DEVICES };
+    if (legacyActive && !active.some(doc => doc.id === legacyId)) tx.set(devicesRef.doc(legacyId), { ...parentSnap.data(), deviceId: FieldValue.delete(), active: true, migratedAt: FieldValue.serverTimestamp() }, { merge: true });
+    const browser = String(browserName || (targetSnap.exists ? targetSnap.data().browserName : "Google Chrome")).slice(0, 60);
+    tx.set(targetRef, { browserName: browser, active: true, updatedAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(), ...(alreadyActive ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() }) }, { merge: true });
+    tx.set(parentRef, { activeCount: Math.min(MAX_MEMBER_DEVICES, activeCount + (alreadyActive ? 0 : 1)), deviceLimit: MAX_MEMBER_DEVICES, updatedAt: FieldValue.serverTimestamp(), deviceId: FieldValue.delete(), browserName: FieldValue.delete(), active: FieldValue.delete() }, { merge: true });
+    if (!alreadyActive) tx.set(userRef, { lastLoginAt: FieldValue.serverTimestamp(), lastBrowserName: browser }, { merge: true });
+    return { ok: true, activeDevices: Math.min(MAX_MEMBER_DEVICES, activeCount + (alreadyActive ? 0 : 1)), deviceLimit: MAX_MEMBER_DEVICES };
+  });
+}
+
+async function touchMemberSession(uid, deviceId) {
+  const id = String(deviceId || "");
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
+  const ref = memberDeviceRef(uid, id), snap = await ref.get();
+  if (!snap.exists || snap.data().active === false) return false;
+  await ref.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
+  return true;
+}
+
+async function endMemberSession(uid, deviceId) {
+  const id = String(deviceId || "");
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
+  const ref = memberDeviceRef(uid, id), snap = await ref.get();
+  if (!snap.exists || snap.data().active === false) return false;
+  await ref.set({ active: false, loggedOutAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  return true;
+}
+
+async function deactivateMemberSessions(uid) {
+  const db = getFirestore(), parentRef = db.collection("loginSessions").doc(uid);
+  const [snap, parent] = await Promise.all([parentRef.collection("devices").get(), parentRef.get()]);
+  const batch = db.batch();
+  snap.docs.filter(doc => doc.data().active !== false).forEach(doc => batch.set(doc.ref, { active: false, loggedOutAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true }));
+  if (parent.exists && parent.data().deviceId) batch.delete(parentRef);
+  if (snap.docs.some(doc => doc.data().active !== false) || (parent.exists && parent.data().deviceId)) await batch.commit();
+}
+
 async function requireUser(req, res, next) {
   try {
     initFirebase();
@@ -59,19 +123,25 @@ async function requireUser(req, res, next) {
         return res.status(403).json({ error: "Member account has expired." });
       }
     }
+    let deviceId = "";
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const deviceId = String(req.get("x-hd-device-id") || "");
+      deviceId = String(req.get("x-hd-device-id") || "");
       if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích HD ZALO." });
-      const sessionSnap = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
-      if (!sessionSnap.exists || sessionSnap.data().deviceId !== deviceId) return res.status(403).json({ error: "Tài khoản đang được sử dụng trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
+      const deviceSnap = await memberDeviceRef(decoded.uid, deviceId).get();
+      if (!deviceSnap.exists || deviceSnap.data().active === false) {
+        const legacy = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
+        if (!legacy.exists || legacy.data().deviceId !== deviceId || legacy.data().active === false) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
+      }
+      if (deviceSnap.exists && deviceSnap.data().active !== false) await memberDeviceRef(decoded.uid, deviceId).set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
     }
-    req.user = { uid: decoded.uid, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
+    req.user = { uid: decoded.uid, deviceId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
     next();
   } catch (error) {
     console.warn("Authentication rejected:", error.code || error.message);
     return res.status(401).json({ error: "Invalid or expired sign-in. Please log in again." });
   }
 }
+
 
 
 async function logAdminAction(req, action, target = null, details = {}) {
@@ -85,20 +155,6 @@ function requireAdmin(req, res, next) {
   // Only the explicitly provisioned owner account may manage members.
   if (req.user?.role !== "admin" || req.user.owner !== true) return res.status(403).json({ error: "Owner admin access required." });
   next();
-}
-
-async function claimMemberSession(uid, deviceId, browserName) {
-  const id = String(deviceId || "");
-  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
-  const db = getFirestore(), ref = db.collection("loginSessions").doc(uid), userRef = db.collection("users").doc(uid);
-  return db.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if (snap.exists && snap.data().deviceId !== id) return false;
-    const browser = String(browserName || (snap.exists ? snap.data().browserName : "Google Chrome")).slice(0, 60);
-    tx.set(ref, { deviceId: id, browserName: browser, updatedAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(), ...(snap.exists ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() }) }, { merge: true });
-    if (!snap.exists) tx.set(userRef, { lastLoginAt: FieldValue.serverTimestamp(), lastBrowserName: browser }, { merge: true });
-    return true;
-  });
 }
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "HD ZALO API" }));
@@ -138,7 +194,7 @@ app.post("/auth/login", async (req, res) => {
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
       const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
-      if (!claimed) return res.status(409).json({ error: "Tài khoản này đang đăng nhập trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
+      if (!claimed.ok) return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
     }
     if (profile.owner === true && profile.role === "admin") {
       await getFirestore().collection("adminAuditLogs").add({ actorUid: decoded.uid, actorEmail: decoded.email || email, action: "admin_login", details: { method: "email_password" }, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() }).catch(error => console.error("Admin login audit failed:", error));
@@ -148,7 +204,9 @@ app.post("/auth/login", async (req, res) => {
       token: result.idToken,
       refreshToken: result.refreshToken,
       expiresIn: result.expiresIn,
-      user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true }
+      user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true },
+      activeDevices: isMemberRole(profile.role) && profile.owner !== true ? (await getMemberSessions(decoded.uid)).length : null,
+      deviceLimit: isMemberRole(profile.role) && profile.owner !== true ? MAX_MEMBER_DEVICES : null
     });
   } catch (error) {
     console.error("Login failed:", error);
@@ -179,8 +237,8 @@ app.post("/auth/refresh", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
-      if (!claimed) return res.status(409).json({ error: "Tài khoản này đang đăng nhập trên Chrome khác. Hãy đăng xuất Chrome cũ hoặc liên hệ Admin để đặt lại phiên." });
+      const alive = await touchMemberSession(decoded.uid, req.body?.deviceId);
+      if (!alive) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
     }
     return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
   } catch (error) {
@@ -193,10 +251,7 @@ app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.us
 
 app.post("/auth/logout", requireUser, async (req, res) => {
   try {
-    if (isMemberRole(req.user.role) && req.user.owner !== true) {
-      await getAuth().revokeRefreshTokens(req.user.uid);
-      await getFirestore().collection("loginSessions").doc(req.user.uid).delete();
-    }
+    if (isMemberRole(req.user.role) && req.user.owner !== true) await endMemberSession(req.user.uid, req.user.deviceId);
     return res.json({ ok: true });
   } catch (error) {
     console.error("Logout failed:", error);
@@ -297,8 +352,9 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
     const snap = await getFirestore().collection("users").get();
     const users = await Promise.all(snap.docs.map(async doc => {
       const data = toClientValue(doc.data());
-      const session = isMemberRole(data.role) ? await getFirestore().collection("loginSessions").doc(doc.id).get() : null;
-      return { uid: doc.id, ...data, loginSessionActive: !!session?.exists, sessionInfo: session?.exists ? toClientValue(session.data()) : null, lastLoginAt: session?.exists ? toClientValue(session.data().lastLoginAt || session.data().createdAt) : data.lastLoginAt || null, lastBrowserName: session?.exists ? (session.data().browserName || data.lastBrowserName || "Google Chrome") : data.lastBrowserName || null, password: undefined };
+      const sessions = isMemberRole(data.role) ? await getMemberSessions(doc.id) : [];
+      const latest = sessions[0] || null;
+      return { uid: doc.id, ...data, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, deviceLimit: MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
@@ -311,12 +367,12 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
   try {
     initFirebase();
     const usernameBase = String(req.body?.usernameBase || "").trim();
-    const count = Number(req.body?.count ?? 1);
+    const count = 1;
     const password = String(req.body?.password || "123456");
     const accountType = String(req.body?.accountType || "member");
     const durationDays = Number(req.body?.durationDays);
     if (!/^[A-Za-z0-9._-]{1,50}$/.test(usernameBase)) return res.status(400).json({ error: "Tên gốc chỉ được chứa chữ, số, dấu chấm, gạch dưới hoặc gạch ngang." });
-    if (!Number.isInteger(count) || count < 1 || count > 5) return res.status(400).json({ error: "Số lượng tài khoản phải từ 1 đến 5." });
+    if (req.body?.count !== undefined && Number(req.body.count) !== 1) return res.status(400).json({ error: "Mỗi lần chỉ được tạo một tài khoản." });
     if (password.length < 6) return res.status(400).json({ error: "Mật khẩu phải có ít nhất 6 ký tự." });
     if (!["member", "trial"].includes(accountType)) return res.status(400).json({ error: "Invalid account role." });
     const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
@@ -380,7 +436,7 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
       await getAuth().updateUser(uid, { disabled: updates.status !== "active" });
       if (updates.status !== "active") {
         await getAuth().revokeRefreshTokens(uid);
-        await getFirestore().collection("loginSessions").doc(uid).delete();
+        await deactivateMemberSessions(uid);
       }
     }
     await logAdminAction(req, "member_updated", uid, { fields: Object.keys(updates) });
@@ -399,7 +455,7 @@ app.post("/admin/users/:uid/reset-session", requireUser, requireAdmin, async (re
     if (!snap.exists) return res.status(404).json({ error: "User not found." });
     if (snap.data().owner === true || snap.data().role === "admin") return res.status(403).json({ error: "Cannot reset an admin session here." });
     await getAuth().revokeRefreshTokens(uid);
-    await getFirestore().collection("loginSessions").doc(uid).delete();
+    await deactivateMemberSessions(uid);
     await logAdminAction(req, "member_session_reset", uid);
     return res.json({ ok: true, uid });
   } catch (error) {
@@ -418,7 +474,7 @@ app.delete("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
     if (!snap.exists) return res.status(404).json({ error: "User not found." });
     if (snap.data().owner === true || uid === req.user.uid) return res.status(403).json({ error: "The owner account cannot be deleted." });
     await getAuth().deleteUser(uid).catch(error => { if (error.code !== "auth/user-not-found") throw error; });
-    await getFirestore().collection("loginSessions").doc(uid).delete();
+    await deactivateMemberSessions(uid);
     await ref.delete();
     await logAdminAction(req, "member_deleted", uid, { email: snap.data().email || null });
     return res.json({ ok: true, uid });
