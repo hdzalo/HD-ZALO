@@ -8,6 +8,8 @@ on:
       - 'popup.html'
       - 'dashboard.html'
       - 'license-gate.js'
+      - 'native-host.ps1'
+      - 'install-native-host.ps1'
       - 'firebase-config.js'
       - 'background.js'
       - 'content.js'
@@ -30,7 +32,7 @@ jobs:
       - name: Build extension ZIP
         run: |
           mkdir -p dist/HD-ZALO
-          cp manifest.json popup.html dashboard.html license-gate.js firebase-config.js background.js content.js bhyt-tool.js bhyt.html dist/HD-ZALO/
+          cp manifest.json popup.html dashboard.html license-gate.js firebase-config.js background.js content.js bhyt-tool.js bhyt.html native-host.ps1 install-native-host.ps1 dist/HD-ZALO/
           cp -r assets icons dist/HD-ZALO/
           cd dist
           zip -qr HD-ZALO-Chrome-Extension.zip HD-ZALO
