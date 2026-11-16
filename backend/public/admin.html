@@ -566,6 +566,12 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
 .login-form-foot{border-top-color:#332846!important;color:#a99bbd!important}
 .login-lock{color:#b58af1!important}
 
+
+/* PC binding / Chrome device administration */
+.device-policy-note{margin:0 0 13px;padding:13px 15px;border:1px solid #a9cfee;border-radius:12px;background:linear-gradient(120deg,#eef7ff,#f8fbff);color:#315d7e;font-size:11px;line-height:1.65}
+.device-policy-note strong{color:#174d79}
+.machine-cell{min-width:150px;display:grid;gap:5px;justify-items:start}
+.machine-meta{max-width:230px;color:#71879a;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
 </style>
 </head>
 <body><div class="shell">
@@ -620,7 +626,7 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
  <section class="panel" id="legacyUsersPanel">
   <div class="panel-head"><div><h2>Quản lý thành viên</h2><div class="sub">Theo dõi trạng thái, thiết bị đăng nhập và thời hạn sử dụng</div></div><div class="heading-actions"><button type="button" id="exportExcel" class="btn-ghost">↓ Xuất Excel</button><span class="pill" id="count">0 tài khoản</span></div></div>
   <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo email hoặc UID…"><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="admin">Admin</option><option value="member">Thành viên</option><option value="trial">Dùng thử</option></select><select id="statusFilter"><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option><option value="expired">Hết hạn</option></select><span class="count" id="filteredCount"></span></div>
-  <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Thiết bị</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="7" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div id="listMsg" class="note"></div>
+  <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>PC liên kết</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="8" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> 1 tài khoản chỉ liên kết với <b>1 PC</b>, tối đa <b>5 Chrome</b> trên PC đó. Nhận diện PC sẽ dùng Machine ID ổn định, không dùng IP mạng công cộng. Dữ liệu PC sẽ hiển thị khi backend gửi trường định danh máy tính.</div><div id="listMsg" class="note"></div>
  </section>
 <nav class="executive-nav" id="executiveNav"><div class="sidebar-label">OWNER CONTROL</div><a href="#smartAlerts">⚠️ Cảnh báo thông minh</a><a href="#auditLog">📋 Nhật ký hệ thống</a><a href="#adminSecurity">🛡️ Bảo mật quản trị</a></nav><nav class="cyber-nav" id="cyberNav"><button type="button" class="cyber-nav-toggle" id="cyberMenuToggle" aria-expanded="false" aria-controls="cyberNavLinks"><span>⚙️ QUẢN TRỊ NÂNG CAO</span><span class="cyber-nav-chevron">⌄</span></button><div class="cyber-nav-links hidden" id="cyberNavLinks"><a href="#cyberAdmins">Admin phụ</a><a href="#cyberBroadcast">Thông báo</a><a href="#cyberAnalytics">Thống kê</a><a href="#cyberBackup">Sao lưu</a><a href="#cyberMonitor">Giám sát</a><a href="#cyberPlans">Gói dịch vụ</a><a href="#cyberSupport">Hỗ trợ</a><a href="#cyberAlerts">Tự động cảnh báo</a><a href="#cyberSettings">Thiết lập</a></div></nav><section class="panel executive-panel" id="smartAlerts"><div class="panel-head"><div><h2>Cảnh báo thông minh</h2><div class="sub">Rà soát thời hạn và trạng thái thành viên.</div></div><button id="refreshAlerts" class="btn-ghost btn-sm" type="button">↻ Kiểm tra</button></div><div class="executive-kpis" id="alertSummary"></div><div class="alert-list" id="alertList" style="margin-top:13px"></div></section><section class="panel executive-panel" id="auditLog"><div class="panel-head"><div><h2>Nhật ký hệ thống</h2><div class="sub">Lịch sử đăng nhập quản trị và thao tác quản lý thành viên.</div></div><button id="refreshAudit" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div><div class="table-wrap"><table class="audit-table"><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hoạt động</th><th>Đối tượng</th><th>IP</th></tr></thead><tbody id="auditRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div><div class="note" id="auditMsg"></div></section><section class="panel executive-panel" id="adminSecurity"><div class="panel-head"><div><h2>Bảo mật quản trị</h2><div class="sub">Trạng thái tài khoản Owner và đổi mật khẩu.</div></div><span class="pill info">OWNER SECURITY</span></div><div class="security-grid" id="securityInfo"></div><form id="securityPasswordForm" class="security-form"><div><label>MẬT KHẨU HIỆN TẠI</label><input id="currentAdminPassword" type="password" required autocomplete="current-password"></div><div><label>MẬT KHẨU MỚI (ÍT NHẤT 12 KÝ TỰ)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password"></div><button id="changeAdminPassword" type="submit">Đổi mật khẩu</button></form><div class="note" id="securityMsg"></div></section>
  
@@ -721,12 +727,20 @@ function renderStats(){const users=cachedUsers,now=Date.now(),members=users.filt
  $("healthList").replaceChildren();rows.forEach(([a,b,k])=>{const row=document.createElement("div");row.className="health-row";const l=document.createElement("span");l.textContent=a;const v=document.createElement("strong");v.className=k==="good"?"health-good":k==="warn"?"health-warn":"";v.textContent=b;row.append(l,v);$("healthList").append(row);});
 }
 function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("roleFilter").value,status=$("statusFilter").value;const list=cachedUsers.filter(u=>(!q||String(u.email||"").toLowerCase().includes(q)||String(u.uid||"").toLowerCase().includes(q))&&(role==="all"||u.role===role)&&(status==="all"||u.status===status));$("users").replaceChildren();$("count").textContent=cachedUsers.length+" tài khoản";$("filteredCount").textContent="Hiển thị "+list.length+" / "+cachedUsers.length;
- if(!list.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";td.textContent="Không tìm thấy tài khoản phù hợp.";tr.append(td);$("users").append(tr);return;}
+ if(!list.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="empty";td.textContent="Không tìm thấy tài khoản phù hợp.";tr.append(td);$("users").append(tr);return;}
  list.forEach(u=>{const tr=document.createElement("tr"),isMember=["member","trial"].includes(u.role),email=document.createElement("div"),sub=document.createElement("div");email.className="email-main";email.textContent=u.displayName||u.email||u.uid;sub.className="email-sub";sub.textContent=u.email||u.uid;const identity=document.createElement("div");identity.append(email,sub);addCell(tr,identity);
  const roleText=u.role==="admin"?"Quản trị viên":u.role==="trial"?"Dùng thử · 12 giờ":u.role==="member"?"Thành viên":u.role||"—";addCell(tr,pill(roleText,u.role==="admin"?"info":u.role==="trial"?"warn":""));
  addCell(tr,pill(u.status==="active"?"Đang hoạt động":u.status==="expired"?"Hết hạn":"Đã khóa",u.status==="active"?"good":"bad"));
  const deviceCount=Number(u.activeSessionCount||0);
- addCell(tr,isMember?(deviceCount?pill(deviceCount+"/5 Chrome",deviceCount>=5?"warn":"good"):pill("Chưa đăng nhập")):"—");
+ addCell(tr,isMember?(deviceCount?pill(deviceCount+"/5",deviceCount>=5?"warn":"good"):pill("0/5 Chrome")):"—");
+ const machineId=String(u.machineId||u.boundMachineId||u.machine?.id||u.deviceInfo?.machineId||"").trim();
+ const machineName=String(u.machineName||u.machine?.name||u.deviceInfo?.machineName||"").trim();
+ const machineCell=document.createElement("div");machineCell.className="machine-cell";
+ const machineStatus=document.createElement("div");machineStatus.append(pill(isMember?(machineId?"1 PC đã liên kết":"Chưa liên kết PC"):"Không áp dụng",machineId?"good":""));
+ machineCell.append(machineStatus);
+ if(machineId||machineName){const machineMeta=document.createElement("div");machineMeta.className="machine-meta";machineMeta.textContent=[machineName,machineId?("ID: "+machineId):""].filter(Boolean).join(" · ");machineCell.append(machineMeta);}
+ else if(isMember){const machineMeta=document.createElement("div");machineMeta.className="machine-meta";machineMeta.textContent="Chưa có dữ liệu Machine ID";machineCell.append(machineMeta);}
+ addCell(tr,machineCell);
  addCell(tr,isMember?fmtDate(u.lastLoginAt):"—");
  const exp=u.owner?"Không giới hạn":fmtDate(u.expiresAt);addCell(tr,exp);
  const actions=document.createElement("div");actions.className="row-actions";
