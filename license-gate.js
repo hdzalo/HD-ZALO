@@ -52,7 +52,7 @@
     #hdz-license-card button{width:100%;margin-top:10px;padding:12px;border:1px solid #fff;border-radius:10px;background:#f5f5f5;color:#090909;font-weight:850;cursor:pointer;box-shadow:0 0 7px #fff9,0 0 16px #fff4;transition:.18s}
     #hdz-license-card button:hover{background:#fff;box-shadow:0 0 10px #fff,0 0 23px #fff8;transform:translateY(-1px)}
     #hdz-license-card button:disabled{opacity:.55;cursor:wait;transform:none}
-    #hdz-license-msg{min-height:22px;color:#eee;margin-top:10px;line-height:1.4}
+    #hdz-license-msg{min-height:22px;color:#eee;margin-top:10px;line-height:1.5;white-space:pre-line}
     #hdz-license-meta{font-size:11px;color:#aaa;margin-top:12px;line-height:1.5}
   `;
   document.documentElement.append(style);
@@ -235,7 +235,13 @@
     if (!saved[TOKEN_KEY]) return false;
     try {
       const user = await getMe(saved[TOKEN_KEY]);
-      meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn); return true;
+      meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
+      const successToast = document.createElement("div");
+      successToast.id = "hdz-login-success-toast";
+      successToast.textContent = "Đăng nhập thành công – Thiết bị đã đăng nhập " + (Number(d.activeDevices || 1)) + "/" + (Number(d.deviceLimit || 5));
+      successToast.style.cssText = "position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 28px);padding:13px 18px;border:1px solid #22c55e;border-radius:12px;background:#ecfdf5;color:#166534;box-shadow:0 10px 30px #0003;font:700 13px/1.5 Inter,Segoe UI,Arial,sans-serif;text-align:center";
+      document.documentElement.append(successToast);
+      setTimeout(() => successToast.remove(), 6500); return true;
     } catch (first) {
       if (saved[REFRESH_KEY]) {
         try {
@@ -284,7 +290,14 @@
       await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken});
       const user = await getMe(d.token);
       meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
-    } catch (error) { say(error.message || "Không thể kết nối máy chủ."); }
+    } catch (error) {
+      const message = error.message || "Không thể kết nối máy chủ.";
+      if (message.includes("Bạn cần nâng cấp gói dịch vụ")) {
+        say("Đăng nhập thất bại!\n\nBạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị. Vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ Admin!");
+      } else {
+        say(message);
+      }
+    }
     finally { button.disabled = false; }
   });
   validateSaved().catch(error => say(error.message || "Không thể kiểm tra tài khoản."));
