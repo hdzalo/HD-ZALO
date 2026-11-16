@@ -44,11 +44,12 @@ function isMemberRole(role) { return role === "member" || role === "trial"; }
 const MAX_MEMBER_DEVICES = 5;
 const MEMBER_SESSION_STALE_MS = 30 * 24 * 60 * 60 * 1000;
 const DEVICE_LIMIT_MESSAGE = "Tài khoản đã đạt giới hạn 5/5 Chrome.";
-const MACHINE_LIMIT_MESSAGE = "Tài khoản này đã được liên kết với một PC khác. Vui lòng liên hệ Admin để gỡ liên kết PC.";
+const IP_LIMIT_MESSAGE = "Tài khoản này đã khóa với một địa chỉ IP khác. Vui lòng liên hệ Admin để gỡ khóa IP.";
 
-function normalizeMachineId(value) {
-  const id = String(value || "").trim().toLowerCase();
-  return /^win-[a-f0-9]{64}$/.test(id) ? id : "";
+function normalizeClientIp(value) {
+  let ip = String(value || "").trim().split(",")[0].trim();
+  if (ip.startsWith("::ffff:")) ip = ip.slice(7);
+  return ip;
 }
 
 function timestampMillis(value) {
@@ -80,10 +81,10 @@ async function getMemberSessions(uid) {
   return sessions;
 }
 
-async function claimMemberSession(uid, deviceId, browserName, machineId) {
+async function claimMemberSession(uid, deviceId, browserName, ipAddress) {
   const id = String(deviceId || "");
-  const pcId = normalizeMachineId(machineId);
-  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id) || !pcId) {
+  const ip = normalizeClientIp(ipAddress);
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id) || !ip) {
     return { ok: false, reason: "invalid_device", activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
   }
   const db = getFirestore();
@@ -99,9 +100,9 @@ async function claimMemberSession(uid, deviceId, browserName, machineId) {
     if (!userSnap.exists) return { ok: false, reason: "profile_missing", activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
 
     const profile = userSnap.data() || {};
-    const boundPcId = normalizeMachineId(profile.machineId || profile.boundMachineId);
-    if (boundPcId && boundPcId !== pcId) {
-      return { ok: false, reason: "pc_mismatch", activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
+    const boundIp = normalizeClientIp(profile.ipAddress || profile.boundIpAddress);
+    if (boundIp && boundIp !== ip) {
+      return { ok: false, reason: "ip_mismatch", activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
     }
 
     const now = Date.now();
@@ -127,7 +128,6 @@ async function claimMemberSession(uid, deviceId, browserName, machineId) {
       tx.set(devicesRef.doc(legacyId), {
         ...legacyData,
         deviceId: FieldValue.delete(),
-        machineId: pcId,
         active: true,
         migratedAt: FieldValue.serverTimestamp()
       }, { merge: true });
@@ -136,7 +136,7 @@ async function claimMemberSession(uid, deviceId, browserName, machineId) {
     const browser = String(browserName || (targetSnap.exists ? targetSnap.data().browserName : "Google Chrome")).slice(0, 60);
     tx.set(targetRef, {
       browserName: browser,
-      machineId: pcId,
+      ipAddress: ip,
       active: true,
       updatedAt: FieldValue.serverTimestamp(),
       lastSeenAt: FieldValue.serverTimestamp(),
@@ -153,10 +153,9 @@ async function claimMemberSession(uid, deviceId, browserName, machineId) {
       active: FieldValue.delete()
     }, { merge: true });
     tx.set(userRef, {
-      machineId: pcId,
-      boundMachineId: pcId,
-      pcLinkedAt: profile.pcLinkedAt || FieldValue.serverTimestamp(),
-      pcLastSeenAt: FieldValue.serverTimestamp()
+      ipAddress: ip,
+      ipBoundAt: profile.ipBoundAt || FieldValue.serverTimestamp(),
+      ipLastSeenAt: FieldValue.serverTimestamp()
     }, { merge: true });
 
     if (!alreadyActive) tx.set(userRef, {
@@ -164,23 +163,20 @@ async function claimMemberSession(uid, deviceId, browserName, machineId) {
       lastBrowserName: browser
     }, { merge: true });
 
-    return { ok: true, activeDevices: nextCount, deviceLimit: MAX_MEMBER_DEVICES, machineId: pcId };
+    return { ok: true, activeDevices: nextCount, deviceLimit: MAX_MEMBER_DEVICES, ipAddress: ip };
   });
 }
 
-async function touchMemberSession(uid, deviceId, machineId) {
+async function touchMemberSession(uid, deviceId) {
   const id = String(deviceId || "");
-  const pcId = normalizeMachineId(machineId);
-  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id) || !pcId) return false;
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
   const ref = memberDeviceRef(uid, id), snap = await ref.get();
-  if (snap.exists && snap.data().active !== false && isFreshMemberSession(snap.data()) &&
-      normalizeMachineId(snap.data().machineId) === pcId) {
+  if (snap.exists && snap.data().active !== false && isFreshMemberSession(snap.data())) {
     await ref.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
     return true;
   }
   const legacyRef = getFirestore().collection("loginSessions").doc(uid), legacy = await legacyRef.get();
-  if (!legacy.exists || legacy.data().deviceId !== id || legacy.data().active === false ||
-      !isFreshMemberSession(legacy.data()) || normalizeMachineId(legacy.data().machineId) !== pcId) return false;
+  if (!legacy.exists || legacy.data().deviceId !== id || legacy.data().active === false || !isFreshMemberSession(legacy.data())) return false;
   await legacyRef.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
   return true;
 }
@@ -229,28 +225,25 @@ async function requireUser(req, res, next) {
       }
     }
     let deviceId = "";
-    let machineId = "";
+    const currentIp = normalizeClientIp(req.ip || req.socket?.remoteAddress);
     if (isMemberRole(profile.role) && profile.owner !== true) {
       deviceId = String(req.get("x-hd-device-id") || "");
-      machineId = normalizeMachineId(req.get("x-hd-machine-id"));
-      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích HD ZALO." });
-      if (!machineId) return res.status(401).json({ error: "Không đọc được Machine ID của PC. Vui lòng cài đặt Native Host rồi đăng nhập lại." });
-      const boundPcId = normalizeMachineId(profile.machineId || profile.boundMachineId);
-      if (!boundPcId || boundPcId !== machineId) return res.status(403).json({ error: MACHINE_LIMIT_MESSAGE });
+      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích ZyloZalo." });
+      const boundIp = normalizeClientIp(profile.ipAddress || profile.boundIpAddress);
+      if (boundIp && boundIp !== currentIp) return res.status(403).json({ error: IP_LIMIT_MESSAGE });
+      if (!boundIp) await snap.ref.set({ ipAddress: currentIp, ipBoundAt: FieldValue.serverTimestamp() }, { merge: true });
       const deviceSnap = await memberDeviceRef(decoded.uid, deviceId).get();
-      if (!deviceSnap.exists || deviceSnap.data().active === false || !isFreshMemberSession(deviceSnap.data()) ||
-          normalizeMachineId(deviceSnap.data().machineId) !== machineId) {
+      if (!deviceSnap.exists || deviceSnap.data().active === false || !isFreshMemberSession(deviceSnap.data())) {
         const legacy = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
-        if (!legacy.exists || legacy.data().deviceId !== deviceId || legacy.data().active === false ||
-            !isFreshMemberSession(legacy.data()) || normalizeMachineId(legacy.data().machineId) !== machineId) {
-          return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
+        if (!legacy.exists || legacy.data().deviceId !== deviceId || legacy.data().active === false || !isFreshMemberSession(legacy.data())) {
+          return res.status(403).json({ error: "Phiên Chrome này đã kết thúc. Vui lòng đăng nhập lại." });
         }
       }
       if (deviceSnap.exists && deviceSnap.data().active !== false) {
         await memberDeviceRef(decoded.uid, deviceId).set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
       }
     }
-    req.user = { uid: decoded.uid, deviceId, machineId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
+    req.user = { uid: decoded.uid, deviceId, ipAddress: currentIp, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
     next();
   } catch (error) {
     console.warn("Authentication rejected:", error.code || error.message);
@@ -309,11 +302,10 @@ app.post("/auth/login", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const machineId = normalizeMachineId(req.body?.machineId);
-      if (!machineId) return res.status(400).json({ error: "Không đọc được Machine ID của PC. Vui lòng cài đặt Native Host." });
-      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName, machineId);
+      const clientIp = normalizeClientIp(req.ip || req.socket?.remoteAddress);
+      const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName, clientIp);
       if (!claimed.ok) {
-        if (claimed.reason === "pc_mismatch") return res.status(403).json({ error: MACHINE_LIMIT_MESSAGE });
+        if (claimed.reason === "ip_mismatch") return res.status(403).json({ error: IP_LIMIT_MESSAGE });
         if (claimed.reason === "device_limit") return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
         return res.status(400).json({ error: "Thông tin thiết bị không hợp lệ." });
       }
@@ -330,7 +322,7 @@ app.post("/auth/login", async (req, res) => {
       user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true },
       activeDevices,
       deviceLimit: activeDevices === null ? null : MAX_MEMBER_DEVICES,
-      machineId: isMemberRole(profile.role) && profile.owner !== true ? normalizeMachineId(profile.machineId || profile.boundMachineId) : null,
+      ipAddress: isMemberRole(profile.role) && profile.owner !== true ? normalizeClientIp(req.ip || req.socket?.remoteAddress) : null,
       message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công – Thiết bị đã đăng nhập " + activeDevices + "/" + MAX_MEMBER_DEVICES
     });
   } catch (error) {
@@ -362,7 +354,10 @@ app.post("/auth/refresh", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
-      const alive = await touchMemberSession(decoded.uid, req.body?.deviceId, req.body?.machineId);
+      const boundIp = normalizeClientIp(profile.ipAddress || profile.boundIpAddress);
+      const currentIp = normalizeClientIp(req.ip || req.socket?.remoteAddress);
+      if (boundIp && boundIp !== currentIp) return res.status(403).json({ error: IP_LIMIT_MESSAGE });
+      const alive = await touchMemberSession(decoded.uid, req.body?.deviceId);
       if (!alive) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
     }
     return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
@@ -379,8 +374,7 @@ app.get("/auth/me", requireUser, async (req, res) => {
       const sessions = await getMemberSessions(user.uid);
       user.activeChromeSessions = sessions.length;
       user.maxChromeSessions = MAX_MEMBER_DEVICES;
-      // Express req.ip is the client address after the deployment proxy configuration.
-      user.ipAddress = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+      user.ipAddress = normalizeClientIp(user.ipAddress || req.ip || req.socket?.remoteAddress);
     }
     return res.json({ ok: true, user });
   } catch (error) {
