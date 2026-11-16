@@ -80,8 +80,13 @@ async function touchMemberSession(uid, deviceId) {
   const id = String(deviceId || "");
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
   const ref = memberDeviceRef(uid, id), snap = await ref.get();
-  if (!snap.exists || snap.data().active === false) return false;
-  await ref.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
+  if (snap.exists && snap.data().active !== false) {
+    await ref.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
+    return true;
+  }
+  const legacyRef = getFirestore().collection("loginSessions").doc(uid), legacy = await legacyRef.get();
+  if (!legacy.exists || legacy.data().deviceId !== id || legacy.data().active === false) return false;
+  await legacyRef.set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
   return true;
 }
 
@@ -89,8 +94,13 @@ async function endMemberSession(uid, deviceId) {
   const id = String(deviceId || "");
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return false;
   const ref = memberDeviceRef(uid, id), snap = await ref.get();
-  if (!snap.exists || snap.data().active === false) return false;
-  await ref.set({ active: false, loggedOutAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  if (snap.exists && snap.data().active !== false) {
+    await ref.set({ active: false, loggedOutAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    return true;
+  }
+  const legacyRef = getFirestore().collection("loginSessions").doc(uid), legacy = await legacyRef.get();
+  if (!legacy.exists || legacy.data().deviceId !== id || legacy.data().active === false) return false;
+  await legacyRef.set({ active: false, loggedOutAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   return true;
 }
 
@@ -199,14 +209,16 @@ app.post("/auth/login", async (req, res) => {
     if (profile.owner === true && profile.role === "admin") {
       await getFirestore().collection("adminAuditLogs").add({ actorUid: decoded.uid, actorEmail: decoded.email || email, action: "admin_login", details: { method: "email_password" }, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() }).catch(error => console.error("Admin login audit failed:", error));
     }
+    const activeDevices = isMemberRole(profile.role) && profile.owner !== true ? (await getMemberSessions(decoded.uid)).length : null;
     return res.json({
       ok: true,
       token: result.idToken,
       refreshToken: result.refreshToken,
       expiresIn: result.expiresIn,
       user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true },
-      activeDevices: isMemberRole(profile.role) && profile.owner !== true ? (await getMemberSessions(decoded.uid)).length : null,
-      deviceLimit: isMemberRole(profile.role) && profile.owner !== true ? MAX_MEMBER_DEVICES : null
+      activeDevices,
+      deviceLimit: activeDevices === null ? null : MAX_MEMBER_DEVICES,
+      message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công. Thiết bị đã đăng nhập " + activeDevices + "/" + MAX_MEMBER_DEVICES
     });
   } catch (error) {
     console.error("Login failed:", error);
