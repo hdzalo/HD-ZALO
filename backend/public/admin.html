@@ -626,7 +626,7 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
  <section class="panel" id="legacyUsersPanel">
   <div class="panel-head"><div><h2>Quản lý thành viên</h2><div class="sub">Theo dõi trạng thái, thiết bị đăng nhập và thời hạn sử dụng</div></div><div class="heading-actions"><button type="button" id="exportExcel" class="btn-ghost">↓ Xuất Excel</button><span class="pill" id="count">0 tài khoản</span></div></div>
   <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo email hoặc UID…"><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="admin">Admin</option><option value="member">Thành viên</option><option value="trial">Dùng thử</option></select><select id="statusFilter"><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option><option value="expired">Hết hạn</option></select><span class="count" id="filteredCount"></span></div>
-  <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Địa Chỉ IP</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="8" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> 1 tài khoản chỉ liên kết với <b>1 PC</b>, tối đa <b>5 Chrome</b> trên PC đó. Nhận diện PC sẽ dùng Machine ID ổn định, không dùng IP mạng công cộng. Cột này hiển thị mã định danh riêng của PC (Machine ID), không phải IP mạng công cộng.</div><div id="listMsg" class="note"></div>
+  <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Địa Chỉ IP</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="8" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> 1 tài khoản chỉ khóa tại <b>1 IP LAN của máy</b> (ví dụ 192.168.1.15), tối đa <b>5 Chrome</b>. Không dùng Machine ID hoặc IP mạng công cộng. IP LAN có thể thay đổi khi router cấp IP mới; khi đó Admin cần xóa khóa IP để liên kết lại.</div><div id="listMsg" class="note"></div>
  </section>
 <nav class="executive-nav" id="executiveNav"><div class="sidebar-label">OWNER CONTROL</div><a href="#smartAlerts">⚠️ Cảnh báo thông minh</a><a href="#auditLog">📋 Nhật ký hệ thống</a><a href="#adminSecurity">🛡️ Bảo mật quản trị</a></nav><nav class="cyber-nav" id="cyberNav"><button type="button" class="cyber-nav-toggle" id="cyberMenuToggle" aria-expanded="false" aria-controls="cyberNavLinks"><span>⚙️ QUẢN TRỊ NÂNG CAO</span><span class="cyber-nav-chevron">⌄</span></button><div class="cyber-nav-links hidden" id="cyberNavLinks"><a href="#cyberAdmins">Admin phụ</a><a href="#cyberBroadcast">Thông báo</a><a href="#cyberAnalytics">Thống kê</a><a href="#cyberBackup">Sao lưu</a><a href="#cyberMonitor">Giám sát</a><a href="#cyberPlans">Gói dịch vụ</a><a href="#cyberSupport">Hỗ trợ</a><a href="#cyberAlerts">Tự động cảnh báo</a><a href="#cyberSettings">Thiết lập</a></div></nav><section class="panel executive-panel" id="smartAlerts"><div class="panel-head"><div><h2>Cảnh báo thông minh</h2><div class="sub">Rà soát thời hạn và trạng thái thành viên.</div></div><button id="refreshAlerts" class="btn-ghost btn-sm" type="button">↻ Kiểm tra</button></div><div class="executive-kpis" id="alertSummary"></div><div class="alert-list" id="alertList" style="margin-top:13px"></div></section><section class="panel executive-panel" id="auditLog"><div class="panel-head"><div><h2>Nhật ký hệ thống</h2><div class="sub">Lịch sử đăng nhập quản trị và thao tác quản lý thành viên.</div></div><button id="refreshAudit" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div><div class="table-wrap"><table class="audit-table"><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hoạt động</th><th>Đối tượng</th><th>IP</th></tr></thead><tbody id="auditRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div><div class="note" id="auditMsg"></div></section><section class="panel executive-panel" id="adminSecurity"><div class="panel-head"><div><h2>Bảo mật quản trị</h2><div class="sub">Trạng thái tài khoản Owner và đổi mật khẩu.</div></div><span class="pill info">OWNER SECURITY</span></div><div class="security-grid" id="securityInfo"></div><form id="securityPasswordForm" class="security-form"><div><label>MẬT KHẨU HIỆN TẠI</label><input id="currentAdminPassword" type="password" required autocomplete="current-password"></div><div><label>MẬT KHẨU MỚI (ÍT NHẤT 12 KÝ TỰ)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password"></div><button id="changeAdminPassword" type="submit">Đổi mật khẩu</button></form><div class="note" id="securityMsg"></div></section>
  
@@ -733,31 +733,30 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  addCell(tr,pill(u.status==="active"?"Đang hoạt động":u.status==="expired"?"Hết hạn":"Đã khóa",u.status==="active"?"good":"bad"));
  const deviceCount=Number(u.activeSessionCount||0);
  addCell(tr,isMember?(deviceCount?pill(deviceCount+"/5",deviceCount>=5?"warn":"good"):pill("0/5 Chrome")):"—");
- const machineId=String(u.machineId||u.boundMachineId||u.machine?.id||u.deviceInfo?.machineId||"").trim();
- const machineName=String(u.machineName||u.machine?.name||u.deviceInfo?.machineName||"").trim();
+ const localIp=String(u.localIp||"").trim();
  const machineCell=document.createElement("div");machineCell.className="machine-cell";
- const machineStatus=document.createElement("div");machineStatus.append(pill(isMember?(machineId?"1 PC đã liên kết":"Chưa liên kết PC"):"Không áp dụng",machineId?"good":""));
+ const machineStatus=document.createElement("div");machineStatus.append(pill(isMember?(localIp?"Đã khóa IP máy":"Chưa khóa IP"):"Không áp dụng",localIp?"good":""));
  machineCell.append(machineStatus);
- if(machineId||machineName){const machineMeta=document.createElement("div");machineMeta.className="machine-meta";machineMeta.textContent=[machineName,machineId?("ID: "+machineId):""].filter(Boolean).join(" · ");machineCell.append(machineMeta);}
- else if(isMember){const machineMeta=document.createElement("div");machineMeta.className="machine-meta";machineMeta.textContent="Chưa có dữ liệu Machine ID";machineCell.append(machineMeta);}
+ if(localIp){const ipMeta=document.createElement("div");ipMeta.className="machine-meta";ipMeta.textContent=localIp;machineCell.append(ipMeta);}
+ else if(isMember){const ipMeta=document.createElement("div");ipMeta.className="machine-meta";ipMeta.textContent="Chưa có IP LAN";machineCell.append(ipMeta);}
  addCell(tr,machineCell);
  addCell(tr,isMember?fmtDate(u.lastLoginAt):"—");
  const exp=u.owner?"Không giới hạn":fmtDate(u.expiresAt);addCell(tr,exp);
  const actions=document.createElement("div");actions.className="row-actions";
  if(u.owner||u.uid===currentUser.uid){actions.append(pill("Chủ sở hữu","info"));}
  else{if(isMember){const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất "+Number(u.activeSessionCount||0)+"/5";reset.disabled=!Number(u.activeSessionCount||0);reset.title=(u.sessionInfos||[]).map(x=>x.browserName||"Google Chrome").join(", ")||"Không có thiết bị đang đăng nhập";reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi ZyloZalo?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
- if(isMember&&machineId){
+ if(isMember&&localIp){
    const unlink=document.createElement("button");
    unlink.className="btn-danger btn-sm";
    unlink.textContent="Xóa khóa IP";
-   unlink.title="Xóa khóa định danh PC và đăng xuất các phiên của tài khoản này";
+   unlink.title="Xóa IP LAN đã khóa và đăng xuất các phiên của tài khoản này";
    unlink.addEventListener("click",async()=>{
      const label=u.email||u.displayName||u.uid;
-     if(!confirm("Xóa khóa IP/PC của "+label+"?\n\nCác phiên đăng nhập hiện tại sẽ bị thu hồi. Tài khoản có thể liên kết với PC khác ở lần đăng nhập tiếp theo."))return;
+     if(!confirm("Xóa khóa IP LAN của "+label+"?\n\nCác phiên đăng nhập hiện tại sẽ bị thu hồi. Tài khoản có thể liên kết IP máy khác ở lần đăng nhập tiếp theo."))return;
      unlink.disabled=true;
      try{
        await request("/admin/users/"+encodeURIComponent(u.uid)+"/unlink-pc",{method:"POST",body:"{}"});
-       $("listMsg").textContent="Đã xóa khóa IP/PC và thu hồi các phiên đăng nhập.";
+       $("listMsg").textContent="Đã xóa khóa IP LAN và thu hồi các phiên đăng nhập.";
        await loadUsers();
      }catch(e){$("listMsg").textContent=e.message;unlink.disabled=false;}
    });
