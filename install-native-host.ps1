@@ -31,7 +31,8 @@ $manifest = @{
   args = @("-NoLogo","-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",$hostScript)
 }
 $manifestPath = Join-Path $installDir "com.hdzalo.localip.json"
-$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+$manifestJson = $manifest | ConvertTo-Json -Depth 5
+[System.IO.File]::WriteAllText($manifestPath, $manifestJson, (New-Object System.Text.UTF8Encoding($false)))
 $registryPaths = @(
   "HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.hdzalo.localip",
   "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.hdzalo.localip"
