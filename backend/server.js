@@ -5,6 +5,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const app = express();
+// Render terminates TLS in front of the service; trust its single proxy hop for req.ip.
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "12mb" }));
 app.use(express.static("public"));
 
