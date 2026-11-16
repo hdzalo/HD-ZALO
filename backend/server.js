@@ -488,7 +488,7 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
       const data = toClientValue(doc.data());
       const sessions = isMemberRole(data.role) ? await getMemberSessions(doc.id) : [];
       const latest = sessions[0] || null;
-      return { uid: doc.id, ...data, machineId: normalizeMachineId(data.machineId || data.boundMachineId) || null, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, chromeCount: sessions.length, deviceLimit: MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
+      return { uid: doc.id, ...data, ipAddress: normalizeClientIp(data.ipAddress || data.boundIpAddress) || null, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, chromeCount: sessions.length, deviceLimit: MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
