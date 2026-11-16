@@ -746,6 +746,23 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  const actions=document.createElement("div");actions.className="row-actions";
  if(u.owner||u.uid===currentUser.uid){actions.append(pill("Chủ sở hữu","info"));}
  else{if(isMember){const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất "+Number(u.activeSessionCount||0)+"/5";reset.disabled=!Number(u.activeSessionCount||0);reset.title=(u.sessionInfos||[]).map(x=>x.browserName||"Google Chrome").join(", ")||"Không có thiết bị đang đăng nhập";reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi ZyloZalo?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
+ if(isMember&&machineId){
+   const unlink=document.createElement("button");
+   unlink.className="btn-danger btn-sm";
+   unlink.textContent="Gỡ liên kết PC";
+   unlink.title="Giải phóng PC đã liên kết và đăng xuất các phiên của tài khoản này";
+   unlink.addEventListener("click",async()=>{
+     const label=u.email||u.displayName||u.uid;
+     if(!confirm("Gỡ liên kết PC của "+label+"?\n\nCác phiên đăng nhập hiện tại của tài khoản sẽ bị thu hồi. Tài khoản có thể liên kết với PC khác ở lần đăng nhập tiếp theo."))return;
+     unlink.disabled=true;
+     try{
+       await request("/admin/users/"+encodeURIComponent(u.uid)+"/unlink-pc",{method:"POST",body:"{}"});
+       $("listMsg").textContent="Đã gỡ liên kết PC và thu hồi các phiên đăng nhập.";
+       await loadUsers();
+     }catch(e){$("listMsg").textContent=e.message;unlink.disabled=false;}
+   });
+   actions.append(unlink);
+ }
  const toggle=document.createElement("button");toggle.className=(u.status==="active"?"btn-danger":"btn-ghost")+" btn-sm";toggle.textContent=u.status==="active"?"Khóa":"Mở khóa";toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}catch(e){$("listMsg").textContent=e.message;toggle.disabled=false;}});actions.append(toggle);
  const remove=document.createElement("button");
  remove.className="btn-danger btn-sm";
