@@ -41,6 +41,26 @@ function isMemberRole(role) { return role === "member" || role === "trial"; }
 
 const MAX_MEMBER_DEVICES = 5;
 const DEVICE_LIMIT_MESSAGE = "Đăng nhập thất bại!\n\nBạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị. Vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ Admin!";
+function isPrivateLanIPv4(value) {
+  const parts = String(value || "").split(".").map(Number);
+  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  return parts[0] === 10 || (parts[0] === 192 && parts[1] === 168) || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31);
+}
+
+async function bindMemberLocalIp(uid, value) {
+  const localIp = String(value || "").trim();
+  if (!isPrivateLanIPv4(localIp)) return { ok: false, status: 400, error: "Không nhận được IP LAN riêng của máy. Hãy cài trình hỗ trợ HD ZALO trên Windows rồi đăng nhập lại." };
+  const ref = getFirestore().collection("users").doc(uid);
+  return getFirestore().runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return { ok: false, status: 404, error: "User profile not found." };
+    const savedIp = String(snap.data().localIp || "").trim();
+    if (savedIp && savedIp !== localIp) return { ok: false, status: 409, error: "Tài khoản đã khóa tại IP máy " + savedIp + ". Hãy liên hệ Admin để xóa khóa IP trước khi chuyển máy." };
+    tx.set(ref, { localIp, localIpLastSeenAt: FieldValue.serverTimestamp(), ...(savedIp ? {} : { localIpBoundAt: FieldValue.serverTimestamp() }) }, { merge: true });
+    return { ok: true, localIp };
+  });
+}
+
 
 function memberDeviceRef(uid, deviceId) {
   return getFirestore().collection("loginSessions").doc(uid).collection("devices").doc(String(deviceId));
@@ -203,6 +223,8 @@ app.post("/auth/login", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
+      const ipBinding = await bindMemberLocalIp(decoded.uid, req.body?.localIp);
+      if (!ipBinding.ok) return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.localIp || null });
       const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
       if (!claimed.ok) return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
     }
@@ -249,6 +271,8 @@ app.post("/auth/refresh", async (req, res) => {
       return res.status(403).json({ error: "Member account has expired." });
     }
     if (isMemberRole(profile.role) && profile.owner !== true) {
+      const ipBinding = await bindMemberLocalIp(decoded.uid, req.body?.localIp);
+      if (!ipBinding.ok) return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.localIp || null });
       const alive = await touchMemberSession(decoded.uid, req.body?.deviceId);
       if (!alive) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
     }
@@ -490,6 +514,9 @@ app.post("/admin/users/:uid/unlink-pc", requireUser, requireAdmin, async (req, r
       return res.status(403).json({ error: "Cannot unlink the owner or an admin PC here." });
     }
     await ref.update({
+      localIp: FieldValue.delete(),
+      localIpBoundAt: FieldValue.delete(),
+      localIpLastSeenAt: FieldValue.delete(),
       machineId: FieldValue.delete(),
       boundMachineId: FieldValue.delete(),
       machineName: FieldValue.delete(),
