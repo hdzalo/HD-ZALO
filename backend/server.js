@@ -225,9 +225,11 @@ app.post("/auth/login", async (req, res) => {
       await getAuth().updateUser(decoded.uid, { disabled: true });
       return res.status(403).json({ error: "Member account has expired." });
     }
+    let memberDeviceLimit = null;
     if (isMemberRole(profile.role) && profile.owner !== true) {
       const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
       if (!claimed.ok) return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
+      memberDeviceLimit = claimed.deviceLimit;
       const ipBinding = await bindMemberPublicIp(decoded.uid, getRequestPublicIp(req));
       if (!ipBinding.ok) {
         await endMemberSession(decoded.uid, req.body?.deviceId);
@@ -245,8 +247,8 @@ app.post("/auth/login", async (req, res) => {
       expiresIn: result.expiresIn,
       user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true },
       activeDevices,
-      deviceLimit: activeDevices === null ? null : claimed.deviceLimit,
-      message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công. Thiết bị đã đăng nhập " + activeDevices + "/" + claimed.deviceLimit
+      deviceLimit: memberDeviceLimit,
+      message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công. Thiết bị đã đăng nhập " + activeDevices + "/" + memberDeviceLimit
     });
   } catch (error) {
     console.error("Login failed:", error);
