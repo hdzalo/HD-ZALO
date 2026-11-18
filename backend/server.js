@@ -80,19 +80,21 @@ async function claimMemberSession(uid, deviceId, browserName) {
   const db = getFirestore(), parentRef = db.collection("loginSessions").doc(uid), devicesRef = parentRef.collection("devices");
   const targetRef = devicesRef.doc(id), userRef = db.collection("users").doc(uid);
   return db.runTransaction(async tx => {
-    const [parentSnap, allSnap, targetSnap] = await Promise.all([tx.get(parentRef), tx.get(devicesRef), tx.get(targetRef)]);
+    const [parentSnap, allSnap, targetSnap, userSnap] = await Promise.all([tx.get(parentRef), tx.get(devicesRef), tx.get(targetRef), tx.get(userRef)]);
+    const configuredLimit = Number(userSnap.exists ? userSnap.data().deviceLimit : MAX_MEMBER_DEVICES);
+    const deviceLimit = Number.isInteger(configuredLimit) && configuredLimit >= 1 && configuredLimit <= 20 ? configuredLimit : MAX_MEMBER_DEVICES;
     const active = allSnap.docs.filter(doc => doc.data().active !== false);
     const legacyId = parentSnap.exists ? String(parentSnap.data().deviceId || "") : "";
     const legacyActive = !!legacyId && parentSnap.data().active !== false && !active.some(doc => doc.id === legacyId);
     const alreadyActive = (targetSnap.exists && targetSnap.data().active !== false) || (legacyActive && legacyId === id);
     const activeCount = active.length + (legacyActive ? 1 : 0);
-    if (!alreadyActive && activeCount >= MAX_MEMBER_DEVICES) return { ok: false, activeDevices: activeCount, deviceLimit: MAX_MEMBER_DEVICES };
+    if (!alreadyActive && activeCount >= deviceLimit) return { ok: false, activeDevices: activeCount, deviceLimit };
     if (legacyActive && !active.some(doc => doc.id === legacyId)) tx.set(devicesRef.doc(legacyId), { ...parentSnap.data(), deviceId: FieldValue.delete(), active: true, migratedAt: FieldValue.serverTimestamp() }, { merge: true });
     const browser = String(browserName || (targetSnap.exists ? targetSnap.data().browserName : "Google Chrome")).slice(0, 60);
     tx.set(targetRef, { browserName: browser, active: true, updatedAt: FieldValue.serverTimestamp(), lastSeenAt: FieldValue.serverTimestamp(), ...(alreadyActive ? {} : { createdAt: FieldValue.serverTimestamp(), lastLoginAt: FieldValue.serverTimestamp() }) }, { merge: true });
-    tx.set(parentRef, { activeCount: Math.min(MAX_MEMBER_DEVICES, activeCount + (alreadyActive ? 0 : 1)), deviceLimit: MAX_MEMBER_DEVICES, updatedAt: FieldValue.serverTimestamp(), deviceId: FieldValue.delete(), browserName: FieldValue.delete(), active: FieldValue.delete() }, { merge: true });
+    tx.set(parentRef, { activeCount: activeCount + (alreadyActive ? 0 : 1), deviceLimit, updatedAt: FieldValue.serverTimestamp(), deviceId: FieldValue.delete(), browserName: FieldValue.delete(), active: FieldValue.delete() }, { merge: true });
     if (!alreadyActive) tx.set(userRef, { lastLoginAt: FieldValue.serverTimestamp(), lastBrowserName: browser }, { merge: true });
-    return { ok: true, activeDevices: Math.min(MAX_MEMBER_DEVICES, activeCount + (alreadyActive ? 0 : 1)), deviceLimit: MAX_MEMBER_DEVICES };
+    return { ok: true, activeDevices: activeCount + (alreadyActive ? 0 : 1), deviceLimit };
   });
 }
 
@@ -396,7 +398,7 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
       const data = toClientValue(doc.data());
       const sessions = isMemberRole(data.role) ? await getMemberSessions(doc.id) : [];
       const latest = sessions[0] || null;
-      return { uid: doc.id, ...data, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, deviceLimit: MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
+      return { uid: doc.id, ...data, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, deviceLimit: Number.isInteger(Number(data.deviceLimit)) && Number(data.deviceLimit) >= 1 && Number(data.deviceLimit) <= 20 ? Number(data.deviceLimit) : MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
