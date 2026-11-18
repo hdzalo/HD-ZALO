@@ -734,30 +734,32 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  const deviceCount=Number(u.activeSessionCount||0);
  const memberLimit=Number.isInteger(Number(u.deviceLimit))&&Number(u.deviceLimit)>=1&&Number(u.deviceLimit)<=20?Number(u.deviceLimit):5;
  addCell(tr,isMember?(deviceCount?pill(deviceCount+"/"+memberLimit,deviceCount>=memberLimit?"warn":"good"):pill("0/"+memberLimit+" Chrome")):"—");
+ const publicIp=String(u.publicIp||"").trim();
  const localIp=String(u.localIp||"").trim();
+ const boundIp=publicIp||localIp;
  const machineCell=document.createElement("div");machineCell.className="machine-cell";
- const machineStatus=document.createElement("div");machineStatus.append(pill(isMember?(localIp?"Đã khóa IP máy":"Chưa khóa IP"):"Không áp dụng",localIp?"good":""));
+ const machineStatus=document.createElement("div");machineStatus.append(pill(isMember?(boundIp?"Đã khóa IP mạng":"Chưa khóa IP mạng"):"Không áp dụng",boundIp?"good":""));
  machineCell.append(machineStatus);
- if(localIp){const ipMeta=document.createElement("div");ipMeta.className="machine-meta";ipMeta.textContent=localIp;machineCell.append(ipMeta);}
- else if(isMember){const ipMeta=document.createElement("div");ipMeta.className="machine-meta";ipMeta.textContent="Chưa có IP LAN";machineCell.append(ipMeta);}
+ if(boundIp){const ipMeta=document.createElement("div");ipMeta.className="machine-meta";ipMeta.textContent=boundIp;machineCell.append(ipMeta);}
+ else if(isMember){const ipMeta=document.createElement("div");ipMeta.className="machine-meta";ipMeta.textContent="Chưa ghi nhận IP mạng";machineCell.append(ipMeta);}
  addCell(tr,machineCell);
  addCell(tr,isMember?fmtDate(u.lastLoginAt):"—");
  const exp=u.owner?"Không giới hạn":fmtDate(u.expiresAt);addCell(tr,exp);
  const actions=document.createElement("div");actions.className="row-actions";
  if(u.owner||u.uid===currentUser.uid){actions.append(pill("Chủ sở hữu","info"));}
  else{if(isMember){const limitWrap=document.createElement("div");limitWrap.style.cssText="display:flex;align-items:center;gap:5px;margin-bottom:6px";const limitInput=document.createElement("input");limitInput.type="number";limitInput.min="1";limitInput.max="20";limitInput.value=String(memberLimit);limitInput.title="Giới hạn Chrome (1–20)";limitInput.style.cssText="width:62px;padding:6px 7px;font-size:11px";const limitSave=document.createElement("button");limitSave.className="btn-ghost btn-sm";limitSave.textContent="Lưu giới hạn";limitSave.addEventListener("click",async()=>{const value=Number(limitInput.value);if(!Number.isInteger(value)||value<1||value>20){$("listMsg").textContent="Giới hạn phải từ 1 đến 20 Chrome.";return;}limitSave.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({deviceLimit:value})});$("listMsg").textContent="Đã cập nhật giới hạn "+value+" Chrome cho "+(u.email||u.uid)+".";await loadUsers();}catch(e){$("listMsg").textContent="Không lưu được giới hạn: "+e.message;limitSave.disabled=false;}});limitWrap.append(limitInput,limitSave);actions.append(limitWrap);const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất "+Number(u.activeSessionCount||0)+"/"+memberLimit;reset.disabled=!Number(u.activeSessionCount||0);reset.title=(u.sessionInfos||[]).map(x=>x.browserName||"Google Chrome").join(", ")||"Không có thiết bị đang đăng nhập";reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi ZyloZalo?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
- if(isMember&&localIp){
+ if(isMember&&boundIp){
    const unlink=document.createElement("button");
    unlink.className="btn-danger btn-sm";
-   unlink.textContent="Xóa khóa IP";
-   unlink.title="Xóa IP LAN đã khóa và đăng xuất các phiên của tài khoản này";
+   unlink.textContent="Gỡ khóa IP mạng";
+   unlink.title="Gỡ IP mạng đã khóa và đăng xuất các phiên của tài khoản này";
    unlink.addEventListener("click",async()=>{
      const label=u.email||u.displayName||u.uid;
-     if(!confirm("Xóa khóa IP LAN của "+label+"?\n\nCác phiên đăng nhập hiện tại sẽ bị thu hồi. Tài khoản có thể liên kết IP máy khác ở lần đăng nhập tiếp theo."))return;
+     if(!confirm("Gỡ khóa IP mạng của "+label+"?\n\nCác phiên đăng nhập hiện tại sẽ bị thu hồi. Tài khoản có thể liên kết IP mạng khác ở lần đăng nhập tiếp theo."))return;
      unlink.disabled=true;
      try{
        await request("/admin/users/"+encodeURIComponent(u.uid)+"/unlink-pc",{method:"POST",body:"{}"});
-       $("listMsg").textContent="Đã xóa khóa IP LAN và thu hồi các phiên đăng nhập.";
+       $("listMsg").textContent="Đã gỡ khóa IP mạng và thu hồi các phiên đăng nhập.";
        await loadUsers();
      }catch(e){$("listMsg").textContent=e.message;unlink.disabled=false;}
    });
