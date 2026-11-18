@@ -244,8 +244,8 @@ app.post("/auth/login", async (req, res) => {
       expiresIn: result.expiresIn,
       user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true },
       activeDevices,
-      deviceLimit: activeDevices === null ? null : MAX_MEMBER_DEVICES,
-      message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công. Thiết bị đã đăng nhập " + activeDevices + "/" + MAX_MEMBER_DEVICES
+      deviceLimit: activeDevices === null ? null : claimed.deviceLimit,
+      message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công. Thiết bị đã đăng nhập " + activeDevices + "/" + claimed.deviceLimit
     });
   } catch (error) {
     console.error("Login failed:", error);
