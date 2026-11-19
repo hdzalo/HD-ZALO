@@ -3,20 +3,6 @@
   const TOKEN_KEY = "hdz_license_token";
   const REFRESH_KEY = "hdz_license_refresh";
   const DEVICE_KEY = "zalo_device_id";
-  const LOCAL_IP_KEY = "hdz_local_ip";
-  const NATIVE_HOST = "com.hdzalo.localip";
-  async function getLocalIPv4() {
-    return new Promise((resolve, reject) => {
-      chrome.runtime.sendNativeMessage(NATIVE_HOST, { action: "get-local-ipv4" }, response => {
-        const nativeError = chrome.runtime.lastError;
-        if (nativeError) return reject(new Error("Chưa cài trình hỗ trợ lấy IP máy. Hãy chạy file install-native-host.ps1 trong bộ cài HD ZALO rồi mở lại Chrome. Chi tiết: " + nativeError.message));
-        const ip = String(response?.ip || "");
-        const privateIp = /^(10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.)\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.(?:\d{1,3}\.)\d{1,3})$/;
-        if (!response?.ok || !privateIp.test(ip)) return reject(new Error(response?.error || "Không đọc được IP LAN riêng của máy. Hãy kiểm tra kết nối mạng rồi thử lại."));
-        resolve(ip);
-      });
-    });
-  }
   async function getDeviceId() {
     const saved = await chrome.storage.local.get(DEVICE_KEY);
     if (saved[DEVICE_KEY]) return saved[DEVICE_KEY];
@@ -38,7 +24,7 @@
     });
     let response = await send(token);
     if (response.status === 401 && saved[REFRESH_KEY]) {
-      const rr = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY],deviceId,localIp:(await chrome.storage.local.get(LOCAL_IP_KEY))[LOCAL_IP_KEY] || ""})});
+      const rr = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY],deviceId})});
       const refreshed = await rr.json().catch(()=>({}));
       if (rr.ok && refreshed.token) {
         token = refreshed.token;
@@ -259,7 +245,7 @@
     } catch (first) {
       if (saved[REFRESH_KEY]) {
         try {
-          const r = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY],deviceId:await getDeviceId(),localIp:(await chrome.storage.local.get(LOCAL_IP_KEY))[LOCAL_IP_KEY] || ""})});
+          const r = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY],deviceId:await getDeviceId()})});
           const d = await r.json().catch(()=>({}));
           if (r.ok && d.token) {
             await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken || saved[REFRESH_KEY]});
@@ -298,12 +284,10 @@
     button.disabled = true; say("Đang xác thực tài khoản...");
     try {
       const browserName = /Edg\//.test(navigator.userAgent) ? "Microsoft Edge" : /OPR\//.test(navigator.userAgent) ? "Opera" : /Brave/.test(navigator.userAgent) ? "Brave" : "Google Chrome";
-      say("Đang lấy IP LAN của máy...");
-      const localIp = await getLocalIPv4();
-      const r = await fetch(API + "/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("hdz-license-email").value.trim(),password:$("hdz-license-password").value,deviceId:await getDeviceId(),browserName,localIp})});
+      const r = await fetch(API + "/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("hdz-license-email").value.trim(),password:$("hdz-license-password").value,deviceId:await getDeviceId(),browserName})});
       const d = await r.json().catch(()=>({}));
       if (!r.ok) throw new Error(d.error || "Đăng nhập thất bại.");
-      await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken,[LOCAL_IP_KEY]:localIp});
+      await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken});
       const user = await getMe(d.token);
       meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
     } catch (error) {
