@@ -1,6 +1,5 @@
 import express from "express";
 import { createHash } from "node:crypto";
-import { isIP } from "node:net";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -44,25 +43,6 @@ function isMemberRole(role) { return role === "member" || role === "trial"; }
 
 const MAX_MEMBER_DEVICES = 5;
 const DEVICE_LIMIT_MESSAGE = "Đăng nhập thất bại!\n\nBạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị. Vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ Admin!";
-function getRequestPublicIp(req) {
-  const value = String(req.ip || "").trim().replace(/^::ffff:/i, "");
-  return isIP(value) ? value : "";
-}
-
-async function bindMemberPublicIp(uid, value) {
-  const publicIp = String(value || "").trim().replace(/^::ffff:/i, "");
-  if (!isIP(publicIp)) return { ok: false, status: 400, error: "Không xác định được IP mạng Internet của thiết bị." };
-  const ref = getFirestore().collection("users").doc(uid);
-  return getFirestore().runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return { ok: false, status: 404, error: "User profile not found." };
-    const savedIp = String(snap.data().publicIp || "").trim();
-    if (savedIp && savedIp !== publicIp) return { ok: false, status: 409, error: "Tài khoản đã khóa tại IP mạng " + savedIp + ". Hãy liên hệ Admin để gỡ khóa IP trước khi chuyển mạng." };
-    tx.set(ref, { publicIp, publicIpLastSeenAt: FieldValue.serverTimestamp(), ...(savedIp ? {} : { publicIpBoundAt: FieldValue.serverTimestamp() }) }, { merge: true });
-    return { ok: true, publicIp };
-  });
-}
-
 function memberDeviceRef(uid, deviceId) {
   return getFirestore().collection("loginSessions").doc(uid).collection("devices").doc(String(deviceId));
 }
@@ -230,11 +210,6 @@ app.post("/auth/login", async (req, res) => {
       const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
       if (!claimed.ok) return res.status(409).json({ error: DEVICE_LIMIT_MESSAGE, activeDevices: claimed.activeDevices, deviceLimit: claimed.deviceLimit });
       memberDeviceLimit = claimed.deviceLimit;
-      const ipBinding = await bindMemberPublicIp(decoded.uid, getRequestPublicIp(req));
-      if (!ipBinding.ok) {
-        await endMemberSession(decoded.uid, req.body?.deviceId);
-        return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.publicIp || null });
-      }
     }
     if (profile.owner === true && profile.role === "admin") {
       await getFirestore().collection("adminAuditLogs").add({ actorUid: decoded.uid, actorEmail: decoded.email || email, action: "admin_login", details: { method: "email_password" }, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() }).catch(error => console.error("Admin login audit failed:", error));
@@ -281,11 +256,6 @@ app.post("/auth/refresh", async (req, res) => {
     if (isMemberRole(profile.role) && profile.owner !== true) {
       const alive = await touchMemberSession(decoded.uid, req.body?.deviceId);
       if (!alive) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
-      const ipBinding = await bindMemberPublicIp(decoded.uid, getRequestPublicIp(req));
-      if (!ipBinding.ok) {
-        await endMemberSession(decoded.uid, req.body?.deviceId);
-        return res.status(ipBinding.status).json({ error: ipBinding.error, boundIp: ipBinding.localIp || null });
-      }
     }
     return res.json({ ok: true, token: result.id_token, refreshToken: result.refresh_token, expiresIn: result.expires_in });
   } catch (error) {
