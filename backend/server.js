@@ -495,12 +495,6 @@ app.post("/admin/users/:uid/unlink-pc", requireUser, requireAdmin, async (req, r
       return res.status(403).json({ error: "Cannot unlink the owner or an admin PC here." });
     }
     await ref.update({
-      publicIp: FieldValue.delete(),
-      publicIpBoundAt: FieldValue.delete(),
-      publicIpLastSeenAt: FieldValue.delete(),
-      localIp: FieldValue.delete(),
-      localIpBoundAt: FieldValue.delete(),
-      localIpLastSeenAt: FieldValue.delete(),
       machineId: FieldValue.delete(),
       boundMachineId: FieldValue.delete(),
       machineName: FieldValue.delete(),
