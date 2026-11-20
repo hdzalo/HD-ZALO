@@ -525,10 +525,10 @@ app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
     if (!/^[A-Za-z0-9._-]{1,50}$/.test(usernameBase)) return res.status(400).json({ error: "Tên gốc chỉ được chứa chữ, số, dấu chấm, gạch dưới hoặc gạch ngang." });
     if (req.body?.count !== undefined && Number(req.body.count) !== 1) return res.status(400).json({ error: "Mỗi lần chỉ được tạo một tài khoản." });
     if (password.length < 6) return res.status(400).json({ error: "Mật khẩu phải có ít nhất 6 ký tự." });
-    if (!["member", "trial"].includes(accountType)) return res.status(400).json({ error: "Invalid account role." });
+    if (accountType !== "trial") return res.status(400).json({ error: "Chỉ hỗ trợ tạo tài khoản dùng thử tại mục này. Tài khoản Admin phải được tạo qua chức năng quản trị Admin." });
     const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
     if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng tạo tài khoản mới." });
-    if (accountType === "member" && ![30, 90, 120].includes(durationDays)) return res.status(400).json({ error: "Choose an account duration of 30, 90, or 120 days." });
+    if (accountType !== "trial") return res.status(400).json({ error: "Loại tài khoản không hợp lệ." });
 
     const expiresAt = new Date(Date.now() + (accountType === "trial" ? 12 * 60 * 60 * 1000 : durationDays * 24 * 60 * 60 * 1000)).toISOString();
     const auth = getAuth(), db = getFirestore(), users = [], errors = [];
