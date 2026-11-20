@@ -29,6 +29,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: |
+          node --check license-gate.js
+          node --check backend/server.js
       - name: Build extension ZIP
         run: |
           mkdir -p dist/HD-ZALO
