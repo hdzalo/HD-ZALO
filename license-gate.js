@@ -136,7 +136,7 @@
     meta(user);
     if (user.owner === true || user.subscriptionActive === true) {
       await chrome.storage.local.set({hdz_license_entitled:true});
-      shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
+      shield.remove(); showLogoutControl(); showRenewControl(user); initMemberAnnouncements().catch(console.warn);
       return;
     }
     await chrome.storage.local.set({hdz_license_entitled:false});
@@ -160,6 +160,33 @@
       location.reload();
     });
     document.documentElement.append(button);
+  }
+  function showRenewControl(user) {
+    if (!user || user.owner === true || user.role === "admin") return;
+    if (document.getElementById("hdz-renew-open")) return;
+    const style=document.createElement("style");
+    style.textContent="#hdz-renew-open{position:fixed;right:112px;bottom:18px;z-index:2147483646;border:1px solid #82bce7;border-radius:10px;padding:9px 13px;background:#e7f4fd;color:#245b7e;font:800 11px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 6px 20px #0002}#hdz-renew-modal{position:fixed;inset:0;z-index:2147483647;background:#10223566;display:none;align-items:center;justify-content:center;padding:18px;font:13px Inter,Segoe UI,Arial,sans-serif}#hdz-renew-modal.open{display:flex}#hdz-renew-box{width:min(390px,100%);background:#fff;border:1px solid #cfe0ed;border-radius:16px;padding:20px;box-shadow:0 18px 60px #0005;color:#26384a}#hdz-renew-box h3{margin:0 0 8px;font-size:18px;color:#267eb5}#hdz-renew-box p{color:#647b90;line-height:1.5}#hdz-renew-box input{width:100%;padding:12px;border:1px solid #d5e2ee;border-radius:9px;box-sizing:border-box;color:#26384a;background:#fbfdff}#hdz-renew-box button{padding:10px 13px;border-radius:9px;border:1px solid #8bc8ef;background:#a9d9f7;color:#123c5a;font-weight:800;cursor:pointer}#hdz-renew-close{float:right;background:#fff!important;border-color:#d5e2ee!important;color:#526b80!important}#hdz-renew-modal-msg{min-height:18px;color:#287eaf;margin-top:10px;line-height:1.5}@media(max-width:480px){#hdz-renew-open{right:100px;bottom:12px}}";
+    document.documentElement.append(style);
+    const open=document.createElement("button");open.id="hdz-renew-open";open.type="button";open.textContent="♻ Gia hạn";
+    const modal=document.createElement("div");modal.id="hdz-renew-modal";
+    modal.innerHTML='<div id="hdz-renew-box"><button id="hdz-renew-close" type="button">Đóng</button><h3>Gia hạn ZyloZalo</h3><p>Nhập Key gia hạn do Admin cấp. Thời gian mới sẽ được cộng vào ngày hết hạn hiện tại.</p><form id="hdz-renew-modal-form"><input id="hdz-renew-modal-key" type="text" placeholder="Nhập Key gia hạn" autocomplete="off" required><button id="hdz-renew-modal-submit" type="submit" style="width:100%;margin-top:10px">Xác nhận gia hạn</button></form><div id="hdz-renew-modal-msg" role="status"></div></div>';
+    document.documentElement.append(open,modal);
+    open.addEventListener("click",()=>{modal.classList.add("open");document.getElementById("hdz-renew-modal-key").focus();});
+    document.getElementById("hdz-renew-close").addEventListener("click",()=>modal.classList.remove("open"));
+    modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open");});
+    document.getElementById("hdz-renew-modal-form").addEventListener("submit",async e=>{
+      e.preventDefault();const submit=document.getElementById("hdz-renew-modal-submit"),msg=document.getElementById("hdz-renew-modal-msg");
+      submit.disabled=true;msg.textContent="Đang xác thực Key...";
+      try{
+        const result=await window.HDZ_API("/auth/renew",{method:"POST",body:{key:document.getElementById("hdz-renew-modal-key").value.trim().toUpperCase()}});
+        const saved=await chrome.storage.local.get([TOKEN_KEY]),fresh=await getMe(saved[TOKEN_KEY]);
+        if(fresh.subscriptionActive!==true)throw new Error("Chưa thể xác nhận gói đã kích hoạt. Hãy đăng nhập lại.");
+        document.getElementById("hdz-renew-modal-key").value="";
+        meta(fresh);modal.classList.remove("open");msg.textContent=result.message||"Gia hạn thành công.";
+        showRenewControl(fresh);
+      }catch(error){msg.textContent=error.message||"Không thể gia hạn tài khoản.";}
+      finally{submit.disabled=false;}
+    });
   }
 
   // Member announcements: shared by the extension popup and dashboard.
