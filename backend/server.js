@@ -40,6 +40,16 @@ function requireBootstrapSecret(req, res, next) {
 }
 
 function isMemberRole(role) { return role === "member" || role === "trial"; }
+function hasActiveSubscription(profile) {
+  if (profile?.owner === true || profile?.role === "admin") return true;
+  if (!isMemberRole(profile?.role) || !profile?.expiresAt) return false;
+  const expiry = new Date(profile.expiresAt).getTime();
+  return Number.isFinite(expiry) && expiry > Date.now();
+}
+function requireSubscription(req, res, next) {
+  if (req.user?.owner === true || req.user?.role === "admin" || req.user?.subscriptionActive === true) return next();
+  return res.status(403).json({ error: "Gói sử dụng chưa được kích hoạt hoặc đã hết hạn. Vui lòng nhập Key gia hạn để mở khóa công cụ.", code: "SUBSCRIPTION_REQUIRED" });
+}
 
 const MAX_MEMBER_DEVICES = 5;
 const DEVICE_LIMIT_MESSAGE = "Đăng nhập thất bại!\n\nBạn cần nâng cấp gói dịch vụ để đăng nhập được thêm nhiều thiết bị. Vui lòng đăng xuất khỏi thiết bị cũ hoặc liên hệ Admin!";
@@ -126,16 +136,8 @@ async function requireUser(req, res, next) {
     const snap = await getFirestore().collection("users").doc(decoded.uid).get();
     if (!snap.exists) return res.status(403).json({ error: "User profile not found." });
     const profile = snap.data();
-    if (profile.status !== "active") return res.status(403).json({ error: "Account is not active." });
+    if (profile.status !== "active" && !(isMemberRole(profile.role) && profile.status === "expired")) return res.status(403).json({ error: "Account is not active." });
     if (profile.owner !== true && profile.role !== "admin") { const maintenance = await getFirestore().collection("systemSettings").doc("global").get(); if (maintenance.exists && maintenance.data().maintenanceMode === true) return res.status(503).json({ error: maintenance.data().maintenanceMessage || "Hệ thống đang bảo trì. Vui lòng quay lại sau." }); }
-    if (profile.owner !== true && profile.expiresAt) {
-      const expiry = new Date(profile.expiresAt).getTime();
-      if (Number.isFinite(expiry) && expiry <= Date.now()) {
-        await snap.ref.update({ status: "expired" });
-        await getAuth().updateUser(decoded.uid, { disabled: true });
-        return res.status(403).json({ error: "Member account has expired." });
-      }
-    }
     let deviceId = "";
     if (isMemberRole(profile.role) && profile.owner !== true) {
       deviceId = String(req.get("x-hd-device-id") || "");
@@ -147,7 +149,7 @@ async function requireUser(req, res, next) {
       }
       if (deviceSnap.exists && deviceSnap.data().active !== false) await memberDeviceRef(decoded.uid, deviceId).set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
     }
-    req.user = { uid: decoded.uid, deviceId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
+    req.user = { uid: decoded.uid, deviceId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, subscriptionActive: hasActiveSubscription(profile), permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null };
     next();
   } catch (error) {
     console.warn("Authentication rejected:", error.code || error.message);
@@ -196,15 +198,10 @@ app.post("/auth/login", async (req, res) => {
 
     const decoded = await getAuth().verifyIdToken(result.idToken, true);
     const snap = await getFirestore().collection("users").doc(decoded.uid).get();
-    if (!snap.exists || snap.data().status !== "active") {
+    if (!snap.exists || (snap.data().status !== "active" && !(isMemberRole(snap.data().role) && snap.data().status === "expired"))) {
       return res.status(403).json({ error: "Account is not active or has no HD ZALO profile." });
     }
     const profile = snap.data();
-    if (profile.owner !== true && profile.expiresAt && new Date(profile.expiresAt).getTime() <= Date.now()) {
-      await snap.ref.update({ status: "expired" });
-      await getAuth().updateUser(decoded.uid, { disabled: true });
-      return res.status(403).json({ error: "Member account has expired." });
-    }
     let memberDeviceLimit = null;
     if (isMemberRole(profile.role) && profile.owner !== true) {
       const claimed = await claimMemberSession(decoded.uid, req.body?.deviceId, req.body?.browserName);
@@ -220,7 +217,7 @@ app.post("/auth/login", async (req, res) => {
       token: result.idToken,
       refreshToken: result.refreshToken,
       expiresIn: result.expiresIn,
-      user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true },
+      user: { uid: decoded.uid, email: decoded.email, role: profile.role, status: profile.status, owner: profile.owner === true, subscriptionActive: hasActiveSubscription(profile), expiresAt: profile.expiresAt || null },
       activeDevices,
       deviceLimit: memberDeviceLimit,
       message: activeDevices === null ? "Đăng nhập thành công." : "Đăng nhập thành công. Thiết bị đã đăng nhập " + activeDevices + "/" + memberDeviceLimit
@@ -260,13 +257,27 @@ app.post("/auth/register", async (req, res) => {
     if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) {
       return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng đăng ký tài khoản mới." });
     }
-    const db = getFirestore(), keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
+    const db = getFirestore();
     let referrerUid = null;
     if (referralCode) {
       const referrers = await db.collection("affiliateProfiles").where("code", "==", referralCode).limit(1).get();
       if (referrers.empty) return res.status(400).json({ error: "Mã người giới thiệu không tồn tại." });
       referrerUid = referrers.docs[0].id;
     }
+    if (!key) {
+      createdUser = await getAuth().createUser({ email, password, displayName: email.split("@")[0], emailVerified: false, disabled: false });
+      await getAuth().setCustomUserClaims(createdUser.uid, { role: "member", owner: false });
+      const profile = {
+        uid: createdUser.uid, email, displayName: email.split("@")[0], role: "member",
+        status: "active", owner: false, online: false, subscriptionActive: false,
+        deviceLimit: MAX_MEMBER_DEVICES, createdAt: FieldValue.serverTimestamp(),
+        ...(referrerUid ? { referredByUid: referrerUid, referralCode, referredAt: FieldValue.serverTimestamp() } : {})
+      };
+      await db.collection("users").doc(createdUser.uid).set(profile);
+      await logRegistrationAudit(createdUser.uid, email, 0, { noKeyRegistration: true, referrerUid });
+      return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Đăng nhập được ngay; nhập Key gia hạn để mở khóa công cụ.", subscriptionActive: false });
+    }
+    const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
     registrationId = randomBytes(16).toString("hex");
     const reservation = await db.runTransaction(async tx => {
       const snap = await tx.get(keyRef);
@@ -346,6 +357,46 @@ async function logRegistrationAudit(uid, email, durationDays, extra = {}) {
   try { await getFirestore().collection("adminAuditLogs").add({ actorUid: uid, actorEmail: email, action: "member_registered_by_key", details: { durationDays, ...extra }, createdAt: FieldValue.serverTimestamp() }); } catch {}
 }
 
+app.get("/admin/renewal-keys", requireUser, requireAdmin, async (_req, res) => {
+  try {
+    initFirebase();
+    const snap = await getFirestore().collection("renewalKeys").orderBy("createdAt", "desc").limit(500).get();
+    return res.json({ ok: true, items: snap.docs.map(d => ({ id: d.id, ...toClientValue(d.data()) })) });
+  } catch (error) { console.error("List renewal keys failed:", error); return res.status(500).json({ error: "Không thể tải danh sách Key gia hạn." }); }
+});
+app.post("/admin/renewal-keys", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const durationDays = Number(req.body?.durationDays), accountCount = Number(req.body?.accountCount), count = Number(req.body?.count || 1);
+    if (![30, 60, 90].includes(durationDays)) return res.status(400).json({ error: "Chỉ hỗ trợ gói 1, 2 hoặc 3 tháng." });
+    if (!Number.isInteger(accountCount) || accountCount < 1 || accountCount > 5) return res.status(400).json({ error: "Số Chrome phải từ 1 đến 5." });
+    if (!Number.isInteger(count) || count < 1 || count > 100) return res.status(400).json({ error: "Số lượng Key phải từ 1 đến 100." });
+    const priceVnd = ACTIVATION_PRICE_TABLE[durationDays][accountCount], db = getFirestore(), batch = db.batch(), created = [];
+    for (let i = 0; i < count; i++) {
+      const key = makeActivationKey(), ref = db.collection("renewalKeys").doc(activationKeyHash(key));
+      batch.set(ref, { durationDays, accountCount, priceVnd, status: "unused", createdBy: req.user.uid, createdAt: FieldValue.serverTimestamp() });
+      created.push(key);
+    }
+    await batch.commit();
+    await logAdminAction(req, "renewal_keys_created", "renewalKeys", { durationDays, accountCount, priceVnd, count });
+    return res.status(201).json({ ok: true, keys: created, durationDays, accountCount, priceVnd, count });
+  } catch (error) { console.error("Create renewal keys failed:", error); return res.status(500).json({ error: "Không thể tạo Key gia hạn." }); }
+});
+app.delete("/admin/renewal-keys/:id", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const ref = getFirestore().collection("renewalKeys").doc(String(req.params.id || ""));
+    await getFirestore().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error("Không tìm thấy Key.");
+      if (snap.data().status !== "unused") throw new Error("Chỉ có thể thu hồi Key chưa sử dụng.");
+      tx.update(ref, { status: "revoked", revokedAt: FieldValue.serverTimestamp(), revokedBy: req.user.uid });
+    });
+    await logAdminAction(req, "renewal_key_revoked", req.params.id);
+    return res.json({ ok: true });
+  } catch (error) { return res.status(400).json({ error: error.message || "Không thể thu hồi Key." }); }
+});
+
 app.get("/admin/activation-keys", requireUser, requireAdmin, async (_req, res) => {
   try {
     initFirebase();
@@ -416,13 +467,8 @@ app.post("/auth/refresh", async (req, res) => {
     if (!response.ok) return res.status(401).json({ error: "Session expired. Please sign in again." });
     const decoded = await getAuth().verifyIdToken(result.id_token, true);
     const snap = await getFirestore().collection("users").doc(decoded.uid).get();
-    if (!snap.exists || snap.data().status !== "active") return res.status(403).json({ error: "Account is not active." });
+    if (!snap.exists || (snap.data().status !== "active" && !(isMemberRole(snap.data().role) && snap.data().status === "expired"))) return res.status(403).json({ error: "Account is not active." });
     const profile = snap.data();
-    if (profile.owner !== true && profile.expiresAt && new Date(profile.expiresAt).getTime() <= Date.now()) {
-      await snap.ref.update({ status: "expired" });
-      await getAuth().updateUser(decoded.uid, { disabled: true });
-      return res.status(403).json({ error: "Member account has expired." });
-    }
     if (isMemberRole(profile.role) && profile.owner !== true) {
       const alive = await touchMemberSession(decoded.uid, req.body?.deviceId);
       if (!alive) return res.status(403).json({ error: "Phiên đăng nhập thiết bị này đã kết thúc. Vui lòng đăng nhập lại." });
@@ -435,6 +481,63 @@ app.post("/auth/refresh", async (req, res) => {
 });
 
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
+
+app.post("/auth/renew", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    if (!isMemberRole(req.user.role) || req.user.owner === true) return res.status(403).json({ error: "Tài khoản này không cần gia hạn." });
+    const key = String(req.body?.key || "").trim().toUpperCase();
+    if (!key) return res.status(400).json({ error: "Vui lòng nhập Key gia hạn." });
+    const db = getFirestore(), keyRef = db.collection("renewalKeys").doc(activationKeyHash(key)), userRef = db.collection("users").doc(req.user.uid);
+    const config = await affiliateConfig();
+    const renewed = await db.runTransaction(async tx => {
+      const [keySnap, userSnap] = await Promise.all([tx.get(keyRef), tx.get(userRef)]);
+      if (!keySnap.exists) throw new Error("RENEW_KEY_NOT_FOUND");
+      if (!userSnap.exists) throw new Error("USER_NOT_FOUND");
+      const keyData = keySnap.data(), profile = userSnap.data();
+      if (keyData.status !== "unused") throw new Error(keyData.status === "used" ? "RENEW_KEY_USED" : "RENEW_KEY_UNAVAILABLE");
+      const days = Number(keyData.durationDays), accountCount = Number(keyData.accountCount || profile.deviceLimit || MAX_MEMBER_DEVICES), amount = Math.max(0, Number(keyData.priceVnd || 0));
+      if (![30, 60, 90, 365].includes(days) || !Number.isInteger(accountCount) || accountCount < 1 || accountCount > 20) throw new Error("RENEW_KEY_INVALID");
+      if (profile.status !== "active" && profile.status !== "expired") throw new Error("USER_INACTIVE");
+      const oldExpiry = profile.expiresAt ? new Date(profile.expiresAt).getTime() : 0;
+      const base = Math.max(Date.now(), Number.isFinite(oldExpiry) ? oldExpiry : 0);
+      const expiresAt = new Date(base + days * 86400000).toISOString();
+      const referrerUid = profile.referredByUid || null;
+      const commissionPercent = config.enabled === false ? 0 : Number(config.commissionPercent || 0);
+      const commission = Math.floor(amount * commissionPercent / 100);
+      const saleRef = referrerUid ? db.collection("affiliateSales").doc(createHash("sha256").update("renewal-key:" + keyRef.id).digest("hex")) : null;
+      let referrerSnap = null, saleSnap = null;
+      if (saleRef) {
+        [referrerSnap, saleSnap] = await Promise.all([tx.get(db.collection("affiliateProfiles").doc(referrerUid)), tx.get(saleRef)]);
+        if (!referrerSnap.exists) throw new Error("AFFILIATE_PROFILE_NOT_FOUND");
+        if (saleSnap.exists) throw new Error("AFFILIATE_SALE_ALREADY_RECORDED");
+      }
+      tx.update(keyRef, { status: "used", usedBy: req.user.uid, usedEmail: req.user.email || profile.email || null, usedAt: FieldValue.serverTimestamp() });
+      tx.update(userRef, { status: "active", subscriptionActive: true, expiresAt, durationDays: days, deviceLimit: accountCount, packageAccountCount: accountCount, packagePriceVnd: amount, updatedAt: FieldValue.serverTimestamp() });
+      if (saleRef) {
+        tx.create(saleRef, { orderId: "RENEW-" + keyRef.id, renewalKeyId: keyRef.id, eventType: "renewal", source: "renewal_key", durationDays: days, buyerUid: req.user.uid, buyerEmail: req.user.email || profile.email || null, referrerUid, amount, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp() });
+        tx.update(referrerSnap.ref, { totalEarned: FieldValue.increment(commission), availableBalance: FieldValue.increment(commission), updatedAt: FieldValue.serverTimestamp() });
+      }
+      return { expiresAt, durationDays: days, accountCount, commission, referrerUid };
+    });
+    await getAuth().updateUser(req.user.uid, { disabled: false });
+    await logAdminAction({ user: req.user }, "member_subscription_renewed", req.user.uid, renewed);
+    return res.json({ ok: true, ...renewed, subscriptionActive: true, message: "Gia hạn thành công. Công cụ đã được mở khóa." });
+  } catch (error) {
+    const messages = {
+      RENEW_KEY_NOT_FOUND: "Key gia hạn không tồn tại.",
+      RENEW_KEY_USED: "Key gia hạn này đã được sử dụng.",
+      RENEW_KEY_UNAVAILABLE: "Key đã bị thu hồi hoặc đang được xử lý.",
+      RENEW_KEY_INVALID: "Thông tin gói của Key không hợp lệ.",
+      USER_NOT_FOUND: "Không tìm thấy tài khoản.",
+      USER_INACTIVE: "Tài khoản đang bị khóa.",
+      AFFILIATE_PROFILE_NOT_FOUND: "Không tìm thấy hồ sơ người giới thiệu."
+    };
+    if (messages[error.message]) return res.status(400).json({ error: messages[error.message] });
+    console.error("Member renewal failed:", error);
+    return res.status(500).json({ error: "Không thể gia hạn tài khoản lúc này." });
+  }
+});
 
 app.post("/auth/logout", requireUser, async (req, res) => {
   try {
@@ -732,7 +835,7 @@ function canAccessDataDoc(collection, id, data, user) {
   if (collection === "deviceSessions") return data.userId === user.uid;
   return data.createdBy === user.uid;
 }
-app.get("/data/:collection", requireUser, async (req, res) => {
+app.get("/data/:collection", requireUser, requireSubscription, async (req, res) => {
   try {
     initFirebase();
     const collection = req.params.collection;
@@ -764,7 +867,7 @@ app.get("/data/:collection", requireUser, async (req, res) => {
     return res.status(500).json({ error: "Could not read data." });
   }
 });
-app.post("/data/:collection", requireUser, async (req, res) => {
+app.post("/data/:collection", requireUser, requireSubscription, async (req, res) => {
   try {
     initFirebase();
     const collection = req.params.collection;
@@ -797,7 +900,7 @@ app.post("/data/:collection", requireUser, async (req, res) => {
     return res.status(500).json({ error: "Could not create data." });
   }
 });
-app.patch("/data/:collection/:id", requireUser, async (req, res) => {
+app.patch("/data/:collection/:id", requireUser, requireSubscription, async (req, res) => {
   try {
     initFirebase();
     const collection = req.params.collection, id = String(req.params.id || "");
@@ -817,7 +920,7 @@ app.patch("/data/:collection/:id", requireUser, async (req, res) => {
     return res.status(500).json({ error: "Could not update data." });
   }
 });
-app.delete("/data/:collection/:id", requireUser, async (req, res) => {
+app.delete("/data/:collection/:id", requireUser, requireSubscription, async (req, res) => {
   try {
     initFirebase();
     const collection = req.params.collection, id = String(req.params.id || "");
