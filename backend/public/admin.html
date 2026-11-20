@@ -487,32 +487,20 @@ h1,h2{color:#f1efff}.sub,.note{color:#a4afd2}
 /* ===== END UNIFIED DARK VIOLET OVERRIDES ===== */
 
 
-/* Chỉ hiển thị nội dung module khi người quản trị chọn mục ở sidebar */
-.admin-module-collapsed{display:none!important}
-#executiveNav{display:grid;grid-template-columns:1fr;gap:8px}
-#executiveNav a{display:flex;align-items:center;min-height:38px;padding:9px 11px;border:1px solid #343d66;border-radius:10px;background:#171d38;color:#dcd5ff;text-decoration:none;font-size:11px;font-weight:800}
-#executiveNav a:hover,#executiveNav a.active{border-color:#8174ff;background:#29244e;color:#fff}
-/* ===== LEFT ADMIN SIDEBAR ===== */
-@media(min-width:901px){
- .shell{max-width:1760px;padding-left:270px;padding-right:30px}
- #app{min-width:0}
- #executiveNav{position:fixed;z-index:80;left:18px;top:112px;width:224px;margin:0;padding:12px;display:grid;grid-template-columns:1fr;gap:8px;border:1px solid #34375e;border-radius:15px;background:linear-gradient(160deg,#151a35f5,#0d1325f5);box-shadow:0 18px 48px #0008;backdrop-filter:blur(14px)}
- #executiveNav a{display:flex;align-items:center;min-height:40px;padding:10px 12px;border:1px solid #343d66;border-radius:10px;background:#171d38;color:#dcd5ff;text-decoration:none;font-size:12px;font-weight:800}
- #executiveNav a:hover{border-color:#8174ff;background:#29244e;color:#fff}
- #cyberNav{position:fixed;z-index:81;left:18px;top:294px;width:224px;margin:0;padding:10px 12px;border:1px solid #34375e;border-radius:15px;background:linear-gradient(160deg,#151a35f5,#0d1325f5);box-shadow:0 18px 48px #0008;backdrop-filter:blur(14px)}
- #cyberNav .cyber-nav-toggle{min-height:42px}
- #cyberNav .cyber-nav-links{display:grid;grid-template-columns:1fr;gap:7px}
- #cyberNav .cyber-nav-links a{display:flex;align-items:center;min-height:36px;padding:9px 12px;font-size:11px}
- #app>.heading,#app>#legacyCards,#app>#legacyOverview,#app>#legacyCreatePanel,#app>#legacyUsersPanel,#app>.executive-panel,#app>.cyber-panel{max-width:100%}
-}
-@media(max-width:900px){
- .shell{padding:18px 14px 40px}
- #executiveNav,#cyberNav{position:static;width:auto;margin:12px 0;padding:10px}
- #executiveNav{display:flex;flex-wrap:wrap;gap:7px}
- #cyberNav .cyber-nav-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-
-
+/* ===== BỐ CỤC QUẢN TRỊ: NỘI DUNG + THANH BÊN PHẢI ===== */
+.admin-module-collapsed{display:block!important}
+#adminWorkspace{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:18px;align-items:start}
+#adminContent{min-width:0}
+#adminSidebar{position:sticky;top:16px;align-self:start;display:grid;gap:12px;min-width:0}
+#adminSidebar #executiveNav,#adminSidebar #cyberNav{position:static;width:auto;margin:0;padding:12px;border:1px solid #34375e;border-radius:14px;background:linear-gradient(160deg,#151a35f5,#0d1325f5);box-shadow:none;backdrop-filter:none}
+#adminSidebar #executiveNav{display:grid;grid-template-columns:1fr;gap:8px}
+#adminSidebar #executiveNav a{display:flex;align-items:center;min-height:38px;padding:9px 11px;border:1px solid #343d66;border-radius:10px;background:#171d38;color:#dcd5ff;text-decoration:none;font-size:11px;font-weight:800}
+#adminSidebar #cyberNav .cyber-nav-toggle{display:none}
+#adminSidebar #cyberNav .cyber-nav-links,#adminSidebar #cyberNav .cyber-nav-links.hidden{display:grid!important;grid-template-columns:1fr;gap:7px;padding-top:0}
+#adminSidebar #cyberNav .cyber-nav-links a{display:flex;align-items:center;min-height:34px;padding:8px 10px;font-size:11px}
+#adminContent>.heading,#adminContent>#legacyCards,#adminContent>#legacyOverview,#adminContent>#legacyCreatePanel,#adminContent>#legacyUsersPanel,#adminContent>.executive-panel,#adminContent>.cyber-panel{max-width:100%}
+@media(max-width:1000px){#adminWorkspace{grid-template-columns:minmax(0,1fr) 220px;gap:12px}}
+@media(max-width:760px){#adminWorkspace{grid-template-columns:1fr}#adminSidebar{position:static;order:-1;grid-template-columns:1fr}#adminSidebar #executiveNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#adminSidebar #cyberNav .cyber-nav-links{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:18px 14px 40px}}
 
 /* ===== FINAL LOGIN: MATCH CYBER BLACK + VIOLET THEME ===== */
 :root{color-scheme:dark}
@@ -692,7 +680,7 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
   <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo email hoặc UID…"><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="admin">Admin</option><option value="member">Thành viên</option><option value="trial">Dùng thử</option></select><select id="statusFilter"><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option><option value="expired">Hết hạn</option></select><span class="count" id="filteredCount"></span></div>
   <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="7" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> Mỗi tài khoản được đăng nhập tối đa theo số lượng Chrome do Admin thiết lập (mặc định 5 Chrome). Không giới hạn IP; có thể đăng nhập từ các mạng khác nhau.</div><div id="listMsg" class="note"></div>
  </section>
-<nav class="executive-nav" id="executiveNav"><div class="sidebar-label">OWNER CONTROL</div><a href="#smartAlerts">⚠️ Cảnh báo thông minh</a><a href="#auditLog">📋 Nhật ký hệ thống</a><a href="#adminSecurity">🛡️ Bảo mật quản trị</a></nav><nav class="cyber-nav" id="cyberNav"><button type="button" class="cyber-nav-toggle" id="cyberMenuToggle" aria-expanded="false" aria-controls="cyberNavLinks"><span>⚙️ QUẢN TRỊ NÂNG CAO</span><span class="cyber-nav-chevron">⌄</span></button><div class="cyber-nav-links hidden" id="cyberNavLinks"><a href="#cyberAdmins">Admin phụ</a><a href="#activationKeyPanel">🔑 Quản lý Key đăng ký</a><a href="#cyberBroadcast">Thông báo</a><a href="#cyberAnalytics">Thống kê</a><a href="#cyberBackup">Sao lưu</a><a href="#cyberMonitor">Giám sát</a><a href="#cyberPlans">Gói dịch vụ</a><a href="#cyberAffiliate">Tiếp thị liên kết</a><a href="#cyberSupport">Hỗ trợ</a><a href="#cyberAlerts">Tự động cảnh báo</a><a href="#cyberSettings">Thiết lập</a></div></nav><section class="panel executive-panel" id="smartAlerts"><div class="panel-head"><div><h2>Cảnh báo thông minh</h2><div class="sub">Rà soát thời hạn và trạng thái thành viên.</div></div><button id="refreshAlerts" class="btn-ghost btn-sm" type="button">↻ Kiểm tra</button></div><div class="executive-kpis" id="alertSummary"></div><div class="alert-list" id="alertList" style="margin-top:13px"></div></section><section class="panel executive-panel" id="auditLog"><div class="panel-head"><div><h2>Nhật ký hệ thống</h2><div class="sub">Lịch sử đăng nhập quản trị và thao tác quản lý thành viên.</div></div><button id="refreshAudit" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div><div class="table-wrap"><table class="audit-table"><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hoạt động</th><th>Đối tượng</th><th>IP</th></tr></thead><tbody id="auditRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div><div class="note" id="auditMsg"></div></section><section class="panel executive-panel" id="adminSecurity"><div class="panel-head"><div><h2>Bảo mật quản trị</h2><div class="sub">Trạng thái tài khoản Owner và đổi mật khẩu.</div></div><span class="pill info">OWNER SECURITY</span></div><div class="security-grid" id="securityInfo"></div><form id="securityPasswordForm" class="security-form"><div><label>MẬT KHẨU HIỆN TẠI</label><input id="currentAdminPassword" type="password" required autocomplete="current-password"></div><div><label>MẬT KHẨU MỚI (ÍT NHẤT 12 KÝ TỰ)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password"></div><button id="changeAdminPassword" type="submit">Đổi mật khẩu</button></form><div class="note" id="securityMsg"></div></section>
+<nav class="executive-nav" id="executiveNav"><div class="sidebar-label">OWNER CONTROL</div><a href="#smartAlerts">⚠️ Cảnh báo thông minh</a><a href="#auditLog">📋 Nhật ký hệ thống</a><a href="#adminSecurity">🛡️ Bảo mật quản trị</a></nav><nav class="cyber-nav" id="cyberNav"><button type="button" class="cyber-nav-toggle" id="cyberMenuToggle" aria-expanded="false" aria-controls="cyberNavLinks"><span>⚙️ QUẢN TRỊ NÂNG CAO</span><span class="cyber-nav-chevron">⌄</span></button><div class="cyber-nav-links" id="cyberNavLinks"><a href="#cyberAdmins">Admin phụ</a><a href="#activationKeyPanel">🔑 Quản lý Key đăng ký</a><a href="#cyberBroadcast">Thông báo</a><a href="#cyberAnalytics">Thống kê</a><a href="#cyberBackup">Sao lưu</a><a href="#cyberMonitor">Giám sát</a><a href="#cyberPlans">Gói dịch vụ</a><a href="#cyberAffiliate">Tiếp thị liên kết</a><a href="#cyberSupport">Hỗ trợ</a><a href="#cyberAlerts">Tự động cảnh báo</a><a href="#cyberSettings">Thiết lập</a></div></nav><section class="panel executive-panel" id="smartAlerts"><div class="panel-head"><div><h2>Cảnh báo thông minh</h2><div class="sub">Rà soát thời hạn và trạng thái thành viên.</div></div><button id="refreshAlerts" class="btn-ghost btn-sm" type="button">↻ Kiểm tra</button></div><div class="executive-kpis" id="alertSummary"></div><div class="alert-list" id="alertList" style="margin-top:13px"></div></section><section class="panel executive-panel" id="auditLog"><div class="panel-head"><div><h2>Nhật ký hệ thống</h2><div class="sub">Lịch sử đăng nhập quản trị và thao tác quản lý thành viên.</div></div><button id="refreshAudit" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div><div class="table-wrap"><table class="audit-table"><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hoạt động</th><th>Đối tượng</th><th>IP</th></tr></thead><tbody id="auditRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div><div class="note" id="auditMsg"></div></section><section class="panel executive-panel" id="adminSecurity"><div class="panel-head"><div><h2>Bảo mật quản trị</h2><div class="sub">Trạng thái tài khoản Owner và đổi mật khẩu.</div></div><span class="pill info">OWNER SECURITY</span></div><div class="security-grid" id="securityInfo"></div><form id="securityPasswordForm" class="security-form"><div><label>MẬT KHẨU HIỆN TẠI</label><input id="currentAdminPassword" type="password" required autocomplete="current-password"></div><div><label>MẬT KHẨU MỚI (ÍT NHẤT 12 KÝ TỰ)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password"></div><button id="changeAdminPassword" type="submit">Đổi mật khẩu</button></form><div class="note" id="securityMsg"></div></section>
  
 <section class="panel cyber-panel" id="cyberAdmins" data-permission="admins"><div class="panel-head"><div><h2>🛡️ Quản lý Admin phụ</h2><div class="sub">Tạo tài khoản quản trị phụ và cấp quyền theo từng module. Chỉ Owner được quản lý danh sách này.</div></div><span class="pill info">ROLE CONTROL</span></div><form id="cyberAdminForm" class="cyber-form"><input id="staffEmail" type="email" placeholder="Email Admin phụ" required><input id="staffName" placeholder="Tên hiển thị"><input id="staffPassword" type="password" minlength="12" placeholder="Mật khẩu (ít nhất 12 ký tự)" required><div class="permission-grid" id="staffPermissions"></div><button type="submit">＋ Tạo Admin phụ</button></form><div class="note" id="staffMsg"></div><div id="staffList" class="cyber-list"></div></section>
 <section class="panel cyber-panel" id="cyberBroadcast" data-permission="announcements"><div class="panel-head"><div><h2>📣 Thông báo toàn bộ thành viên</h2><div class="sub">Thông báo được lưu trên hệ thống và có API để ứng dụng thành viên đọc.</div></div></div><form id="broadcastForm" class="cyber-form"><input id="broadcastTitle" placeholder="Tiêu đề thông báo" maxlength="120" required><select id="broadcastLevel"><option value="info">Thông tin</option><option value="warning">Cảnh báo</option><option value="maintenance">Bảo trì</option></select><textarea id="broadcastMessage" rows="3" placeholder="Nội dung thông báo..." required></textarea><input id="broadcastVersion" placeholder="Phiên bản mới (ví dụ: 1.4.0)"><input id="broadcastUpdateUrl" type="url" placeholder="Đường link cập nhật (https://...)" autocomplete="url"><div class="sub">Nhập phiên bản và đường link HTTPS. Thành viên nhấn CẬP NHẬT NGAY sẽ được chuyển đến đường link này. Để trống cả hai nếu chỉ gửi thông báo thường.</div><button type="submit">Gửi thông báo</button></form><div class="note" id="broadcastMsg"></div><div id="broadcastList" class="cyber-list"></div></section>
@@ -717,6 +705,15 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
 </main></div>
 <script>
 
+// Chia bố cục thành cột nội dung và sidebar phải trong luồng trang, không dùng hộp fixed nổi.
+const adminApp=document.getElementById("app");
+if(adminApp&&!document.getElementById("adminWorkspace")){
+ const workspace=document.createElement("div");workspace.id="adminWorkspace";
+ const content=document.createElement("div");content.id="adminContent";
+ const sidebar=document.createElement("aside");sidebar.id="adminSidebar";sidebar.setAttribute("aria-label","Điều hướng quản trị");
+ [...adminApp.children].forEach(node=>{if(node.id==="executiveNav"||node.id==="cyberNav")sidebar.append(node);else content.append(node);});
+ workspace.append(content,sidebar);adminApp.append(workspace);
+}
 const API=location.origin;let token=sessionStorage.getItem("hdz_token")||"",currentUser=null,cachedUsers=[];
 const $=id=>document.getElementById(id);
 async function request(path,options={}){const headers={...(options.headers||{}),"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:"Phản hồi máy chủ không hợp lệ."}));if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
@@ -787,20 +784,11 @@ $("broadcastForm").addEventListener("submit",async e=>{
   $("broadcastMsg").textContent=update?"Đã phát hành thông báo cập nhật v"+update.version+" với đường link đã nhập.":"Đã lưu và phát hành thông báo cho toàn bộ thành viên.";e.target.reset();await cyberLoadBroadcast();
  }catch(err){$("broadcastMsg").textContent=err.message;}finally{b.disabled=false;}
 });
-$("cyberMenuToggle").addEventListener("click",()=>{const button=$("cyberMenuToggle"),links=$("cyberNavLinks"),open=button.getAttribute("aria-expanded")==="true";button.setAttribute("aria-expanded",String(!open));links.classList.toggle("hidden",open);});
-/* Ẩn nội dung module lúc mới vào; chọn mục sidebar mới mở đúng nội dung đó */
+/* Các module luôn mở; liên kết sidebar chỉ cuộn đến khu vực tương ứng. */
 const adminModulePanels=[...document.querySelectorAll(".executive-panel,.cyber-panel")];
-adminModulePanels.forEach(panel=>panel.classList.add("admin-module-collapsed"));
-function openAdminModule(id){
- adminModulePanels.forEach(panel=>panel.classList.toggle("admin-module-collapsed",panel.id!==id));
- document.querySelectorAll("#executiveNav a,#cyberNavLinks a").forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+id));
- const target=$(id);if(target){target.scrollIntoView({behavior:"smooth",block:"start"});}
-}
-document.querySelectorAll("#executiveNav a,#cyberNavLinks a").forEach(link=>link.addEventListener("click",event=>{
- const id=link.getAttribute("href").slice(1),target=$(id);if(!target||target.classList.contains("hidden"))return;
- event.preventDefault();openAdminModule(id);
- if(link.closest("#cyberNavLinks")){$("cyberNavLinks").classList.add("hidden");$("cyberMenuToggle").setAttribute("aria-expanded","false");}
- history.replaceState(null,"","#"+id);
+adminModulePanels.forEach(panel=>panel.classList.remove("admin-module-collapsed"));
+document.querySelectorAll("#executiveNav a,#cyberNavLinks a").forEach(link=>link.addEventListener("click",()=>{
+ document.querySelectorAll("#executiveNav a,#cyberNavLinks a").forEach(item=>item.classList.toggle("active",item===link));
 }));
 
 $("analyticsRefresh").addEventListener("click",cyberLoadAnalytics);$("monitorRefresh").addEventListener("click",cyberLoadMonitor);$("supportRefresh").addEventListener("click",cyberLoadSupport);$("expiryRefresh").addEventListener("click",cyberLoadAlerts);
@@ -817,7 +805,7 @@ function showApp(user){currentUser=user;$("login").classList.add("hidden");$("ap
  const ownerOnly=["legacyCards","legacyOverview","legacyCreatePanel","legacyUsersPanel","smartAlerts","auditLog","adminSecurity","executiveNav","activationKeyPanel"];
  ownerOnly.forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!user.owner);});const restore=$("backupRestore"),file=$("backupFile");if(restore)restore.classList.toggle("hidden",!user.owner);if(file){file.classList.toggle("hidden",!user.owner);const fileLabel=file.closest(".cyber-file");if(fileLabel)fileLabel.classList.toggle("hidden",!user.owner);}
  document.querySelectorAll("[data-permission]").forEach(el=>el.classList.toggle("hidden",!hasPermission(el.dataset.permission)));
- document.querySelectorAll(".cyber-nav-links a").forEach(a=>{const target=$(a.getAttribute("href").slice(1));if(target)a.classList.toggle("hidden",target.classList.contains("hidden"));});const cyberToggle=$("cyberMenuToggle"),cyberLinks=$("cyberNavLinks");if(cyberToggle&&cyberLinks){const hasVisible=[...cyberLinks.querySelectorAll("a")].some(a=>!a.classList.contains("hidden"));cyberToggle.classList.toggle("hidden",!hasVisible);if(!hasVisible){cyberLinks.classList.add("hidden");cyberToggle.setAttribute("aria-expanded","false");}}
+ document.querySelectorAll(".cyber-nav-links a").forEach(a=>{const target=$(a.getAttribute("href").slice(1));if(target)a.classList.toggle("hidden",target.classList.contains("hidden"));});const cyberLinks=$("cyberNavLinks");if(cyberLinks)cyberLinks.classList.remove("hidden");
  loadCyberModules();
 }
 function fmtDate(v){if(!v)return"Chưa có dữ liệu";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("vi-VN",{dateStyle:"short",timeStyle:"short"});}
