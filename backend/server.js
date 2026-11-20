@@ -365,6 +365,19 @@ app.delete("/admin/activation-keys/:id", requireUser, requireAdmin, async (req, 
   } catch (error) { return res.status(400).json({ error: error.message || "Không thể thu hồi Key." }); }
 });
 
+app.delete("/admin/activation-keys/:id/history", requireUser, requireAdmin, async (req, res) => {
+  try {
+    if (req.user.owner !== true) return res.status(403).json({ error: "Chỉ Owner mới được xóa lịch sử Key." });
+    initFirebase();
+    const ref = getFirestore().collection("activationKeys").doc(String(req.params.id || ""));
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: "Không tìm thấy lịch sử Key." });
+    await ref.delete();
+    await logAdminAction(req, "activation_key_history_deleted", req.params.id, { status: snap.data().status || "unknown" });
+    return res.json({ ok: true });
+  } catch (error) { console.error("Delete activation key history failed:", error); return res.status(500).json({ error: "Không thể xóa lịch sử Key." }); }
+});
+
 app.post("/auth/refresh", async (req, res) => {
   try {
     initFirebase();
