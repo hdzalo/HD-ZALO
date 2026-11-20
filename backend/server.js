@@ -393,6 +393,26 @@ app.post("/admin/renewal-keys", requireUser, requireAdmin, async (req, res) => {
     return res.status(201).json({ ok: true, keys: created, durationDays, accountCount, priceVnd, count });
   } catch (error) { console.error("Create renewal keys failed:", error); return res.status(500).json({ error: "Không thể tạo Key gia hạn." }); }
 });
+app.delete("/admin/renewal-keys", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const db = getFirestore();
+    let deleted = 0;
+    while (true) {
+      const snap = await db.collection("renewalKeys").where("status", "==", "used").limit(400).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      deleted += snap.size;
+    }
+    await logAdminAction(req, "renewal_used_history_cleared", "renewalKeys", { deleted });
+    return res.json({ ok: true, deleted, message: "Đã xóa lịch sử Key đã sử dụng. Tài khoản và gói gia hạn hiện tại không bị ảnh hưởng." });
+  } catch (error) {
+    console.error("Clear used renewal history failed:", error);
+    return res.status(500).json({ error: "Không thể xóa lịch sử Key đã sử dụng." });
+  }
+});
 app.delete("/admin/renewal-keys/:id", requireUser, requireAdmin, async (req, res) => {
   try {
     initFirebase();
