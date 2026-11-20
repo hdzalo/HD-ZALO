@@ -940,6 +940,18 @@ app.post("/admin/affiliate/sale",requireUser,requireAdmin,async(req,res)=>{
     return res.json({ok:true,commission,referrerUid});
   }catch(e){return res.status(400).json({error:e.message||"Không thể ghi nhận hoa hồng."});}
 });
+app.get("/admin/affiliate/overview",requireUser,requireAdmin,async(_req,res)=>{
+  try{
+    initFirebase();const db=getFirestore();
+    const [profiles,sales,payouts,config]=await Promise.all([
+      db.collection("affiliateProfiles").limit(500).get(),
+      db.collection("affiliateSales").limit(500).get(),
+      db.collection("affiliatePayouts").limit(500).get(),
+      affiliateConfig()
+    ]);
+    return res.json({ok:true,config,profiles:profiles.docs.map(d=>({uid:d.id,...toClientValue(d.data())})),sales:sales.docs.map(d=>({id:d.id,...toClientValue(d.data())})),payouts:payouts.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});
+  }catch(e){console.error("Affiliate admin overview failed:",e);return res.status(500).json({error:"Không thể tải tổng quan Affiliate."});}
+});
 app.get("/admin/affiliate/payouts",requireUser,requireAdmin,async(_req,res)=>{
   try{initFirebase();const snap=await getFirestore().collection("affiliatePayouts").limit(200).get();return res.json({ok:true,items:snap.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});}
   catch(e){return res.status(500).json({error:"Không thể tải yêu cầu rút tiền."});}
