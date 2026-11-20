@@ -1345,11 +1345,11 @@ app.delete("/admin/affiliate/payouts",requireUser,requireAdmin,async(req,res)=>{
 app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(req,res)=>{
   try{
     initFirebase();const status=String(req.body?.status||""),db=getFirestore(),ref=db.collection("affiliatePayouts").doc(String(req.params.id));
-    if(!["paid","rejected"].includes(status))return res.status(400).json({error:"Trạng thái không hợp lệ."});
+    if(!["paid","rejected","wrong_account"].includes(status))return res.status(400).json({error:"Trạng thái không hợp lệ."});
     await db.runTransaction(async tx=>{
       const snap=await tx.get(ref);if(!snap.exists||snap.data().status!=="pending")throw new Error("Yêu cầu không tồn tại hoặc đã xử lý.");
       const data=snap.data(),profileRef=db.collection("affiliateProfiles").doc(data.uid);
-      tx.update(profileRef,{pendingBalance:FieldValue.increment(-Number(data.amount)),...(status==="rejected"?{availableBalance:FieldValue.increment(Number(data.amount))}:{}),updatedAt:FieldValue.serverTimestamp()});
+      tx.update(profileRef,{pendingBalance:FieldValue.increment(-Number(data.amount)),...(["rejected","wrong_account"].includes(status)?{availableBalance:FieldValue.increment(Number(data.amount))}:{}),updatedAt:FieldValue.serverTimestamp()});
       tx.update(ref,{status,resolvedAt:FieldValue.serverTimestamp(),resolvedBy:req.user.uid,adminNote:String(req.body?.note||"").slice(0,300)});
     });
     await logAdminAction(req,"affiliate_payout_resolved",req.params.id,{status});
