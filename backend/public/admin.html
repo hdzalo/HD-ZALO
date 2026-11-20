@@ -648,6 +648,22 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
 <section class="panel cyber-panel" id="cyberSupport" data-permission="support"><div class="panel-head"><div><h2>🎧 Trung tâm hỗ trợ</h2><div class="sub">Tiếp nhận phản hồi thành viên, cập nhật trạng thái xử lý.</div></div><button id="supportRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div><div id="supportList" class="cyber-list"></div><div class="note" id="supportMsg"></div></section>
 <section class="panel cyber-panel" id="cyberAlerts" data-permission="alerts"><div class="panel-head"><div><h2>⏰ Tự động cảnh báo sắp hết hạn</h2><div class="sub">Tạo cảnh báo duy nhất cho từng thành viên khi còn tối đa 7 ngày.</div></div><button id="expiryRefresh" class="btn-ghost btn-sm" type="button">↻ Quét thời hạn</button></div><div id="expiryList" class="cyber-list"></div><div class="note" id="expiryMsg"></div></section>
 <section class="panel cyber-panel" id="cyberSettings" data-permission="settings"><div class="panel-head"><div><h2>⚙️ Thiết lập hệ thống</h2><div class="sub">Cấu hình bảo trì và quyền tạo tài khoản mới.</div></div></div><form id="systemSettingsForm" class="cyber-form"><label class="cyber-toggle"><input id="maintenanceMode" type="checkbox"> Bật chế độ bảo trì</label><textarea id="maintenanceMessage" rows="2" placeholder="Thông báo bảo trì"></textarea><label class="cyber-toggle"><input id="allowNewAccounts" type="checkbox" checked> Cho phép tạo tài khoản mới</label><button type="submit">Lưu thiết lập</button></form><div class="note" id="settingsMsg"></div></section>
+
+<section class="panel cyber-panel" id="activationKeyPanel">
+ <div class="panel-head"><div><h2>🔑 Quản lý Key đăng ký</h2><div class="sub">Tạo Key 30 / 60 / 90 ngày hoặc 1 năm. Mỗi Key chỉ kích hoạt được một tài khoản.</div></div><button id="activationRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div>
+ <form id="activationCreateForm" class="cyber-form">
+  <div class="field"><label>GÓI THỜI HẠN</label><select id="activationDuration"><option value="30">Key 30 ngày</option><option value="60">Key 60 ngày</option><option value="90">Key 90 ngày</option><option value="365">Key 1 năm</option></select></div>
+  <div class="field"><label>SỐ LƯỢNG KEY (1–100)</label><input id="activationCount" type="number" min="1" max="100" value="1" required></div>
+  <button id="activationCreateBtn" type="submit">＋ Tạo Key kích hoạt</button>
+ </form>
+ <div class="note" id="activationMsg"></div>
+ <div id="activationCreated" class="panel hidden" style="margin-top:12px;padding:14px">
+  <div class="panel-head"><div><h3 style="margin:0">Key vừa tạo – hãy sao chép và gửi thành viên</h3><div class="sub">Key chỉ hiển thị đầy đủ một lần.</div></div><button id="activationCopy" type="button" class="btn-ghost btn-sm">Sao chép tất cả</button></div>
+  <textarea id="activationCreatedText" rows="5" readonly style="width:100%;font:12px ui-monospace,monospace"></textarea>
+ </div>
+ <div class="table-wrap" style="margin-top:14px"><table style="width:100%;min-width:620px"><thead><tr><th>Gói</th><th>Trạng thái</th><th>Ngày tạo</th><th>Email sử dụng</th><th>Thao tác</th></tr></thead><tbody id="activationKeyRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div>
+</section>
+
 </main></div>
 <script>
 
@@ -860,4 +876,35 @@ $("accountType").addEventListener("change",()=>{const trial=$("accountType").val
 $("refresh").addEventListener("click",loadUsers);["search","roleFilter","statusFilter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderUsers));
 $("logout").addEventListener("click",()=>{token="";sessionStorage.removeItem("hdz_token");currentUser=null;showLogin("Đã đăng xuất khỏi Control Center.");});
 (async()=>{if(!token)return showLogin();try{const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Không có quyền quản trị.");showApp(me.user);if(me.user.owner===true){const cleanupMsg=await cleanupBhytKeys();await loadUsers();await Promise.all([loadAudit(),loadSecurity()]);$("listMsg").textContent=cleanupMsg;}}catch(e){token="";sessionStorage.removeItem("hdz_token");showLogin("Phiên hết hạn hoặc không đủ quyền. Vui lòng đăng nhập lại.");}})();
+
+async function loadActivationKeys(){
+ const rows=$("activationKeyRows");if(!rows)return;
+ rows.replaceChildren();const loading=document.createElement("tr"),loadingCell=document.createElement("td");loadingCell.colSpan=5;loadingCell.className="empty";loadingCell.textContent="Đang tải danh sách Key…";loading.append(loadingCell);rows.append(loading);
+ try{
+  const d=await request("/admin/activation-keys");rows.replaceChildren();
+  const items=d.items||[];
+  if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Chưa có Key nào được tạo.";tr.append(td);rows.append(tr);return;}
+  items.forEach(item=>{
+   const tr=document.createElement("tr"),plan=document.createElement("td"),status=document.createElement("td"),created=document.createElement("td"),email=document.createElement("td"),action=document.createElement("td");
+   plan.textContent=item.durationDays===365?"1 năm":item.durationDays+" ngày";
+   const statusLabel=item.status==="unused"?"Chưa sử dụng":item.status==="used"?"Đã sử dụng":item.status==="revoked"?"Đã thu hồi":"Đang xử lý";
+   status.append(pill(statusLabel,item.status==="unused"?"good":item.status==="used"?"info":"warn"));
+   created.textContent=fmtDate(item.createdAt);email.textContent=item.usedEmail||"—";
+   if(item.status==="unused"){const btn=document.createElement("button");btn.type="button";btn.className="btn-danger btn-sm";btn.textContent="Thu hồi";btn.addEventListener("click",async()=>{if(!confirm("Thu hồi Key chưa sử dụng này?"))return;btn.disabled=true;try{await request("/admin/activation-keys/"+encodeURIComponent(item.id),{method:"DELETE"});await loadActivationKeys();}catch(e){alert(e.message);btn.disabled=false;}});action.append(btn);}else action.textContent="—";
+   tr.append(plan,status,created,email,action);rows.append(tr);
+  });
+ }catch(e){rows.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent=e.message;tr.append(td);rows.append(tr);}
+}
+$("activationCreateForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("activationCreateBtn");btn.disabled=true;$("activationMsg").textContent="Đang tạo Key…";$("activationCreated").classList.add("hidden");
+ try{
+  const d=await request("/admin/activation-keys",{method:"POST",body:JSON.stringify({durationDays:Number($("activationDuration").value),count:Number($("activationCount").value)})});
+  $("activationCreatedText").value=(d.keys||[]).join("\n");$("activationCreated").classList.remove("hidden");
+  $("activationMsg").textContent="Đã tạo "+d.count+" Key gói "+(d.durationDays===365?"1 năm":d.durationDays+" ngày")+".";
+  await loadActivationKeys();
+ }catch(err){$("activationMsg").textContent=err.message;}finally{btn.disabled=false;}
+});
+$("activationRefresh")?.addEventListener("click",loadActivationKeys);
+$("activationCopy")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("activationCreatedText").value);$("activationMsg").textContent="Đã sao chép danh sách Key.";}catch{$("activationCreatedText").select();document.execCommand("copy");$("activationMsg").textContent="Đã sao chép danh sách Key.";}});
+
 </script></body></html>
