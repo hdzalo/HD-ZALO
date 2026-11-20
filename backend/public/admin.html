@@ -890,7 +890,7 @@ async function loadActivationKeys(){
    const statusLabel=item.status==="unused"?"Chưa sử dụng":item.status==="used"?"Đã sử dụng":item.status==="revoked"?"Đã thu hồi":"Đang xử lý";
    status.append(pill(statusLabel,item.status==="unused"?"good":item.status==="used"?"info":"warn"));
    created.textContent=fmtDate(item.createdAt);email.textContent=item.usedEmail||"—";
-   if(item.status==="unused"){const btn=document.createElement("button");btn.type="button";btn.className="btn-danger btn-sm";btn.textContent="Thu hồi";btn.addEventListener("click",async()=>{if(!confirm("Thu hồi Key chưa sử dụng này?"))return;btn.disabled=true;try{await request("/admin/activation-keys/"+encodeURIComponent(item.id),{method:"DELETE"});await loadActivationKeys();}catch(e){alert(e.message);btn.disabled=false;}});action.append(btn);}else action.textContent="—";
+   const btn=document.createElement("button");btn.type="button";btn.className="btn-danger btn-sm";btn.textContent="Xóa";btn.addEventListener("click",async()=>{if(!confirm("Xóa vĩnh viễn lịch sử Key này? Thao tác không thể hoàn tác."))return;btn.disabled=true;try{await request("/admin/activation-keys/"+encodeURIComponent(item.id)+"/history",{method:"DELETE"});await loadActivationKeys();}catch(e){alert(e.message);btn.disabled=false;}});action.append(btn);
    tr.append(plan,status,created,email,action);rows.append(tr);
   });
  }catch(e){rows.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent=e.message;tr.append(td);rows.append(tr);}
