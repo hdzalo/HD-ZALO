@@ -852,7 +852,7 @@ function exportExcel(){
  a.href=url;a.download="ZyloZalo_BaoCao_ThanhVien_"+new Date().toISOString().slice(0,10)+".xls";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 $("exportExcel").addEventListener("click",exportExcel);
-$("refreshAlerts").addEventListener("click",renderSmartAlerts);
+// Listener cảnh báo thông minh đã được gỡ cùng giao diện.
 
 
 $("securityPasswordForm").addEventListener("submit",async e=>{
