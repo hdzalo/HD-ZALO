@@ -855,5 +855,109 @@ app.post("/admin/bootstrap", requireBootstrapSecret, async (req, res) => {
   }
 });
 
+
+// ===== ZyloZalo Affiliate =====
+const AFFILIATE_DEFAULTS = { commissionPercent: 10, minPayout: 50000, enabled: true };
+function affiliateCode(uid) { return "ZL" + createHash("sha256").update(String(uid)).digest("hex").slice(0, 8).toUpperCase(); }
+async function ensureAffiliateProfile(uid, email) {
+  const db=getFirestore(), ref=db.collection("affiliateProfiles").doc(uid), snap=await ref.get();
+  if(!snap.exists) await ref.create({uid,email:email||null,code:affiliateCode(uid),totalEarned:0,availableBalance:0,pendingBalance:0,createdAt:FieldValue.serverTimestamp()});
+  return (await ref.get()).data();
+}
+async function affiliateConfig() {
+  const snap=await getFirestore().collection("systemSettings").doc("affiliate").get();
+  return {...AFFILIATE_DEFAULTS,...(snap.exists?snap.data():{})};
+}
+app.get("/affiliate/me",requireUser,async(req,res)=>{
+  try {
+    initFirebase(); const profile=await ensureAffiliateProfile(req.user.uid,req.user.email),db=getFirestore();
+    const [referrals,sales,payouts,config]=await Promise.all([
+      db.collection("users").where("referredByUid","==",req.user.uid).get(),
+      db.collection("affiliateSales").where("referrerUid","==",req.user.uid).limit(100).get(),
+      db.collection("affiliatePayouts").where("uid","==",req.user.uid).limit(50).get(),affiliateConfig()
+    ]);
+    return res.json({ok:true,enabled:config.enabled!==false,profile:{code:profile.code,totalEarned:Number(profile.totalEarned||0),availableBalance:Number(profile.availableBalance||0),pendingBalance:Number(profile.pendingBalance||0),referralCount:referrals.size},sales:sales.docs.map(d=>({id:d.id,...toClientValue(d.data())})),payouts:payouts.docs.map(d=>({id:d.id,...toClientValue(d.data())})),config:{commissionPercent:Number(config.commissionPercent),minPayout:Number(config.minPayout)}});
+  } catch(e){console.error("Affiliate summary failed:",e);return res.status(500).json({error:"Không thể tải dữ liệu Affiliate."});}
+});
+app.post("/affiliate/payout",requireUser,async(req,res)=>{
+  try {
+    initFirebase();const amount=Math.floor(Number(req.body?.amount)),config=await affiliateConfig();
+    if(config.enabled===false)return res.status(403).json({error:"Affiliate đang tạm khóa."});
+    if(!Number.isSafeInteger(amount)||amount<Number(config.minPayout))return res.status(400).json({error:"Số tiền rút chưa đạt mức tối thiểu."});
+    const bankName=String(req.body?.bankName||"").trim().slice(0,80),accountNumber=String(req.body?.accountNumber||"").replace(/\s/g,"").slice(0,40),accountName=String(req.body?.accountName||"").trim().slice(0,100);
+    if(!bankName||!accountNumber||!accountName)return res.status(400).json({error:"Vui lòng nhập ngân hàng, số tài khoản và chủ tài khoản."});
+    const db=getFirestore(),profileRef=db.collection("affiliateProfiles").doc(req.user.uid),payoutRef=db.collection("affiliatePayouts").doc();
+    await db.runTransaction(async tx=>{const snap=await tx.get(profileRef),available=Number(snap.exists?snap.data().availableBalance:0);if(!snap.exists||available<amount)throw new Error("Số dư khả dụng không đủ.");tx.update(profileRef,{availableBalance:available-amount,pendingBalance:FieldValue.increment(amount),updatedAt:FieldValue.serverTimestamp()});tx.set(payoutRef,{uid:req.user.uid,email:req.user.email||null,amount,bankName,accountNumber,accountName,status:"pending",createdAt:FieldValue.serverTimestamp()});});
+    return res.status(201).json({ok:true,payoutId:payoutRef.id});
+  }catch(e){return res.status(400).json({error:e.message||"Không thể tạo yêu cầu rút tiền."});}
+});
+app.get("/admin/affiliate/config",requireUser,requireAdmin,async(_req,res)=>{try{initFirebase();return res.json({ok:true,config:await affiliateConfig()});}catch(e){return res.status(500).json({error:"Không thể tải cấu hình Affiliate."});}});
+app.patch("/admin/affiliate/config",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const commissionPercent=Number(req.body?.commissionPercent),minPayout=Number(req.body?.minPayout);
+    if(!Number.isFinite(commissionPercent)||commissionPercent<0||commissionPercent>100)return res.status(400).json({error:"Hoa hồng phải từ 0 đến 100%."});
+    if(!Number.isSafeInteger(minPayout)||minPayout<0||minPayout>100000000)return res.status(400).json({error:"Mức rút tối thiểu không hợp lệ."});
+    const config={commissionPercent,minPayout,enabled:req.body?.enabled!==false,updatedAt:FieldValue.serverTimestamp(),updatedBy:req.user.uid};
+    await getFirestore().collection("systemSettings").doc("affiliate").set(config,{merge:true});
+    await logAdminAction(req,"affiliate_config_updated","affiliate",{commissionPercent,minPayout,enabled:config.enabled});
+    return res.json({ok:true,config:{commissionPercent,minPayout,enabled:config.enabled}});
+  }catch(e){return res.status(500).json({error:"Không thể lưu cấu hình Affiliate."});}
+});
+app.post("/admin/affiliate/attribute",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const uid=String(req.body?.uid||""),code=String(req.body?.code||"").trim().toUpperCase();
+    if(!uid||!code)return res.status(400).json({error:"Thiếu tài khoản hoặc mã giới thiệu."});
+    const db=getFirestore(),targetRef=db.collection("users").doc(uid),target=await targetRef.get();
+    if(!target.exists)return res.status(404).json({error:"Không tìm thấy tài khoản."});
+    const owners=await db.collection("affiliateProfiles").where("code","==",code).limit(1).get();
+    if(owners.empty)return res.status(404).json({error:"Mã giới thiệu không tồn tại."});
+    const referrerUid=owners.docs[0].id;
+    if(referrerUid===uid)return res.status(400).json({error:"Không thể tự giới thiệu chính mình."});
+    if(target.data().referredByUid&&target.data().referredByUid!==referrerUid)return res.status(409).json({error:"Tài khoản đã có người giới thiệu."});
+    await targetRef.set({referredByUid:referrerUid,referralCode:code,referredAt:FieldValue.serverTimestamp()},{merge:true});
+    await logAdminAction(req,"affiliate_referral_attributed",uid,{referrerUid,code});
+    return res.json({ok:true,uid,referrerUid,code});
+  }catch(e){console.error("Affiliate attribution failed:",e);return res.status(500).json({error:"Không thể gắn mã giới thiệu."});}
+});
+app.post("/admin/affiliate/sale",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const uid=String(req.body?.uid||""),orderId=String(req.body?.orderId||"").trim().slice(0,120),amount=Math.floor(Number(req.body?.amount));
+    if(!uid||!orderId||!Number.isSafeInteger(amount)||amount<=0)return res.status(400).json({error:"Thiếu UID, mã đơn hoặc số tiền hợp lệ."});
+    const db=getFirestore(),userSnap=await db.collection("users").doc(uid).get();
+    if(!userSnap.exists)return res.status(404).json({error:"Không tìm thấy tài khoản mua."});
+    const referrerUid=userSnap.data().referredByUid;
+    if(!referrerUid)return res.json({ok:true,commission:0,message:"Tài khoản không có người giới thiệu."});
+    const config=await affiliateConfig(),commission=Math.floor(amount*Number(config.commissionPercent||0)/100);
+    const saleRef=db.collection("affiliateSales").doc(createHash("sha256").update(orderId).digest("hex"));
+    await db.runTransaction(async tx=>{
+      const [saleSnap,refSnap]=await Promise.all([tx.get(saleRef),tx.get(db.collection("affiliateProfiles").doc(referrerUid))]);
+      if(saleSnap.exists)throw new Error("Mã đơn hàng đã được ghi nhận.");
+      if(!refSnap.exists)throw new Error("Hồ sơ Affiliate người giới thiệu không tồn tại.");
+      tx.create(saleRef,{orderId,buyerUid:uid,buyerEmail:userSnap.data().email||null,referrerUid,amount,commission,commissionPercent:Number(config.commissionPercent||0),status:"credited",createdAt:FieldValue.serverTimestamp(),createdBy:req.user.uid});
+      tx.update(refSnap.ref,{totalEarned:FieldValue.increment(commission),availableBalance:FieldValue.increment(commission),updatedAt:FieldValue.serverTimestamp()});
+    });
+    await logAdminAction(req,"affiliate_sale_credited",uid,{orderId,amount,commission,referrerUid});
+    return res.json({ok:true,commission,referrerUid});
+  }catch(e){return res.status(400).json({error:e.message||"Không thể ghi nhận hoa hồng."});}
+});
+app.get("/admin/affiliate/payouts",requireUser,requireAdmin,async(_req,res)=>{
+  try{initFirebase();const snap=await getFirestore().collection("affiliatePayouts").limit(200).get();return res.json({ok:true,items:snap.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});}
+  catch(e){return res.status(500).json({error:"Không thể tải yêu cầu rút tiền."});}
+});
+app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const status=String(req.body?.status||""),db=getFirestore(),ref=db.collection("affiliatePayouts").doc(String(req.params.id));
+    if(!["paid","rejected"].includes(status))return res.status(400).json({error:"Trạng thái không hợp lệ."});
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);if(!snap.exists||snap.data().status!=="pending")throw new Error("Yêu cầu không tồn tại hoặc đã xử lý.");
+      const data=snap.data(),profileRef=db.collection("affiliateProfiles").doc(data.uid);
+      tx.update(profileRef,{pendingBalance:FieldValue.increment(-Number(data.amount)),...(status==="rejected"?{availableBalance:FieldValue.increment(Number(data.amount))}:{}),updatedAt:FieldValue.serverTimestamp()});
+      tx.update(ref,{status,resolvedAt:FieldValue.serverTimestamp(),resolvedBy:req.user.uid,adminNote:String(req.body?.note||"").slice(0,300)});
+    });
+    await logAdminAction(req,"affiliate_payout_resolved",req.params.id,{status});
+    return res.json({ok:true});
+  }catch(e){return res.status(400).json({error:e.message||"Không thể xử lý yêu cầu."});}
+});
+
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`HD ZALO API listening on ${port}`));
