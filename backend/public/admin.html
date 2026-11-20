@@ -604,6 +604,35 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
 #activationKeyPanel #activationPricePreview{color:#c5baff!important}
 #activationKeyPanel .panel{background:#151831!important;border-color:#39345f!important}
 
+
+/* ===== GIAO DIỆN QUẢN TRỊ GỌN, PHẲNG, SIDEBAR BÊN PHẢI ===== */
+body{background:#0b1018!important;color:#e6ebf2!important}
+.shell{max-width:1800px!important;padding:20px 24px 40px!important}
+#app{width:100%;max-width:none!important;min-width:0}
+#adminWorkspace{display:grid!important;grid-template-columns:minmax(0,1fr) 246px!important;gap:16px!important;align-items:start!important;width:100%}
+#adminContent{min-width:0!important;width:100%}
+#adminSidebar{grid-column:2!important;grid-row:1!important;position:sticky!important;top:14px!important;width:246px!important;max-height:calc(100vh - 28px);overflow-y:auto;align-self:start!important;display:flex!important;flex-direction:column!important;gap:10px!important}
+#adminContent{grid-column:1!important;grid-row:1!important}
+#adminSidebar #executiveNav,#adminSidebar #cyberNav{position:static!important;inset:auto!important;width:100%!important;margin:0!important;padding:10px!important;background:#111a27!important;border:1px solid #283547!important;border-radius:8px!important;box-shadow:none!important;backdrop-filter:none!important}
+#adminSidebar .sidebar-label{font-size:10px!important;letter-spacing:.08em;color:#8493a7;padding:2px 4px 7px}
+#adminSidebar #executiveNav a,#adminSidebar #cyberNav .cyber-nav-links a{display:flex!important;align-items:center;min-height:34px!important;padding:8px 9px!important;margin:0!important;background:transparent!important;border:0!important;border-radius:5px!important;color:#cbd5e1!important;font-size:12px!important;font-weight:600!important;box-shadow:none!important;text-decoration:none}
+#adminSidebar #executiveNav a:hover,#adminSidebar #executiveNav a.active,#adminSidebar #cyberNav .cyber-nav-links a:hover{background:#202d3e!important;color:#fff!important;border:0!important}
+#adminSidebar #cyberNav .cyber-nav-toggle{display:none!important}
+#adminSidebar #cyberNav .cyber-nav-links,#adminSidebar #cyberNav .cyber-nav-links.hidden{display:grid!important;grid-template-columns:1fr!important;gap:2px!important;padding:0!important}
+#adminContent .panel,#adminContent .executive-panel,#adminContent .cyber-panel{background:#111a27!important;border:1px solid #283547!important;border-radius:8px!important;box-shadow:none!important}
+#adminContent .panel-head{padding-bottom:10px!important;margin-bottom:12px!important;border-bottom:1px solid #283547!important}
+#adminContent .card,#adminContent .executive-stat,#adminContent .security-item,#adminContent .cyber-kpi{box-shadow:none!important;border-radius:7px!important}
+#adminContent button{box-shadow:none!important;transform:none!important;border-radius:6px!important}
+#adminContent input,#adminContent select,#adminContent textarea{border-radius:6px!important;box-shadow:none!important}
+#adminContent h1,#adminContent h2,#adminContent h3{letter-spacing:0!important}
+@media(max-width:900px){
+ .shell{padding:14px!important}
+ #adminWorkspace{grid-template-columns:minmax(0,1fr)!important}
+ #adminContent{grid-column:1!important;grid-row:2!important}
+ #adminSidebar{grid-column:1!important;grid-row:1!important;position:static!important;width:100%!important;max-height:none!important;display:grid!important;grid-template-columns:1fr 1fr!important}
+ #adminSidebar #executiveNav,#adminSidebar #cyberNav{min-width:0}
+}
+@media(max-width:560px){#adminSidebar{grid-template-columns:1fr!important}#adminSidebar #executiveNav{display:grid!important;grid-template-columns:1fr 1fr!important}}
 </style>
 </head>
 <body><div class="shell">
