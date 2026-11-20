@@ -646,6 +646,25 @@ app.post("/bhyt/activate", requireUser, async (req,res)=>{
 
 
 // Executive admin tools: audit history, security posture and password rotation.
+app.delete("/admin/audit", requireUser, requireAdmin, async (_req, res) => {
+  try {
+    initFirebase();
+    const db = getFirestore();
+    let deleted = 0;
+    while (true) {
+      const snap = await db.collection("adminAuditLogs").limit(400).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      deleted += snap.size;
+    }
+    return res.json({ ok: true, deleted, message: "Đã xóa toàn bộ nhật ký hệ thống." });
+  } catch (error) {
+    console.error("Clear admin audit logs failed:", error);
+    return res.status(500).json({ error: "Không thể xóa nhật ký hệ thống." });
+  }
+});
 app.get("/admin/audit", requireUser, requireAdmin, async (req, res) => {
   try { initFirebase(); const requested = Number(req.query.limit || 100); const limit = Math.min(250, Math.max(1, Number.isInteger(requested) ? requested : 100)); const snap = await getFirestore().collection("adminAuditLogs").orderBy("createdAt", "desc").limit(limit).get(); return res.json({ ok: true, items: snap.docs.map(doc => ({ id: doc.id, ...toClientValue(doc.data()) })) }); }
   catch (error) { console.error("Admin audit read failed:", error); return res.status(500).json({ error: "Could not load admin audit history." }); }
