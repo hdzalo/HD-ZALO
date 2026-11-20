@@ -875,7 +875,7 @@ $("copyCreated").addEventListener("click",async()=>{const text=$("createdText").
 $("accountType").addEventListener("change",()=>{const trial=$("accountType").value==="trial";$("durationWrap").classList.toggle("hidden",trial);$("createGrid").classList.toggle("trial",trial);});
 $("refresh").addEventListener("click",loadUsers);["search","roleFilter","statusFilter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderUsers));
 $("logout").addEventListener("click",()=>{token="";sessionStorage.removeItem("hdz_token");currentUser=null;showLogin("Đã đăng xuất khỏi Control Center.");});
-(async()=>{if(!token)return showLogin();try{const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Không có quyền quản trị.");showApp(me.user);if(me.user.owner===true){const cleanupMsg=await cleanupBhytKeys();await loadUsers();await Promise.all([loadAudit(),loadSecurity()]);$("listMsg").textContent=cleanupMsg;}}catch(e){token="";sessionStorage.removeItem("hdz_token");showLogin("Phiên hết hạn hoặc không đủ quyền. Vui lòng đăng nhập lại.");}})();
+(async()=>{if(!token)return showLogin();try{const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Không có quyền quản trị.");showApp(me.user);if(me.user.owner===true){const cleanupMsg=await cleanupBhytKeys();await loadUsers();await Promise.all([loadAudit(),loadSecurity(),loadActivationKeys()]);$("listMsg").textContent=cleanupMsg;}}catch(e){token="";sessionStorage.removeItem("hdz_token");showLogin("Phiên hết hạn hoặc không đủ quyền. Vui lòng đăng nhập lại.");}})();
 
 async function loadActivationKeys(){
  const rows=$("activationKeyRows");if(!rows)return;
