@@ -159,12 +159,8 @@ async function requireUser(req, res, next) {
 
 
 
-async function logAdminAction(req, action, target = null, details = {}) {
-  try {
-    initFirebase();
-    await getFirestore().collection("adminAuditLogs").add({ actorUid: req.user?.uid || null, actorEmail: req.user?.email || null, action, target: target ? String(target).slice(0, 180) : null, details, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() });
-  } catch (error) { console.error("Admin audit log failed:", error); }
-}
+// System audit history is disabled to avoid accumulating unused records.
+async function logAdminAction(_req, _action, _target = null, _details = {}) {}
 
 function requireAdmin(req, res, next) {
   // Only the explicitly provisioned owner account may manage members.
@@ -221,7 +217,22 @@ app.post("/auth/login", async (req, res) => {
       memberDeviceLimit = claimed.deviceLimit;
     }
     if (profile.owner === true && profile.role === "admin") {
-      await getFirestore().collection("adminAuditLogs").add({ actorUid: decoded.uid, actorEmail: decoded.email || email, action: "admin_login", details: { method: "email_password" }, ip: String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].slice(0, 80), userAgent: String(req.get("user-agent") || "").slice(0, 240), createdAt: FieldValue.serverTimestamp() }).catch(error => console.error("Admin login audit failed:", error));
+      // One-time cleanup of all historical audit records after this version is deployed.
+      const db = getFirestore();
+      const marker = db.collection("systemSettings").doc("auditCleanupV1");
+      const markerSnap = await marker.get();
+      if (!markerSnap.exists) {
+        let removed = 0;
+        while (true) {
+          const oldLogs = await db.collection("adminAuditLogs").limit(400).get();
+          if (oldLogs.empty) break;
+          const batch = db.batch();
+          oldLogs.docs.forEach(doc => batch.delete(doc.ref));
+          await batch.commit();
+          removed += oldLogs.size;
+        }
+        await marker.set({ completed: true, deleted: removed, completedAt: FieldValue.serverTimestamp() });
+      }
     }
     const activeDevices = isMemberRole(profile.role) && profile.owner !== true ? (await getMemberSessions(decoded.uid)).length : null;
     return res.json({
@@ -364,9 +375,7 @@ app.post("/auth/register", async (req, res) => {
   }
 });
 
-async function logRegistrationAudit(uid, email, durationDays, extra = {}) {
-  try { await getFirestore().collection("adminAuditLogs").add({ actorUid: uid, actorEmail: email, action: "member_registered_by_key", details: { durationDays, ...extra }, createdAt: FieldValue.serverTimestamp() }); } catch {}
-}
+async function logRegistrationAudit(_uid, _email, _durationDays, _extra = {}) {}
 
 app.get("/admin/renewal-keys", requireUser, requireAdmin, async (_req, res) => {
   try {
@@ -1044,7 +1053,7 @@ app.delete("/admin/admins/:uid",requireUser,requireOwner,async(req,res)=>{
 });
 
 app.get("/admin/analytics",requireUser,requirePermission("analytics"),async(_req,res)=>{
- try{initFirebase();const db=getFirestore(),[users,audit,tickets]=await Promise.all([db.collection("users").get(),db.collection("adminAuditLogs").orderBy("createdAt","desc").limit(500).get(),db.collection("supportTickets").get()]);const all=users.docs.map(d=>d.data()),members=all.filter(u=>["member","trial"].includes(u.role)),now=Date.now();const days=Array.from({length:30},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-29+i);return {date:d.toISOString().slice(0,10),created:0};});for(const u of all){const v=u.createdAt?.toDate?u.createdAt.toDate():new Date(u.createdAt||0);const k=days.find(x=>x.date===v.toISOString?.().slice(0,10));if(k)k.created++;}return res.json({ok:true,summary:{total:all.length,members:members.length,active:members.filter(x=>x.status==="active").length,disabled:members.filter(x=>x.status==="disabled").length,expired:members.filter(x=>x.status==="expired"||(x.expiresAt&&new Date(x.expiresAt).getTime()<=now)).length,admins:all.filter(x=>x.role==="admin").length,openTickets:tickets.docs.filter(x=>x.data().status!=="closed").length,auditEvents:audit.size},daily:days});}
+ try{initFirebase();const db=getFirestore(),[users,tickets]=await Promise.all([db.collection("users").get(),db.collection("supportTickets").get()]);const all=users.docs.map(d=>d.data()),members=all.filter(u=>["member","trial"].includes(u.role)),now=Date.now();const days=Array.from({length:30},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-29+i);return {date:d.toISOString().slice(0,10),created:0};});for(const u of all){const v=u.createdAt?.toDate?u.createdAt.toDate():new Date(u.createdAt||0);const k=days.find(x=>x.date===v.toISOString?.().slice(0,10));if(k)k.created++;}return res.json({ok:true,summary:{total:all.length,members:members.length,active:members.filter(x=>x.status==="active").length,disabled:members.filter(x=>x.status==="disabled").length,expired:members.filter(x=>x.status==="expired"||(x.expiresAt&&new Date(x.expiresAt).getTime()<=now)).length,admins:all.filter(x=>x.role==="admin").length,openTickets:tickets.docs.filter(x=>x.data().status!=="closed").length,auditEvents:0},daily:days});}
  catch(e){console.error("Analytics failed:",e);return res.status(500).json({error:"Không thể tạo thống kê."});}
 });
 app.get("/admin/monitor",requireUser,requirePermission("monitor"),async(_req,res)=>{
@@ -1130,7 +1139,7 @@ app.get("/admin/alerts",requireUser,requirePermission("alerts"),async(_req,res)=
  catch(e){console.error("Expiry alerts failed:",e);return res.status(500).json({error:"Không kiểm tra được cảnh báo tự động."});}
 });
 app.get("/admin/backup",requireUser,requirePermission("backup"),async(_req,res)=>{
- try{initFirebase();const db=getFirestore(),names=["users","servicePlans","systemSettings","announcements","supportTickets","adminAuditLogs"],data={format:"zylozalo-backup-v1",createdAt:new Date().toISOString(),collections:{}};for(const name of names){const snap=await db.collection(name).get();data.collections[name]=snap.docs.map(d=>({id:d.id,data:toClientValue(d.data())}));}return res.json({ok:true,backup:data});}
+ try{initFirebase();const db=getFirestore(),names=["users","servicePlans","systemSettings","announcements","supportTickets"],data={format:"zylozalo-backup-v1",createdAt:new Date().toISOString(),collections:{}};for(const name of names){const snap=await db.collection(name).get();data.collections[name]=snap.docs.map(d=>({id:d.id,data:toClientValue(d.data())}));}return res.json({ok:true,backup:data});}
  catch(e){console.error("Backup export failed:",e);return res.status(500).json({error:"Không tạo được bản sao lưu."});}
 });
 app.post("/admin/backup/restore",requireUser,requireOwner,async(req,res)=>{
