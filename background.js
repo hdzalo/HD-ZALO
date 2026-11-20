@@ -1,5 +1,5 @@
 let hdzLicenseCheckedAt=0,hdzLicenseValid=false;
-chrome.storage.onChanged.addListener((changes,area)=>{if(area==="local"&&(changes.hdz_license_token||changes.hdz_license_refresh)){hdzLicenseCheckedAt=0;hdzLicenseValid=false;}});
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==="local"&&(changes.hdz_license_token||changes.hdz_license_refresh||changes.hdz_license_entitled)){hdzLicenseCheckedAt=0;hdzLicenseValid=false;}});
 async function V(){
   if(Date.now()-hdzLicenseCheckedAt<30000)return hdzLicenseValid;
   try{
@@ -9,13 +9,22 @@ async function V(){
     if(!deviceId){deviceId="hdz-"+crypto.randomUUID();await chrome.storage.local.set({zalo_device_id:deviceId});}
     if(!token){hdzLicenseCheckedAt=Date.now();hdzLicenseValid=false;return false;}
     let response=await fetch("https://hd-zalo.onrender.com/auth/me",{headers:{Authorization:"Bearer "+token,"X-HD-Device-ID":deviceId}});
-    if(response.ok){hdzLicenseCheckedAt=Date.now();hdzLicenseValid=true;return true;}
+    if(response.ok){
+      const authData=await response.json().catch(()=>({}));
+      const entitled=authData.user?.owner===true||authData.user?.subscriptionActive===true;
+      await chrome.storage.local.set({hdz_license_entitled:entitled});
+      hdzLicenseCheckedAt=Date.now();hdzLicenseValid=entitled;return entitled;
+    }
     if(saved.hdz_license_refresh){
       response=await fetch("https://hd-zalo.onrender.com/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved.hdz_license_refresh,deviceId})});
       const data=await response.json().catch(()=>({}));
       if(response.ok&&data.token){
         await chrome.storage.local.set({hdz_license_token:data.token,hdz_license_refresh:data.refreshToken||saved.hdz_license_refresh});
-        hdzLicenseCheckedAt=Date.now();hdzLicenseValid=true;return true;
+        const check=await fetch("https://hd-zalo.onrender.com/auth/me",{headers:{Authorization:"Bearer "+data.token,"X-HD-Device-ID":deviceId}});
+        const authData=await check.json().catch(()=>({}));
+        const entitled=check.ok&&(authData.user?.owner===true||authData.user?.subscriptionActive===true);
+        await chrome.storage.local.set({hdz_license_entitled:entitled});
+        hdzLicenseCheckedAt=Date.now();hdzLicenseValid=entitled;return entitled;
       }
     }
   }catch(error){console.warn("[HD ZALO] License check failed:",error);}
