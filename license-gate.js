@@ -54,7 +54,7 @@
     #hdz-license-card button:disabled{opacity:.55;cursor:wait;transform:none}
     #hdz-license-card .hdz-link-button{background:transparent!important;color:#397fb0!important;border:0!important;box-shadow:none!important;padding:8px 4px!important;margin-top:8px!important;font-weight:750!important}
     #hdz-license-card .hdz-link-button:hover{background:rgba(120,188,233,.10)!important;transform:none!important;box-shadow:none!important}
-    #hdz-register-view[hidden],#hdz-login-view[hidden],#hdz-member-view[hidden]{display:none!important}
+    #hdz-register-view[hidden],#hdz-login-view[hidden]{display:none!important}
     #hdz-license-msg{min-height:22px;color:#eee;margin-top:10px;line-height:1.5;white-space:pre-line}
     #hdz-license-meta{font-size:11px;color:#aaa;margin-top:12px;line-height:1.5}
   `;
@@ -117,12 +117,12 @@
   `;
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
-  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2 class="hd-brand-glow">HD ZALO</h2></div></div><section id="hdz-login-view"><p>ĐĂNG NHẬP HỆ THỐNG</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập</button></form><button id="hdz-show-register" type="button" class="hdz-link-button">Chưa có tài khoản? Đăng ký ngay</button></section><section id="hdz-register-view" hidden><p>ĐĂNG KÝ TÀI KHOẢN</p><form id="hdz-register-form"><input id="hdz-register-email" type="email" placeholder="Email tài khoản" autocomplete="email" required><input id="hdz-register-password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="new-password" minlength="6" required><input id="hdz-register-confirm" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6" required><input id="hdz-register-referral" type="text" placeholder="Mã giới thiệu (không bắt buộc)" autocomplete="off"><button id="hdz-register-submit" type="submit">Tạo tài khoản miễn phí</button></form><button id="hdz-show-login" type="button" class="hdz-link-button">Đã có tài khoản? Đăng nhập</button></section><section id="hdz-member-view" hidden><p>THÀNH VIÊN CHƯA KÍCH HOẠT GÓI</p><div id="hdz-member-summary" style="font-size:13px;line-height:1.7;color:#647b90;margin:0 0 14px"></div><form id="hdz-renew-form"><input id="hdz-renew-key" type="text" placeholder="Nhập Key gia hạn do Admin cấp" autocomplete="off" required><button id="hdz-renew-submit" type="submit">Kích hoạt / Gia hạn ngay</button></form><button id="hdz-member-logout" type="button" class="hdz-link-button">Đăng xuất</button></section><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
+  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2 class="hd-brand-glow">HD ZALO</h2></div></div><section id="hdz-login-view"><p>ĐĂNG NHẬP HỆ THỐNG</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><button id="hdz-show-register" type="button" class="hdz-link-button">Chưa có tài khoản? Đăng ký ngay</button></section><section id="hdz-register-view" hidden><p>ĐĂNG KÝ TÀI KHOẢN</p><form id="hdz-register-form"><input id="hdz-register-email" type="email" placeholder="Email tài khoản" autocomplete="email" required><input id="hdz-register-password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="new-password" minlength="6" required><input id="hdz-register-confirm" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6" required><input id="hdz-register-key" type="text" placeholder="Key kích hoạt do Admin cấp" autocomplete="off" required><input id="hdz-register-referral" type="text" placeholder="Mã giới thiệu (không bắt buộc)" autocomplete="off"><button id="hdz-register-submit" type="submit">Tạo tài khoản</button></form><button id="hdz-show-login" type="button" class="hdz-link-button">Đã có tài khoản? Đăng nhập</button></section><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
   document.documentElement.append(shield);
   const $ = id => document.getElementById(id);
   const say = value => { $("hdz-license-msg").textContent = value || ""; };
   const meta = user => {
-    const expiry = user && user.expiresAt ? (" • Hết hạn: " + new Date(user.expiresAt).toLocaleString("vi-VN")) : (user && user.owner ? " • Không giới hạn" : " • Chưa kích hoạt gói");
+    const expiry = user && user.expiresAt ? (" • Hết hạn: " + new Date(user.expiresAt).toLocaleString("vi-VN")) : (user && user.owner ? " • Không giới hạn" : "");
     $("hdz-license-meta").textContent = user ? (user.email + " • " + user.role + (user.owner ? " • Chủ sở hữu" : "") + expiry) : "";
   };
   async function getMe(token) {
@@ -131,18 +131,6 @@
     const d = await r.json().catch(()=>({}));
     if (!r.ok) throw new Error(d.error || "Phiên đăng nhập không hợp lệ.");
     return d.user;
-  }
-  async function finishAuthenticated(user) {
-    meta(user);
-    if (user.owner === true || user.subscriptionActive === true) {
-      await chrome.storage.local.set({hdz_license_entitled:true});
-      shield.remove(); showLogoutControl(); showRenewControl(user); initMemberAnnouncements().catch(console.warn);
-      return;
-    }
-    await chrome.storage.local.set({hdz_license_entitled:false});
-    $("hdz-login-view").hidden = true; $("hdz-register-view").hidden = true; $("hdz-member-view").hidden = false;
-    $("hdz-member-summary").textContent = user.email + " đã đăng nhập thành công. Tài khoản vẫn được giữ nguyên, nhưng công cụ chỉ mở sau khi nhập Key gia hạn hợp lệ.";
-    say("Tài khoản chưa có gói sử dụng. Nhập Key do Admin cấp để mở khóa công cụ.");
   }
   function showLogoutControl() {
     if (document.getElementById("hdz-license-logout")) return;
@@ -160,33 +148,6 @@
       location.reload();
     });
     document.documentElement.append(button);
-  }
-  function showRenewControl(user) {
-    if (!user || user.owner === true || user.role === "admin") return;
-    if (document.getElementById("hdz-renew-open")) return;
-    const style=document.createElement("style");
-    style.textContent="#hdz-renew-open{position:fixed;right:112px;bottom:18px;z-index:2147483646;border:1px solid #82bce7;border-radius:10px;padding:9px 13px;background:#e7f4fd;color:#245b7e;font:800 11px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 6px 20px #0002}#hdz-renew-modal{position:fixed;inset:0;z-index:2147483647;background:#10223566;display:none;align-items:center;justify-content:center;padding:18px;font:13px Inter,Segoe UI,Arial,sans-serif}#hdz-renew-modal.open{display:flex}#hdz-renew-box{width:min(390px,100%);background:#fff;border:1px solid #cfe0ed;border-radius:16px;padding:20px;box-shadow:0 18px 60px #0005;color:#26384a}#hdz-renew-box h3{margin:0 0 8px;font-size:18px;color:#267eb5}#hdz-renew-box p{color:#647b90;line-height:1.5}#hdz-renew-box input{width:100%;padding:12px;border:1px solid #d5e2ee;border-radius:9px;box-sizing:border-box;color:#26384a;background:#fbfdff}#hdz-renew-box button{padding:10px 13px;border-radius:9px;border:1px solid #8bc8ef;background:#a9d9f7;color:#123c5a;font-weight:800;cursor:pointer}#hdz-renew-close{float:right;background:#fff!important;border-color:#d5e2ee!important;color:#526b80!important}#hdz-renew-modal-msg{min-height:18px;color:#287eaf;margin-top:10px;line-height:1.5}@media(max-width:480px){#hdz-renew-open{right:100px;bottom:12px}}";
-    document.documentElement.append(style);
-    const open=document.createElement("button");open.id="hdz-renew-open";open.type="button";open.textContent="♻ Gia hạn";
-    const modal=document.createElement("div");modal.id="hdz-renew-modal";
-    modal.innerHTML='<div id="hdz-renew-box"><button id="hdz-renew-close" type="button">Đóng</button><h3>Gia hạn ZyloZalo</h3><p>Nhập Key gia hạn do Admin cấp. Thời gian mới sẽ được cộng vào ngày hết hạn hiện tại.</p><form id="hdz-renew-modal-form"><input id="hdz-renew-modal-key" type="text" placeholder="Nhập Key gia hạn" autocomplete="off" required><button id="hdz-renew-modal-submit" type="submit" style="width:100%;margin-top:10px">Xác nhận gia hạn</button></form><div id="hdz-renew-modal-msg" role="status"></div></div>';
-    document.documentElement.append(open,modal);
-    open.addEventListener("click",()=>{modal.classList.add("open");document.getElementById("hdz-renew-modal-key").focus();});
-    document.getElementById("hdz-renew-close").addEventListener("click",()=>modal.classList.remove("open"));
-    modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open");});
-    document.getElementById("hdz-renew-modal-form").addEventListener("submit",async e=>{
-      e.preventDefault();const submit=document.getElementById("hdz-renew-modal-submit"),msg=document.getElementById("hdz-renew-modal-msg");
-      submit.disabled=true;msg.textContent="Đang xác thực Key...";
-      try{
-        const result=await window.HDZ_API("/auth/renew",{method:"POST",body:{key:document.getElementById("hdz-renew-modal-key").value.trim().toUpperCase()}});
-        const saved=await chrome.storage.local.get([TOKEN_KEY]),fresh=await getMe(saved[TOKEN_KEY]);
-        if(fresh.subscriptionActive!==true)throw new Error("Chưa thể xác nhận gói đã kích hoạt. Hãy đăng nhập lại.");
-        document.getElementById("hdz-renew-modal-key").value="";
-        meta(fresh);modal.classList.remove("open");msg.textContent=result.message||"Gia hạn thành công.";
-        showRenewControl(fresh);
-      }catch(error){msg.textContent=error.message||"Không thể gia hạn tài khoản.";}
-      finally{submit.disabled=false;}
-    });
   }
 
   // Member announcements: shared by the extension popup and dashboard.
@@ -277,7 +238,7 @@
     if (!saved[TOKEN_KEY]) return false;
     try {
       const user = await getMe(saved[TOKEN_KEY]);
-      await finishAuthenticated(user);
+      meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
       const successToast = document.createElement("div");
       successToast.id = "hdz-login-success-toast";
       successToast.textContent = "HD ZALO đã xác thực phiên đăng nhập.";
@@ -291,7 +252,7 @@
           const d = await r.json().catch(()=>({}));
           if (r.ok && d.token) {
             await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken || saved[REFRESH_KEY]});
-            const user = await getMe(d.token); await finishAuthenticated(user); return true;
+            const user = await getMe(d.token); meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn); return true;
           }
           throw new Error(d.error || "Tài khoản đã hết hạn hoặc bị khóa.");
         } catch (e) { await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]); say(e.message); return false; }
@@ -310,15 +271,16 @@
     const email = $("hdz-register-email").value.trim().toLowerCase();
     const password = $("hdz-register-password").value;
     const confirmPassword = $("hdz-register-confirm").value;
+    const key = $("hdz-register-key").value.trim().toUpperCase();
     const referralCode = $("hdz-register-referral").value.trim().toUpperCase();
     if (password !== confirmPassword) { say("Mật khẩu nhập lại không khớp."); return; }
     if (password.length < 6) { say("Mật khẩu phải có ít nhất 6 ký tự."); return; }
-    button.disabled = true; say("Đang tạo tài khoản thành viên...");
+    button.disabled = true; say("Đang kiểm tra Key và tạo tài khoản...");
     try {
       const response = await fetch(API + "/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, ...(referralCode ? { referralCode } : {}) })
+        body: JSON.stringify({ email, password, key, ...(referralCode ? { referralCode } : {}) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Đăng ký thất bại.");
@@ -333,28 +295,6 @@
     } finally {
       button.disabled = false;
     }
-  });
-  $("hdz-member-logout").addEventListener("click", async () => {
-    try {
-      const saved = await chrome.storage.local.get([TOKEN_KEY]);
-      if (saved[TOKEN_KEY]) await fetch(API + "/auth/logout", {method:"POST",headers:{Authorization:"Bearer "+saved[TOKEN_KEY],"X-HD-Device-ID":await getDeviceId()}});
-    } catch {}
-    await chrome.storage.local.remove([TOKEN_KEY, REFRESH_KEY, "hdz_license_entitled"]);
-    location.reload();
-  });
-  $("hdz-renew-form").addEventListener("submit", async e => {
-    e.preventDefault();
-    const button=$("hdz-renew-submit");button.disabled=true;say("Đang xác thực Key gia hạn...");
-    try {
-      const result=await window.HDZ_API("/auth/renew",{method:"POST",body:{key:$("hdz-renew-key").value.trim().toUpperCase()}});
-      $("hdz-renew-key").value="";
-      const saved=await chrome.storage.local.get([TOKEN_KEY]);
-      const user=await getMe(saved[TOKEN_KEY]);
-      if (!user.subscriptionActive) throw new Error("Key đã nhận nhưng gói chưa được kích hoạt. Vui lòng tải lại và thử lại.");
-      await finishAuthenticated(user);
-      say(result.message || "Gia hạn thành công. Công cụ đã được mở khóa.");
-    } catch(error) { say(error.message || "Không thể gia hạn tài khoản."); }
-    finally { button.disabled=false; }
   });
   $("hdz-license-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -387,7 +327,7 @@
       if (!r.ok) throw new Error(d.error || "Đăng nhập thất bại.");
       await chrome.storage.local.set({[TOKEN_KEY]:d.token,[REFRESH_KEY]:d.refreshToken});
       const user = await getMe(d.token);
-      await finishAuthenticated(user);
+      meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
     } catch (error) {
       const message = error.message || "Không thể kết nối máy chủ.";
       if (message.includes("Bạn cần nâng cấp gói dịch vụ")) {
