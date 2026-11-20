@@ -633,6 +633,18 @@ body{background:#0b1018!important;color:#e6ebf2!important}
  #adminSidebar #executiveNav,#adminSidebar #cyberNav{min-width:0}
 }
 @media(max-width:560px){#adminSidebar{grid-template-columns:1fr!important}#adminSidebar #executiveNav{display:grid!important;grid-template-columns:1fr 1fr!important}}
+
+/* ===== OWNER CONTROL + THANH DIEU HUONG BEN TRAI ===== */
+@media(min-width:901px){
+ #adminWorkspace{grid-template-columns:246px minmax(0,1fr)!important}
+ #adminSidebar{grid-column:1!important;grid-row:1!important}
+ #adminContent{grid-column:2!important;grid-row:1!important}
+}
+@media(max-width:900px){
+ #adminWorkspace{grid-template-columns:minmax(0,1fr)!important}
+ #adminSidebar{grid-column:1!important;grid-row:1!important}
+ #adminContent{grid-column:1!important;grid-row:2!important}
+}
 </style>
 </head>
 <body><div class="shell">
