@@ -185,6 +185,18 @@ app.post("/auth/login", async (req, res) => {
     if (!apiKey) return res.status(503).json({ error: "FIREBASE_WEB_API_KEY is not configured on the server." });
     if (!email || !password) return res.status(400).json({ error: "Email and password are required." });
 
+    // Accounts that expired under the previous policy may have been disabled in Firebase Auth.
+    // Re-enable only profiles explicitly marked expired; the password is still verified by Firebase below.
+    try {
+      const existingAuthUser = await getAuth().getUserByEmail(email);
+      const existingProfile = await getFirestore().collection("users").doc(existingAuthUser.uid).get();
+      if (existingProfile.exists && existingProfile.data().status === "expired" && existingAuthUser.disabled) {
+        await getAuth().updateUser(existingAuthUser.uid, { disabled: false });
+      }
+    } catch (lookupError) {
+      if (lookupError.code !== "auth/user-not-found") throw lookupError;
+    }
+
     const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -252,7 +264,6 @@ app.post("/auth/register", async (req, res) => {
     const referralCode = String(req.body?.referralCode || "").trim().toUpperCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email không hợp lệ." });
     if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Mật khẩu phải có từ 6 đến 128 ký tự." });
-    if (!key) return res.status(400).json({ error: "Vui lòng nhập Key kích hoạt." });
     const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
     if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) {
       return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng đăng ký tài khoản mới." });
@@ -500,9 +511,11 @@ app.post("/auth/renew", requireUser, async (req, res) => {
       if (![30, 60, 90, 365].includes(days) || !Number.isInteger(accountCount) || accountCount < 1 || accountCount > 20) throw new Error("RENEW_KEY_INVALID");
       if (profile.status !== "active" && profile.status !== "expired") throw new Error("USER_INACTIVE");
       const oldExpiry = profile.expiresAt ? new Date(profile.expiresAt).getTime() : 0;
+      const hadPreviousSubscription = Number.isFinite(oldExpiry) && oldExpiry > 0;
       const base = Math.max(Date.now(), Number.isFinite(oldExpiry) ? oldExpiry : 0);
       const expiresAt = new Date(base + days * 86400000).toISOString();
       const referrerUid = profile.referredByUid || null;
+      const eventType = hadPreviousSubscription ? "renewal" : "purchase";
       const commissionPercent = config.enabled === false ? 0 : Number(config.commissionPercent || 0);
       const commission = Math.floor(amount * commissionPercent / 100);
       const saleRef = referrerUid ? db.collection("affiliateSales").doc(createHash("sha256").update("renewal-key:" + keyRef.id).digest("hex")) : null;
@@ -515,13 +528,13 @@ app.post("/auth/renew", requireUser, async (req, res) => {
       tx.update(keyRef, { status: "used", usedBy: req.user.uid, usedEmail: req.user.email || profile.email || null, usedAt: FieldValue.serverTimestamp() });
       tx.update(userRef, { status: "active", subscriptionActive: true, expiresAt, durationDays: days, deviceLimit: accountCount, packageAccountCount: accountCount, packagePriceVnd: amount, updatedAt: FieldValue.serverTimestamp() });
       if (saleRef) {
-        tx.create(saleRef, { orderId: "RENEW-" + keyRef.id, renewalKeyId: keyRef.id, eventType: "renewal", source: "renewal_key", durationDays: days, buyerUid: req.user.uid, buyerEmail: req.user.email || profile.email || null, referrerUid, amount, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp() });
+        tx.create(saleRef, { orderId: (eventType === "purchase" ? "PURCHASE-" : "RENEW-") + keyRef.id, renewalKeyId: keyRef.id, eventType, source: "renewal_key", durationDays: days, buyerUid: req.user.uid, buyerEmail: req.user.email || profile.email || null, referrerUid, amount, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp() });
         tx.update(referrerSnap.ref, { totalEarned: FieldValue.increment(commission), availableBalance: FieldValue.increment(commission), updatedAt: FieldValue.serverTimestamp() });
       }
       return { expiresAt, durationDays: days, accountCount, commission, referrerUid };
     });
     await getAuth().updateUser(req.user.uid, { disabled: false });
-    await logAdminAction({ user: req.user }, "member_subscription_renewed", req.user.uid, renewed);
+    await logAdminAction(req, "member_subscription_renewed", req.user.uid, renewed);
     return res.json({ ok: true, ...renewed, subscriptionActive: true, message: "Gia hạn thành công. Công cụ đã được mở khóa." });
   } catch (error) {
     const messages = {
