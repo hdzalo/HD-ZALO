@@ -623,12 +623,18 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
   </div><div class="form-actions"><div id="durationWrap" class="field" style="width:190px"><label>THỜI HẠN</label><select id="durationDays"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="120">120 ngày</option></select></div><button id="createBtn">＋ Tạo tài khoản</button></div></form><div id="createMsg" class="note"></div>
  <div id="createdResults" class="panel hidden" style="margin-top:16px;background:#100b19"><div class="panel-head"><div><h2>Danh sách tài khoản vừa tạo</h2><div class="sub">Sao chép toàn bộ thông tin để lưu lại.</div></div><button type="button" id="copyCreated" class="btn-ghost">Sao chép tất cả</button></div><textarea id="createdText" readonly rows="9" style="width:100%;resize:vertical;background:#0b0711;color:#f4eaff;border:1px solid #493263;border-radius:10px;padding:13px;font:12px/1.7 ui-monospace,monospace"></textarea></div>
  <div class="panel" id="activationKeyPanel" style="margin-top:18px;background:#100b19;border-color:#493263">
-  <div class="panel-head"><div><h2>🔑 Tạo Key đăng ký</h2><div class="sub">Tạo Key 30 / 60 / 90 ngày hoặc 1 năm. Mỗi Key chỉ kích hoạt một tài khoản.</div></div><button id="activationRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div>
+  <div class="panel-head"><div><h2>🔑 Tạo Key đăng ký</h2><div class="sub">Mỗi Key tạo 1 tài khoản thành viên; số Chrome được cấp theo số lượng gói đã chọn.</div></div><button id="activationRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div>
   <form id="activationCreateForm" class="cyber-form">
-   <div class="field"><label>GÓI THỜI HẠN KEY</label><select id="activationDuration"><option value="30">Key 30 ngày</option><option value="60">Key 60 ngày</option><option value="90">Key 90 ngày</option><option value="365">Key 1 năm</option></select></div>
+   <div class="field"><label>THỜI HẠN GÓI</label><select id="activationDuration"><option value="30">1 tháng</option><option value="60">2 tháng</option><option value="90">3 tháng</option></select></div>
+   <div class="field"><label>SỐ CHROME / GÓI</label><select id="activationAccountCount"><option value="1">1 Chrome</option><option value="2">2 Chrome</option><option value="3">3 Chrome</option><option value="4">4 Chrome</option><option value="5">5 Chrome</option></select></div>
    <div class="field"><label>SỐ LƯỢNG KEY (1–100)</label><input id="activationCount" type="number" min="1" max="100" value="1" required></div>
+   <div class="field"><label>GIÁ GÓI</label><div id="activationPricePreview" class="note" style="font-size:20px;font-weight:800;padding:10px 0">20.000đ</div></div>
    <button id="activationCreateBtn" type="submit">＋ Tạo Key kích hoạt</button>
   </form>
+  <div class="sub" style="margin-top:10px">Bảng giá mặc định:</div>
+  <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>Số Chrome</th><th>1 tháng</th><th>2 tháng</th><th>3 tháng</th></tr></thead><tbody>
+   <tr><td>1</td><td>20.000đ</td><td>38.000đ</td><td>54.000đ</td></tr><tr><td>2</td><td>38.000đ</td><td>72.000đ</td><td>102.000đ</td></tr><tr><td>3</td><td>54.000đ</td><td>102.000đ</td><td>144.000đ</td></tr><tr><td>4</td><td>68.000đ</td><td>128.000đ</td><td>180.000đ</td></tr><tr><td>5</td><td>80.000đ</td><td>150.000đ</td><td>210.000đ</td></tr>
+  </tbody></table></div>
   <div class="note" id="activationMsg"></div>
   <div id="activationCreated" class="panel hidden" style="margin-top:12px;padding:14px">
    <div class="panel-head"><div><h3 style="margin:0">Key vừa tạo – hãy sao chép và gửi thành viên</h3><div class="sub">Key chỉ hiển thị đầy đủ một lần.</div></div><button id="activationCopy" type="button" class="btn-ghost btn-sm">Sao chép tất cả</button></div>
@@ -886,7 +892,9 @@ async function loadActivationKeys(){
   if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Chưa có Key nào được tạo.";tr.append(td);rows.append(tr);return;}
   items.forEach(item=>{
    const tr=document.createElement("tr"),plan=document.createElement("td"),status=document.createElement("td"),created=document.createElement("td"),email=document.createElement("td"),action=document.createElement("td");
-   plan.textContent=item.durationDays===365?"1 năm":item.durationDays+" ngày";
+   const durationLabel=item.durationDays===30?"1 tháng":item.durationDays===60?"2 tháng":item.durationDays===90?"3 tháng":item.durationDays===365?"1 năm":item.durationDays+" ngày";
+   const accountCount=Math.max(1,Number(item.accountCount||1)),priceVnd=Math.max(0,Number(item.priceVnd||0));
+   plan.textContent=durationLabel+" · "+accountCount+" Chrome"+(priceVnd?" · "+priceVnd.toLocaleString("vi-VN")+"đ":"");
    const statusLabel=item.status==="unused"?"Chưa sử dụng":item.status==="used"?"Đã sử dụng":item.status==="revoked"?"Đã thu hồi":"Đang xử lý";
    status.append(pill(statusLabel,item.status==="unused"?"good":item.status==="used"?"info":"warn"));
    created.textContent=fmtDate(item.createdAt);email.textContent=item.usedEmail||"—";
@@ -898,12 +906,17 @@ async function loadActivationKeys(){
 $("activationCreateForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("activationCreateBtn");btn.disabled=true;$("activationMsg").textContent="Đang tạo Key…";$("activationCreated").classList.add("hidden");
  try{
-  const d=await request("/admin/activation-keys",{method:"POST",body:JSON.stringify({durationDays:Number($("activationDuration").value),count:Number($("activationCount").value)})});
+  const d=await request("/admin/activation-keys",{method:"POST",body:JSON.stringify({durationDays:Number($("activationDuration").value),accountCount:Number($("activationAccountCount").value),count:Number($("activationCount").value)})});
   $("activationCreatedText").value=(d.keys||[]).join("\n");$("activationCreated").classList.remove("hidden");
-  $("activationMsg").textContent="Đã tạo "+d.count+" Key gói "+(d.durationDays===365?"1 năm":d.durationDays+" ngày")+".";
+  $("activationMsg").textContent="Đã tạo "+d.count+" Key gói "+d.accountCount+" Chrome / "+(d.durationDays/30)+" tháng · "+Number(d.priceVnd||0).toLocaleString("vi-VN")+"đ mỗi Key.";
   await loadActivationKeys();
  }catch(err){$("activationMsg").textContent=err.message;}finally{btn.disabled=false;}
 });
+const ACTIVATION_PRICE_PREVIEW={30:{1:20000,2:38000,3:54000,4:68000,5:80000},60:{1:38000,2:72000,3:102000,4:128000,5:150000},90:{1:54000,2:102000,3:144000,4:180000,5:210000}};
+function updateActivationPricePreview(){const days=Number($("activationDuration")?.value||30),count=Number($("activationAccountCount")?.value||1),price=ACTIVATION_PRICE_PREVIEW[days]?.[count]||0;if($("activationPricePreview"))$("activationPricePreview").textContent=price.toLocaleString("vi-VN")+"đ";}
+$("activationDuration")?.addEventListener("change",updateActivationPricePreview);
+$("activationAccountCount")?.addEventListener("change",updateActivationPricePreview);
+updateActivationPricePreview();
 $("activationRefresh")?.addEventListener("click",loadActivationKeys);
 $("activationCopy")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("activationCreatedText").value);$("activationMsg").textContent="Đã sao chép danh sách Key.";}catch{$("activationCreatedText").select();document.execCommand("copy");$("activationMsg").textContent="Đã sao chép danh sách Key.";}});
 
