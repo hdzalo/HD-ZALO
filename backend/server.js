@@ -217,45 +217,49 @@ app.post("/auth/login", async (req, res) => {
       memberDeviceLimit = claimed.deviceLimit;
     }
     if (profile.owner === true && profile.role === "admin") {
-      // One-time cleanup of all historical audit records after this version is deployed.
-      const db = getFirestore();
-      const marker = db.collection("systemSettings").doc("auditCleanupV1");
-      const markerSnap = await marker.get();
-      if (!markerSnap.exists) {
-        let removed = 0;
-        while (true) {
-          const oldLogs = await db.collection("adminAuditLogs").limit(400).get();
-          if (oldLogs.empty) break;
-          const batch = db.batch();
-          oldLogs.docs.forEach(doc => batch.delete(doc.ref));
-          await batch.commit();
-          removed += oldLogs.size;
+      // Cleanup is best-effort: a maintenance failure must never block Owner sign-in.
+      try {
+        const db = getFirestore();
+        const marker = db.collection("systemSettings").doc("auditCleanupV1");
+        const markerSnap = await marker.get();
+        if (!markerSnap.exists) {
+          let removed = 0;
+          while (true) {
+            const oldLogs = await db.collection("adminAuditLogs").limit(400).get();
+            if (oldLogs.empty) break;
+            const batch = db.batch();
+            oldLogs.docs.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+            removed += oldLogs.size;
+          }
+          await marker.set({ completed: true, deleted: removed, completedAt: FieldValue.serverTimestamp() });
         }
-        await marker.set({ completed: true, deleted: removed, completedAt: FieldValue.serverTimestamp() });
-      }
-      // One-time removal of historical used renewal keys and obsolete alert records.
-      const historyMarker = db.collection("systemSettings").doc("adminHistoryCleanupV1");
-      const historyMarkerSnap = await historyMarker.get();
-      if (!historyMarkerSnap.exists) {
-        let removedUsedKeys = 0;
-        let removedAlerts = 0;
-        while (true) {
-          const oldUsedKeys = await db.collection("renewalKeys").where("status", "==", "used").limit(400).get();
-          if (oldUsedKeys.empty) break;
-          const batch = db.batch();
-          oldUsedKeys.docs.forEach(doc => batch.delete(doc.ref));
-          await batch.commit();
-          removedUsedKeys += oldUsedKeys.size;
+        // One-time removal of historical used renewal keys and obsolete alert records.
+        const historyMarker = db.collection("systemSettings").doc("adminHistoryCleanupV1");
+        const historyMarkerSnap = await historyMarker.get();
+        if (!historyMarkerSnap.exists) {
+          let removedUsedKeys = 0;
+          let removedAlerts = 0;
+          while (true) {
+            const oldUsedKeys = await db.collection("renewalKeys").where("status", "==", "used").limit(400).get();
+            if (oldUsedKeys.empty) break;
+            const batch = db.batch();
+            oldUsedKeys.docs.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+            removedUsedKeys += oldUsedKeys.size;
+          }
+          while (true) {
+            const oldAlerts = await db.collection("systemAlerts").limit(400).get();
+            if (oldAlerts.empty) break;
+            const batch = db.batch();
+            oldAlerts.docs.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+            removedAlerts += oldAlerts.size;
+          }
+          await historyMarker.set({ completed: true, removedUsedKeys, removedAlerts, completedAt: FieldValue.serverTimestamp() });
         }
-        while (true) {
-          const oldAlerts = await db.collection("systemAlerts").limit(400).get();
-          if (oldAlerts.empty) break;
-          const batch = db.batch();
-          oldAlerts.docs.forEach(doc => batch.delete(doc.ref));
-          await batch.commit();
-          removedAlerts += oldAlerts.size;
-        }
-        await historyMarker.set({ completed: true, removedUsedKeys, removedAlerts, completedAt: FieldValue.serverTimestamp() });
+      } catch (cleanupError) {
+        console.warn("Post-login history cleanup skipped; sign-in will continue:", cleanupError.message || cleanupError);
       }
     }
     const activeDevices = isMemberRole(profile.role) && profile.owner !== true ? (await getMemberSessions(decoded.uid)).length : null;
