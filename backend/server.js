@@ -251,6 +251,10 @@ app.post("/auth/register", async (req, res) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email không hợp lệ." });
     if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Mật khẩu phải có từ 6 đến 128 ký tự." });
     if (!key) return res.status(400).json({ error: "Vui lòng nhập Key kích hoạt." });
+    const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
+    if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) {
+      return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng đăng ký tài khoản mới." });
+    }
     const db = getFirestore(), keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
     let referrerUid = null;
     if (referralCode) {
