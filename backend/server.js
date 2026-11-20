@@ -232,6 +232,11 @@ app.post("/auth/login", async (req, res) => {
 });
 
 
+const ACTIVATION_PRICE_TABLE = {
+  30: { 1: 20000, 2: 38000, 3: 54000, 4: 68000, 5: 80000 },
+  60: { 1: 38000, 2: 72000, 3: 102000, 4: 128000, 5: 150000 },
+  90: { 1: 54000, 2: 102000, 3: 144000, 4: 180000, 5: 210000 }
+};
 function activationKeyHash(value) {
   return createHash("sha256").update(String(value).trim().toUpperCase()).digest("hex");
 }
@@ -269,10 +274,10 @@ app.post("/auth/register", async (req, res) => {
       const data = snap.data();
       if (data.status !== "unused") throw new Error(data.status === "used" ? "KEY_ALREADY_USED" : "KEY_NOT_AVAILABLE");
       tx.update(keyRef, { status: "processing", registrationId, reservedAt: FieldValue.serverTimestamp() });
-      return { durationDays: Number(data.durationDays), keyId: snap.id };
+      return { durationDays: Number(data.durationDays), accountCount: Number(data.accountCount || 1), priceVnd: Number(data.priceVnd || 0), keyId: snap.id };
     });
     reservedRef = keyRef;
-    if (![30, 60, 90, 365].includes(reservation.durationDays)) throw new Error("KEY_PLAN_INVALID");
+    if (![30, 60, 90, 365].includes(reservation.durationDays) || !Number.isInteger(reservation.accountCount) || reservation.accountCount < 1 || reservation.accountCount > 5) throw new Error("KEY_PLAN_INVALID");
     const auth = getAuth();
     createdUser = await auth.createUser({ email, password, displayName: email.split("@")[0], emailVerified: false, disabled: false });
     await auth.setCustomUserClaims(createdUser.uid, { role: "member", owner: false });
@@ -280,17 +285,33 @@ app.post("/auth/register", async (req, res) => {
     const profile = {
       uid: createdUser.uid, email, displayName: email.split("@")[0], role: "member",
       status: "active", owner: false, online: false, durationDays: reservation.durationDays,
+      deviceLimit: reservation.accountCount, packageAccountCount: reservation.accountCount, packagePriceVnd: reservation.priceVnd,
       expiresAt, createdAt: FieldValue.serverTimestamp(), registrationKeyHash: keyRef.id,
       ...(referrerUid ? { referredByUid: referrerUid, referralCode, referredAt: FieldValue.serverTimestamp() } : {})
     };
     await db.collection("users").doc(createdUser.uid).set(profile);
+    const affiliateCfg = referrerUid && reservation.priceVnd > 0 ? await affiliateConfig() : null;
+    const shouldCreditAffiliate = !!(referrerUid && reservation.priceVnd > 0 && affiliateCfg && affiliateCfg.enabled !== false);
+    const commissionPercent = shouldCreditAffiliate ? Number(affiliateCfg.commissionPercent || 0) : 0;
+    const commission = Math.floor(reservation.priceVnd * commissionPercent / 100);
+    const saleRef = shouldCreditAffiliate ? db.collection("affiliateSales").doc(createHash("sha256").update("activation-key:" + keyRef.id).digest("hex")) : null;
     await db.runTransaction(async tx => {
-      const snap = await tx.get(keyRef);
-      if (!snap.exists || snap.data().status !== "processing" || snap.data().registrationId !== registrationId) throw new Error("KEY_RESERVATION_LOST");
+      const keySnap = await tx.get(keyRef);
+      if (!keySnap.exists || keySnap.data().status !== "processing" || keySnap.data().registrationId !== registrationId) throw new Error("KEY_RESERVATION_LOST");
+      let saleSnap = null, referrerSnap = null;
+      if (shouldCreditAffiliate) {
+        [saleSnap, referrerSnap] = await Promise.all([tx.get(saleRef), tx.get(db.collection("affiliateProfiles").doc(referrerUid))]);
+        if (saleSnap.exists) throw new Error("AFFILIATE_SALE_ALREADY_RECORDED");
+        if (!referrerSnap.exists) throw new Error("AFFILIATE_PROFILE_NOT_FOUND");
+      }
       tx.update(keyRef, { status: "used", usedBy: createdUser.uid, usedEmail: email, usedAt: FieldValue.serverTimestamp(), registrationId: FieldValue.delete() });
+      if (shouldCreditAffiliate) {
+        tx.create(saleRef, { orderId: "KEY-" + keyRef.id, activationKeyId: keyRef.id, buyerUid: createdUser.uid, buyerEmail: email, referrerUid, amount: reservation.priceVnd, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp(), source: "activation_key" });
+        tx.update(referrerSnap.ref, { totalEarned: FieldValue.increment(commission), availableBalance: FieldValue.increment(commission), updatedAt: FieldValue.serverTimestamp() });
+      }
     });
-    await logRegistrationAudit(createdUser.uid, email, reservation.durationDays);
-    return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.", durationDays: reservation.durationDays, expiresAt });
+    await logRegistrationAudit(createdUser.uid, email, reservation.durationDays, { accountCount: reservation.accountCount, priceVnd: reservation.priceVnd, commission, referrerUid: shouldCreditAffiliate ? referrerUid : null });
+    return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.", durationDays: reservation.durationDays, deviceLimit: reservation.accountCount, expiresAt });
   } catch (error) {
     if (createdUser) {
       try { await getFirestore().collection("users").doc(createdUser.uid).delete(); } catch {}
@@ -321,8 +342,8 @@ app.post("/auth/register", async (req, res) => {
   }
 });
 
-async function logRegistrationAudit(uid, email, durationDays) {
-  try { await getFirestore().collection("adminAuditLogs").add({ actorUid: uid, actorEmail: email, action: "member_registered_by_key", details: { durationDays }, createdAt: FieldValue.serverTimestamp() }); } catch {}
+async function logRegistrationAudit(uid, email, durationDays, extra = {}) {
+  try { await getFirestore().collection("adminAuditLogs").add({ actorUid: uid, actorEmail: email, action: "member_registered_by_key", details: { durationDays, ...extra }, createdAt: FieldValue.serverTimestamp() }); } catch {}
 }
 
 app.get("/admin/activation-keys", requireUser, requireAdmin, async (_req, res) => {
@@ -335,18 +356,20 @@ app.get("/admin/activation-keys", requireUser, requireAdmin, async (_req, res) =
 app.post("/admin/activation-keys", requireUser, requireAdmin, async (req, res) => {
   try {
     initFirebase();
-    const durationDays = Number(req.body?.durationDays), count = Number(req.body?.count || 1);
-    if (![30, 60, 90, 365].includes(durationDays)) return res.status(400).json({ error: "Chỉ hỗ trợ Key 30, 60, 90 hoặc 365 ngày." });
+    const durationDays = Number(req.body?.durationDays), accountCount = Number(req.body?.accountCount), count = Number(req.body?.count || 1);
+    if (![30, 60, 90].includes(durationDays)) return res.status(400).json({ error: "Chỉ hỗ trợ gói 1, 2 hoặc 3 tháng." });
+    if (!Number.isInteger(accountCount) || accountCount < 1 || accountCount > 5) return res.status(400).json({ error: "Số Chrome phải từ 1 đến 5." });
     if (!Number.isInteger(count) || count < 1 || count > 100) return res.status(400).json({ error: "Số lượng Key phải từ 1 đến 100." });
+    const priceVnd = ACTIVATION_PRICE_TABLE[durationDays][accountCount];
     const db = getFirestore(), batch = db.batch(), created = [];
     for (let i = 0; i < count; i++) {
       const key = makeActivationKey(), ref = db.collection("activationKeys").doc(activationKeyHash(key));
-      batch.set(ref, { durationDays, status: "unused", createdBy: req.user.uid, createdAt: FieldValue.serverTimestamp() });
+      batch.set(ref, { durationDays, accountCount, priceVnd, status: "unused", createdBy: req.user.uid, createdAt: FieldValue.serverTimestamp() });
       created.push(key);
     }
     await batch.commit();
-    await logAdminAction(req, "activation_keys_created", "activationKeys", { durationDays, count });
-    return res.status(201).json({ ok: true, keys: created, durationDays, count });
+    await logAdminAction(req, "activation_keys_created", "activationKeys", { durationDays, accountCount, priceVnd, count });
+    return res.status(201).json({ ok: true, keys: created, durationDays, accountCount, priceVnd, count });
   } catch (error) { console.error("Create activation keys failed:", error); return res.status(500).json({ error: "Không thể tạo Key." }); }
 });
 app.delete("/admin/activation-keys/:id", requireUser, requireAdmin, async (req, res) => {
