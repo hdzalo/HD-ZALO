@@ -274,7 +274,7 @@ app.post("/auth/register", async (req, res) => {
       const data = snap.data();
       if (data.status !== "unused") throw new Error(data.status === "used" ? "KEY_ALREADY_USED" : "KEY_NOT_AVAILABLE");
       tx.update(keyRef, { status: "processing", registrationId, reservedAt: FieldValue.serverTimestamp() });
-      return { durationDays: Number(data.durationDays), accountCount: Number(data.accountCount || 1), priceVnd: Number(data.priceVnd || 0), keyId: snap.id };
+      return { durationDays: Number(data.durationDays), accountCount: Number(data.accountCount || MAX_MEMBER_DEVICES), priceVnd: Number(data.priceVnd || 0), keyId: snap.id };
     });
     reservedRef = keyRef;
     if (![30, 60, 90, 365].includes(reservation.durationDays) || !Number.isInteger(reservation.accountCount) || reservation.accountCount < 1 || reservation.accountCount > 5) throw new Error("KEY_PLAN_INVALID");
