@@ -306,7 +306,7 @@ app.post("/auth/register", async (req, res) => {
       }
       tx.update(keyRef, { status: "used", usedBy: createdUser.uid, usedEmail: email, usedAt: FieldValue.serverTimestamp(), registrationId: FieldValue.delete() });
       if (shouldCreditAffiliate) {
-        tx.create(saleRef, { orderId: "KEY-" + keyRef.id, activationKeyId: keyRef.id, buyerUid: createdUser.uid, buyerEmail: email, referrerUid, amount: reservation.priceVnd, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp(), source: "activation_key" });
+        tx.create(saleRef, { orderId: "KEY-" + keyRef.id, activationKeyId: keyRef.id, durationDays: reservation.durationDays, buyerUid: createdUser.uid, buyerEmail: email, referrerUid, amount: reservation.priceVnd, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp(), source: "activation_key" });
         tx.update(referrerSnap.ref, { totalEarned: FieldValue.increment(commission), availableBalance: FieldValue.increment(commission), updatedAt: FieldValue.serverTimestamp() });
       }
     });
@@ -1119,7 +1119,8 @@ app.get("/admin/affiliate/overview",requireUser,requireAdmin,async(_req,res)=>{
       db.collection("affiliatePayouts").limit(500).get(),
       affiliateConfig()
     ]);
-    return res.json({ok:true,config,profiles:profiles.docs.map(d=>({uid:d.id,...toClientValue(d.data())})),sales:sales.docs.map(d=>({id:d.id,...toClientValue(d.data())})),payouts:payouts.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});
+    const salesWithPackages=await Promise.all(sales.docs.map(async d=>{const sale={id:d.id,...toClientValue(d.data())};if(!sale.durationDays&&sale.activationKeyId){try{const key=await db.collection("activationKeys").doc(String(sale.activationKeyId)).get();if(key.exists)sale.durationDays=Number(key.data().durationDays)||null;}catch{}}return sale;}));
+    return res.json({ok:true,config,profiles:profiles.docs.map(d=>({uid:d.id,...toClientValue(d.data())})),sales:salesWithPackages,payouts:payouts.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});
   }catch(e){console.error("Affiliate admin overview failed:",e);return res.status(500).json({error:"Không thể tải tổng quan Affiliate."});}
 });
 app.get("/admin/affiliate/payouts",requireUser,requireAdmin,async(_req,res)=>{
