@@ -956,6 +956,41 @@ app.get("/admin/affiliate/payouts",requireUser,requireAdmin,async(_req,res)=>{
   try{initFirebase();const snap=await getFirestore().collection("affiliatePayouts").limit(200).get();return res.json({ok:true,items:snap.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});}
   catch(e){return res.status(500).json({error:"Không thể tải yêu cầu rút tiền."});}
 });
+app.delete("/admin/affiliate/sales/:id",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const ref=getFirestore().collection("affiliateSales").doc(String(req.params.id)),snap=await ref.get();
+    if(!snap.exists)return res.status(404).json({error:"Không tìm thấy lịch sử doanh số."});
+    await ref.delete();
+    await logAdminAction(req,"affiliate_sale_history_deleted",req.params.id,{orderId:snap.data().orderId||null,commission:snap.data().commission||0});
+    return res.json({ok:true,message:"Đã xóa lịch sử doanh số. Số dư hoa hồng không thay đổi."});
+  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử doanh số."});}
+});
+app.delete("/admin/affiliate/sales",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const db=getFirestore(),snap=await db.collection("affiliateSales").limit(500).get(),batch=db.batch();
+    snap.docs.forEach(d=>batch.delete(d.ref));if(!snap.empty)await batch.commit();
+    await logAdminAction(req,"affiliate_sale_history_cleared","affiliateSales",{deleted:snap.size});
+    return res.json({ok:true,deleted:snap.size,message:"Đã xóa lịch sử doanh số. Số dư hoa hồng không thay đổi."});
+  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử doanh số."});}
+});
+app.delete("/admin/affiliate/payouts/:id",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const ref=getFirestore().collection("affiliatePayouts").doc(String(req.params.id)),snap=await ref.get();
+    if(!snap.exists)return res.status(404).json({error:"Không tìm thấy lịch sử rút tiền."});
+    if(snap.data().status==="pending")return res.status(409).json({error:"Không thể xóa yêu cầu đang chờ duyệt. Hãy xử lý yêu cầu trước."});
+    await ref.delete();
+    await logAdminAction(req,"affiliate_payout_history_deleted",req.params.id,{status:snap.data().status,amount:snap.data().amount||0});
+    return res.json({ok:true});
+  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử rút tiền."});}
+});
+app.delete("/admin/affiliate/payouts",requireUser,requireAdmin,async(req,res)=>{
+  try{
+    initFirebase();const db=getFirestore(),snap=await db.collection("affiliatePayouts").limit(500).get(),resolved=snap.docs.filter(d=>d.data().status!=="pending"),batch=db.batch();
+    resolved.forEach(d=>batch.delete(d.ref));if(resolved.length)await batch.commit();
+    await logAdminAction(req,"affiliate_payout_history_cleared","affiliatePayouts",{deleted:resolved.length});
+    return res.json({ok:true,deleted:resolved.length,message:"Đã xóa lịch sử rút tiền đã xử lý. Yêu cầu đang chờ duyệt được giữ nguyên."});
+  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử rút tiền."});}
+});
 app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(req,res)=>{
   try{
     initFirebase();const status=String(req.body?.status||""),db=getFirestore(),ref=db.collection("affiliatePayouts").doc(String(req.params.id));
