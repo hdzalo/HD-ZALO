@@ -622,6 +622,20 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
    <div class="field"><label>LOẠI TÀI KHOẢN</label><select id="accountType"><option value="trial">Thành viên dùng thử · 12 tiếng</option><option value="admin">Admin</option></select></div>
   </div><div class="form-actions"><div id="durationWrap" class="field" style="width:190px"><label>THỜI HẠN</label><select id="durationDays"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="120">120 ngày</option></select></div><button id="createBtn">＋ Tạo tài khoản</button></div></form><div id="createMsg" class="note"></div>
  <div id="createdResults" class="panel hidden" style="margin-top:16px;background:#100b19"><div class="panel-head"><div><h2>Danh sách tài khoản vừa tạo</h2><div class="sub">Sao chép toàn bộ thông tin để lưu lại.</div></div><button type="button" id="copyCreated" class="btn-ghost">Sao chép tất cả</button></div><textarea id="createdText" readonly rows="9" style="width:100%;resize:vertical;background:#0b0711;color:#f4eaff;border:1px solid #493263;border-radius:10px;padding:13px;font:12px/1.7 ui-monospace,monospace"></textarea></div>
+ <div class="panel" id="activationKeyPanel" style="margin-top:18px;background:#100b19;border-color:#493263">
+  <div class="panel-head"><div><h2>🔑 Tạo Key đăng ký</h2><div class="sub">Tạo Key 30 / 60 / 90 ngày hoặc 1 năm. Mỗi Key chỉ kích hoạt một tài khoản.</div></div><button id="activationRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div>
+  <form id="activationCreateForm" class="cyber-form">
+   <div class="field"><label>GÓI THỜI HẠN KEY</label><select id="activationDuration"><option value="30">Key 30 ngày</option><option value="60">Key 60 ngày</option><option value="90">Key 90 ngày</option><option value="365">Key 1 năm</option></select></div>
+   <div class="field"><label>SỐ LƯỢNG KEY (1–100)</label><input id="activationCount" type="number" min="1" max="100" value="1" required></div>
+   <button id="activationCreateBtn" type="submit">＋ Tạo Key kích hoạt</button>
+  </form>
+  <div class="note" id="activationMsg"></div>
+  <div id="activationCreated" class="panel hidden" style="margin-top:12px;padding:14px">
+   <div class="panel-head"><div><h3 style="margin:0">Key vừa tạo – hãy sao chép và gửi thành viên</h3><div class="sub">Key chỉ hiển thị đầy đủ một lần.</div></div><button id="activationCopy" type="button" class="btn-ghost btn-sm">Sao chép tất cả</button></div>
+   <textarea id="activationCreatedText" rows="5" readonly style="width:100%;font:12px ui-monospace,monospace"></textarea>
+  </div>
+  <div class="table-wrap" style="margin-top:14px"><table style="width:100%;min-width:620px"><thead><tr><th>Gói</th><th>Trạng thái</th><th>Ngày tạo</th><th>Email sử dụng</th><th>Thao tác</th></tr></thead><tbody id="activationKeyRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div>
+ </div>
  </section>
  <section class="panel" id="legacyUsersPanel">
   <div class="panel-head"><div><h2>Quản lý thành viên</h2><div class="sub">Theo dõi trạng thái, thiết bị đăng nhập và thời hạn sử dụng</div></div><div class="heading-actions"><button type="button" id="exportExcel" class="btn-ghost">↓ Xuất Excel</button><span class="pill" id="count">0 tài khoản</span></div></div>
@@ -649,20 +663,6 @@ body{background:radial-gradient(ellipse at 14% 8%,#302052 0,transparent 36%),rad
 <section class="panel cyber-panel" id="cyberAlerts" data-permission="alerts"><div class="panel-head"><div><h2>⏰ Tự động cảnh báo sắp hết hạn</h2><div class="sub">Tạo cảnh báo duy nhất cho từng thành viên khi còn tối đa 7 ngày.</div></div><button id="expiryRefresh" class="btn-ghost btn-sm" type="button">↻ Quét thời hạn</button></div><div id="expiryList" class="cyber-list"></div><div class="note" id="expiryMsg"></div></section>
 <section class="panel cyber-panel" id="cyberSettings" data-permission="settings"><div class="panel-head"><div><h2>⚙️ Thiết lập hệ thống</h2><div class="sub">Cấu hình bảo trì và quyền tạo tài khoản mới.</div></div></div><form id="systemSettingsForm" class="cyber-form"><label class="cyber-toggle"><input id="maintenanceMode" type="checkbox"> Bật chế độ bảo trì</label><textarea id="maintenanceMessage" rows="2" placeholder="Thông báo bảo trì"></textarea><label class="cyber-toggle"><input id="allowNewAccounts" type="checkbox" checked> Cho phép tạo tài khoản mới</label><button type="submit">Lưu thiết lập</button></form><div class="note" id="settingsMsg"></div></section>
 
-<section class="panel cyber-panel" id="activationKeyPanel">
- <div class="panel-head"><div><h2>🔑 Quản lý Key đăng ký</h2><div class="sub">Tạo Key 30 / 60 / 90 ngày hoặc 1 năm. Mỗi Key chỉ kích hoạt được một tài khoản.</div></div><button id="activationRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div>
- <form id="activationCreateForm" class="cyber-form">
-  <div class="field"><label>GÓI THỜI HẠN</label><select id="activationDuration"><option value="30">Key 30 ngày</option><option value="60">Key 60 ngày</option><option value="90">Key 90 ngày</option><option value="365">Key 1 năm</option></select></div>
-  <div class="field"><label>SỐ LƯỢNG KEY (1–100)</label><input id="activationCount" type="number" min="1" max="100" value="1" required></div>
-  <button id="activationCreateBtn" type="submit">＋ Tạo Key kích hoạt</button>
- </form>
- <div class="note" id="activationMsg"></div>
- <div id="activationCreated" class="panel hidden" style="margin-top:12px;padding:14px">
-  <div class="panel-head"><div><h3 style="margin:0">Key vừa tạo – hãy sao chép và gửi thành viên</h3><div class="sub">Key chỉ hiển thị đầy đủ một lần.</div></div><button id="activationCopy" type="button" class="btn-ghost btn-sm">Sao chép tất cả</button></div>
-  <textarea id="activationCreatedText" rows="5" readonly style="width:100%;font:12px ui-monospace,monospace"></textarea>
- </div>
- <div class="table-wrap" style="margin-top:14px"><table style="width:100%;min-width:620px"><thead><tr><th>Gói</th><th>Trạng thái</th><th>Ngày tạo</th><th>Email sử dụng</th><th>Thao tác</th></tr></thead><tbody id="activationKeyRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div>
-</section>
 
 </main></div>
 <script>
