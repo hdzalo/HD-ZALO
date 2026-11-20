@@ -1,5 +1,5 @@
 import express from "express";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -229,6 +229,136 @@ app.post("/auth/login", async (req, res) => {
     console.error("Login failed:", error);
     return res.status(500).json({ error: "Login service failed." });
   }
+});
+
+
+function activationKeyHash(value) {
+  return createHash("sha256").update(String(value).trim().toUpperCase()).digest("hex");
+}
+function makeActivationKey() {
+  return "ZL-" + randomBytes(12).toString("hex").toUpperCase().match(/.{1,4}/g).join("-");
+}
+
+// Public registration: an unused Admin-issued key is required for every account.
+app.post("/auth/register", async (req, res) => {
+  let reservedRef = null, registrationId = null, createdUser = null;
+  try {
+    initFirebase();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    const key = String(req.body?.key || "").trim().toUpperCase();
+    const referralCode = String(req.body?.referralCode || "").trim().toUpperCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email không hợp lệ." });
+    if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Mật khẩu phải có từ 6 đến 128 ký tự." });
+    if (!key) return res.status(400).json({ error: "Vui lòng nhập Key kích hoạt." });
+    const db = getFirestore(), keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
+    let referrerUid = null;
+    if (referralCode) {
+      const referrers = await db.collection("affiliateProfiles").where("code", "==", referralCode).limit(1).get();
+      if (referrers.empty) return res.status(400).json({ error: "Mã người giới thiệu không tồn tại." });
+      referrerUid = referrers.docs[0].id;
+    }
+    registrationId = randomBytes(16).toString("hex");
+    const reservation = await db.runTransaction(async tx => {
+      const snap = await tx.get(keyRef);
+      if (!snap.exists) throw new Error("KEY_NOT_FOUND");
+      const data = snap.data();
+      if (data.status !== "unused") throw new Error(data.status === "used" ? "KEY_ALREADY_USED" : "KEY_NOT_AVAILABLE");
+      tx.update(keyRef, { status: "processing", registrationId, reservedAt: FieldValue.serverTimestamp() });
+      return { durationDays: Number(data.durationDays), keyId: snap.id };
+    });
+    reservedRef = keyRef;
+    if (![30, 60, 90, 365].includes(reservation.durationDays)) throw new Error("KEY_PLAN_INVALID");
+    const auth = getAuth();
+    createdUser = await auth.createUser({ email, password, displayName: email.split("@")[0], emailVerified: false, disabled: false });
+    await auth.setCustomUserClaims(createdUser.uid, { role: "member", owner: false });
+    const expiresAt = new Date(Date.now() + reservation.durationDays * 86400000).toISOString();
+    const profile = {
+      uid: createdUser.uid, email, displayName: email.split("@")[0], role: "member",
+      status: "active", owner: false, online: false, durationDays: reservation.durationDays,
+      expiresAt, createdAt: FieldValue.serverTimestamp(), registrationKeyHash: keyRef.id,
+      ...(referrerUid ? { referredByUid: referrerUid, referralCode, referredAt: FieldValue.serverTimestamp() } : {})
+    };
+    await db.collection("users").doc(createdUser.uid).set(profile);
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(keyRef);
+      if (!snap.exists || snap.data().status !== "processing" || snap.data().registrationId !== registrationId) throw new Error("KEY_RESERVATION_LOST");
+      tx.update(keyRef, { status: "used", usedBy: createdUser.uid, usedEmail: email, usedAt: FieldValue.serverTimestamp(), registrationId: FieldValue.delete() });
+    });
+    await logRegistrationAudit(createdUser.uid, email, reservation.durationDays);
+    return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.", durationDays: reservation.durationDays, expiresAt });
+  } catch (error) {
+    if (createdUser) {
+      try { await getFirestore().collection("users").doc(createdUser.uid).delete(); } catch {}
+      try { await getAuth().deleteUser(createdUser.uid); } catch {}
+    }
+    if (reservedRef && registrationId) {
+      try {
+        await getFirestore().runTransaction(async tx => {
+          const snap = await tx.get(reservedRef);
+          if (snap.exists && snap.data().status === "processing" && snap.data().registrationId === registrationId) {
+            tx.update(reservedRef, { status: "unused", registrationId: FieldValue.delete(), reservedAt: FieldValue.delete() });
+          }
+        });
+      } catch (rollbackError) { console.error("Activation key reservation rollback failed:", rollbackError); }
+    }
+    const code = error.message || "";
+    const messages = {
+      KEY_NOT_FOUND: "Key kích hoạt không tồn tại.",
+      KEY_ALREADY_USED: "Key này đã được sử dụng.",
+      KEY_NOT_AVAILABLE: "Key đã bị thu hồi hoặc đang được xử lý.",
+      KEY_PLAN_INVALID: "Gói thời hạn của Key không hợp lệ.",
+      KEY_RESERVATION_LOST: "Key không còn khả dụng. Vui lòng thử lại."
+    };
+    if (error.code === "auth/email-already-exists") return res.status(409).json({ error: "Email này đã được đăng ký." });
+    if (messages[code]) return res.status(400).json({ error: messages[code] });
+    console.error("Registration failed:", error);
+    return res.status(500).json({ error: "Không thể tạo tài khoản lúc này. Vui lòng thử lại." });
+  }
+});
+
+async function logRegistrationAudit(uid, email, durationDays) {
+  try { await getFirestore().collection("adminAuditLogs").add({ actorUid: uid, actorEmail: email, action: "member_registered_by_key", details: { durationDays }, createdAt: FieldValue.serverTimestamp() }); } catch {}
+}
+
+app.get("/admin/activation-keys", requireUser, requireAdmin, async (_req, res) => {
+  try {
+    initFirebase();
+    const snap = await getFirestore().collection("activationKeys").orderBy("createdAt", "desc").limit(500).get();
+    return res.json({ ok: true, items: snap.docs.map(d => ({ id: d.id, ...toClientValue(d.data()) })) });
+  } catch (error) { console.error("List activation keys failed:", error); return res.status(500).json({ error: "Không thể tải danh sách Key." }); }
+});
+app.post("/admin/activation-keys", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const durationDays = Number(req.body?.durationDays), count = Number(req.body?.count || 1);
+    if (![30, 60, 90, 365].includes(durationDays)) return res.status(400).json({ error: "Chỉ hỗ trợ Key 30, 60, 90 hoặc 365 ngày." });
+    if (!Number.isInteger(count) || count < 1 || count > 100) return res.status(400).json({ error: "Số lượng Key phải từ 1 đến 100." });
+    const db = getFirestore(), batch = db.batch(), created = [];
+    for (let i = 0; i < count; i++) {
+      const key = makeActivationKey(), ref = db.collection("activationKeys").doc(activationKeyHash(key));
+      batch.set(ref, { durationDays, status: "unused", createdBy: req.user.uid, createdAt: FieldValue.serverTimestamp() });
+      created.push(key);
+    }
+    await batch.commit();
+    await logAdminAction(req, "activation_keys_created", "activationKeys", { durationDays, count });
+    return res.status(201).json({ ok: true, keys: created, durationDays, count });
+  } catch (error) { console.error("Create activation keys failed:", error); return res.status(500).json({ error: "Không thể tạo Key." }); }
+});
+app.delete("/admin/activation-keys/:id", requireUser, requireAdmin, async (req, res) => {
+  try {
+    initFirebase();
+    const ref = getFirestore().collection("activationKeys").doc(String(req.params.id || ""));
+    const result = await getFirestore().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error("Không tìm thấy Key.");
+      if (snap.data().status !== "unused") throw new Error("Chỉ có thể thu hồi Key chưa sử dụng.");
+      tx.update(ref, { status: "revoked", revokedAt: FieldValue.serverTimestamp(), revokedBy: req.user.uid });
+      return true;
+    });
+    await logAdminAction(req, "activation_key_revoked", req.params.id);
+    return res.json({ ok: result });
+  } catch (error) { return res.status(400).json({ error: error.message || "Không thể thu hồi Key." }); }
 });
 
 app.post("/auth/refresh", async (req, res) => {
