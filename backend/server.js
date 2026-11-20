@@ -233,6 +233,30 @@ app.post("/auth/login", async (req, res) => {
         }
         await marker.set({ completed: true, deleted: removed, completedAt: FieldValue.serverTimestamp() });
       }
+      // One-time removal of historical used renewal keys and obsolete alert records.
+      const historyMarker = db.collection("systemSettings").doc("adminHistoryCleanupV1");
+      const historyMarkerSnap = await historyMarker.get();
+      if (!historyMarkerSnap.exists) {
+        let removedUsedKeys = 0;
+        let removedAlerts = 0;
+        while (true) {
+          const oldUsedKeys = await db.collection("renewalKeys").where("status", "==", "used").limit(400).get();
+          if (oldUsedKeys.empty) break;
+          const batch = db.batch();
+          oldUsedKeys.docs.forEach(doc => batch.delete(doc.ref));
+          await batch.commit();
+          removedUsedKeys += oldUsedKeys.size;
+        }
+        while (true) {
+          const oldAlerts = await db.collection("systemAlerts").limit(400).get();
+          if (oldAlerts.empty) break;
+          const batch = db.batch();
+          oldAlerts.docs.forEach(doc => batch.delete(doc.ref));
+          await batch.commit();
+          removedAlerts += oldAlerts.size;
+        }
+        await historyMarker.set({ completed: true, removedUsedKeys, removedAlerts, completedAt: FieldValue.serverTimestamp() });
+      }
     }
     const activeDevices = isMemberRole(profile.role) && profile.owner !== true ? (await getMemberSessions(decoded.uid)).length : null;
     return res.json({
@@ -1125,18 +1149,6 @@ app.get("/admin/settings",requireUser,requirePermission("settings"),async(_req,r
 app.patch("/admin/settings",requireUser,requirePermission("settings"),async(req,res)=>{
  try{initFirebase();const patch={};if(typeof req.body?.maintenanceMode==="boolean")patch.maintenanceMode=req.body.maintenanceMode;if(typeof req.body?.maintenanceMessage==="string")patch.maintenanceMessage=req.body.maintenanceMessage.slice(0,500);if(typeof req.body?.allowNewAccounts==="boolean")patch.allowNewAccounts=req.body.allowNewAccounts;if(!Object.keys(patch).length)return res.status(400).json({error:"Không có thiết lập hợp lệ."});patch.updatedAt=FieldValue.serverTimestamp();patch.updatedBy=req.user.uid;await getFirestore().collection("systemSettings").doc("global").set(patch,{merge:true});await logAdminAction(req,"system_settings_updated", "global",{fields:Object.keys(patch)});return res.json({ok:true,settings:toClientValue(patch)});}
  catch(e){console.error("Settings update failed:",e);return res.status(500).json({error:"Không lưu được thiết lập."});}
-});
-async function runExpiryAlerts(){
- initFirebase();const db=getFirestore(),now=Date.now(),end=now+7*86400000,snap=await db.collection("users").get();let batch=db.batch(),count=0,pending=0;
- for(const doc of snap.docs){const u=doc.data();if(!["member","trial"].includes(u.role)||u.owner===true||!u.expiresAt)continue;const expiry=new Date(u.expiresAt).getTime();if(!Number.isFinite(expiry)||expiry<=now||expiry>end)continue;const day=new Date(expiry).toISOString().slice(0,10),ref=db.collection("systemAlerts").doc(doc.id+"_"+day);const existing=await ref.get();if(existing.exists)continue;batch.set(ref,{uid:doc.id,email:u.email||null,expiresAt:u.expiresAt,daysLeft:Math.ceil((expiry-now)/86400000),createdAt:FieldValue.serverTimestamp(),type:"member_expiring"});count++;pending++;if(pending>=400){await batch.commit();batch=db.batch();pending=0;}}
- if(pending)await batch.commit();return count;
-}
-// Automatic expiry scan every six hours; the admin endpoint also triggers an immediate scan.
-setTimeout(()=>runExpiryAlerts().catch(error=>console.error("Initial expiry scan failed:",error)),15000);
-setInterval(()=>runExpiryAlerts().catch(error=>console.error("Scheduled expiry scan failed:",error)),6*60*60*1000);
-app.get("/admin/alerts",requireUser,requirePermission("alerts"),async(_req,res)=>{
- try{const created=await runExpiryAlerts();const snap=await getFirestore().collection("systemAlerts").orderBy("createdAt","desc").limit(100).get();return res.json({ok:true,created,items:snap.docs.map(safeDoc)});}
- catch(e){console.error("Expiry alerts failed:",e);return res.status(500).json({error:"Không kiểm tra được cảnh báo tự động."});}
 });
 app.get("/admin/backup",requireUser,requirePermission("backup"),async(_req,res)=>{
  try{initFirebase();const db=getFirestore(),names=["users","servicePlans","systemSettings","announcements","supportTickets"],data={format:"zylozalo-backup-v1",createdAt:new Date().toISOString(),collections:{}};for(const name of names){const snap=await db.collection(name).get();data.collections[name]=snap.docs.map(d=>({id:d.id,data:toClientValue(d.data())}));}return res.json({ok:true,backup:data});}
