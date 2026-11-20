@@ -52,6 +52,9 @@
     #hdz-license-card button{width:100%;margin-top:10px;padding:12px;border:1px solid #fff;border-radius:10px;background:#f5f5f5;color:#090909;font-weight:850;cursor:pointer;box-shadow:0 0 7px #fff9,0 0 16px #fff4;transition:.18s}
     #hdz-license-card button:hover{background:#fff;box-shadow:0 0 10px #fff,0 0 23px #fff8;transform:translateY(-1px)}
     #hdz-license-card button:disabled{opacity:.55;cursor:wait;transform:none}
+    #hdz-license-card .hdz-link-button{background:transparent!important;color:#397fb0!important;border:0!important;box-shadow:none!important;padding:8px 4px!important;margin-top:8px!important;font-weight:750!important}
+    #hdz-license-card .hdz-link-button:hover{background:rgba(120,188,233,.10)!important;transform:none!important;box-shadow:none!important}
+    #hdz-register-view[hidden],#hdz-login-view[hidden]{display:none!important}
     #hdz-license-msg{min-height:22px;color:#eee;margin-top:10px;line-height:1.5;white-space:pre-line}
     #hdz-license-meta{font-size:11px;color:#aaa;margin-top:12px;line-height:1.5}
   `;
@@ -114,7 +117,7 @@
   `;
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
-  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2 class="hd-brand-glow">HD ZALO</h2></div></div><p>ĐĂNG NHẬP HỆ THỐNG</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
+  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2 class="hd-brand-glow">HD ZALO</h2></div></div><section id="hdz-login-view"><p>ĐĂNG NHẬP HỆ THỐNG</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><button id="hdz-show-register" type="button" class="hdz-link-button">Chưa có tài khoản? Đăng ký ngay</button></section><section id="hdz-register-view" hidden><p>ĐĂNG KÝ TÀI KHOẢN</p><form id="hdz-register-form"><input id="hdz-register-email" type="email" placeholder="Email tài khoản" autocomplete="email" required><input id="hdz-register-password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="new-password" minlength="6" required><input id="hdz-register-confirm" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6" required><input id="hdz-register-key" type="text" placeholder="Key kích hoạt do Admin cấp" autocomplete="off" required><input id="hdz-register-referral" type="text" placeholder="Mã giới thiệu (không bắt buộc)" autocomplete="off"><button id="hdz-register-submit" type="submit">Tạo tài khoản</button></form><button id="hdz-show-login" type="button" class="hdz-link-button">Đã có tài khoản? Đăng nhập</button></section><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
   document.documentElement.append(shield);
   const $ = id => document.getElementById(id);
   const say = value => { $("hdz-license-msg").textContent = value || ""; };
@@ -238,7 +241,7 @@
       meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
       const successToast = document.createElement("div");
       successToast.id = "hdz-login-success-toast";
-      successToast.textContent = "Đăng nhập thành công – Thiết bị đã đăng nhập " + (Number(d.activeDevices || 1)) + "/" + (Number(d.deviceLimit || 5));
+      successToast.textContent = "HD ZALO đã xác thực phiên đăng nhập.";
       successToast.style.cssText = "position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 28px);padding:13px 18px;border:1px solid #22c55e;border-radius:12px;background:#ecfdf5;color:#166534;box-shadow:0 10px 30px #0003;font:700 13px/1.5 Inter,Segoe UI,Arial,sans-serif;text-align:center";
       document.documentElement.append(successToast);
       setTimeout(() => successToast.remove(), 6500); return true;
@@ -258,6 +261,41 @@
       say(first.message); return false;
     }
   }
+  const showLoginView = () => { $("hdz-login-view").hidden = false; $("hdz-register-view").hidden = true; say(""); };
+  const showRegisterView = () => { $("hdz-login-view").hidden = true; $("hdz-register-view").hidden = false; say(""); };
+  $("hdz-show-register").addEventListener("click", showRegisterView);
+  $("hdz-show-login").addEventListener("click", showLoginView);
+  $("hdz-register-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = $("hdz-register-form"), button = $("hdz-register-submit");
+    const email = $("hdz-register-email").value.trim().toLowerCase();
+    const password = $("hdz-register-password").value;
+    const confirmPassword = $("hdz-register-confirm").value;
+    const key = $("hdz-register-key").value.trim().toUpperCase();
+    const referralCode = $("hdz-register-referral").value.trim().toUpperCase();
+    if (password !== confirmPassword) { say("Mật khẩu nhập lại không khớp."); return; }
+    if (password.length < 6) { say("Mật khẩu phải có ít nhất 6 ký tự."); return; }
+    button.disabled = true; say("Đang kiểm tra Key và tạo tài khoản...");
+    try {
+      const response = await fetch(API + "/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, key, ...(referralCode ? { referralCode } : {}) })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Đăng ký thất bại.");
+      $("hdz-license-email").value = email;
+      $("hdz-license-password").value = "";
+      form.reset();
+      showLoginView();
+      say(data.message || "Tạo tài khoản thành công. Hãy đăng nhập.");
+      $("hdz-license-password").focus();
+    } catch (error) {
+      say(error.message || "Không thể kết nối máy chủ.");
+    } finally {
+      button.disabled = false;
+    }
+  });
   $("hdz-license-form").addEventListener("submit", async e => {
     e.preventDefault();
     try {
