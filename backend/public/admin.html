@@ -631,6 +631,54 @@ button{border-radius:8px;padding:9px 12px}
 input,select{border-radius:8px;padding:9px 10px}
 @media(max-width:700px){.shell{padding:14px 10px 30px}.cards{gap:8px}.card{padding:12px;min-height:92px}.panel{padding:13px}.topbar{margin-bottom:16px}.metric{font-size:22px}}
 
+
+/* ===== COREUI-INSPIRED ZYLOZALO ADMIN LAYOUT ===== */
+:root{color-scheme:light;--bg:#eef2f7;--panel:#fff;--line:#dce4ee;--text:#263445;--muted:#78879a;--accent:#6f42c1}
+html{scroll-behavior:smooth}
+body{background:#eef2f7!important;color:#263445!important;font-family:Inter,"Segoe UI",Arial,sans-serif!important}
+.shell{max-width:none!important;width:100%;padding:0 24px 36px!important}
+.topbar{position:sticky;top:0;z-index:50;background:#fff!important;margin:0 -24px 22px!important;padding:12px 24px!important;border-bottom:1px solid #dce4ee!important;box-shadow:0 2px 8px #24364b0b}
+.brandmark{background:linear-gradient(145deg,#7045c6,#4c2d91)!important;color:#fff!important;border:0!important}
+.brandname,.topbar .brandname{color:#263445!important}
+.topbar .brandname small{color:#8996a8!important}
+.topright .live{color:#64748b!important}
+#login.login-split{margin:6vh auto 36px!important;box-shadow:0 18px 55px #25334a18!important}
+#app{min-height:calc(100vh - 78px)}
+#adminWorkspace{display:grid!important;grid-template-columns:245px minmax(0,1fr)!important;gap:22px!important;align-items:start!important}
+#adminSidebar{position:sticky!important;top:82px!important;align-self:start!important;display:grid!important;gap:10px!important;min-width:0!important;padding:14px!important;background:#202b38!important;border-radius:12px!important;min-height:calc(100vh - 105px)!important;box-shadow:0 8px 22px #1b2a3a18!important}
+#adminSidebar #executiveNav,#adminSidebar #cyberNav{display:grid!important;gap:7px!important;margin:0!important;padding:8px 4px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#adminSidebar .sidebar-label{padding:8px 10px!important;color:#91a0b2!important;font-size:10px!important;letter-spacing:1.2px!important}
+#adminSidebar #executiveNav a,#adminSidebar #cyberNav .cyber-nav-links a{display:flex!important;align-items:center!important;min-height:39px!important;padding:9px 12px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#dce5ef!important;text-decoration:none!important;font-size:12px!important;font-weight:650!important}
+#adminSidebar #executiveNav a:hover,#adminSidebar #cyberNav .cyber-nav-links a:hover{background:#344355!important;color:#fff!important}
+#adminSidebar #cyberNav .cyber-nav-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;padding:10px!important;border:0!important;background:transparent!important;color:#9eabc0!important;font-size:10px!important;letter-spacing:1px!important}
+#adminSidebar #cyberNav .cyber-nav-links,#adminSidebar #cyberNav .cyber-nav-links.hidden{display:grid!important;grid-template-columns:1fr!important;gap:3px!important;padding:4px 0!important}
+#adminContent{min-width:0!important}
+#adminContent>.heading{margin:4px 0 20px!important;padding:8px 0 16px!important;border-bottom:1px solid #dce4ee!important}
+#adminContent h1,#adminContent h2{color:#263445!important}
+#adminContent .sub,#adminContent .note{color:#7c8a9b!important}
+#adminContent .panel,#adminContent .executive-panel,#adminContent .cyber-panel{background:#fff!important;border:1px solid #dce4ee!important;border-radius:10px!important;box-shadow:0 3px 12px #24364b0a!important;color:#263445!important}
+#adminContent .panel-head{border-bottom:1px solid #e7edf4!important}
+#adminContent .card,#adminContent .executive-stat,#adminContent .security-item,#adminContent .cyber-kpi{border:1px solid #e1e8f0!important;border-radius:9px!important;box-shadow:0 3px 10px #24364b0a!important}
+#adminContent .cards{gap:14px!important}
+#adminContent .cards .card:nth-child(4n+1){background:linear-gradient(140deg,#20a8d8,#168fc4)!important;color:#fff!important}
+#adminContent .cards .card:nth-child(4n+2){background:linear-gradient(140deg,#62c1d5,#36a9c4)!important;color:#fff!important}
+#adminContent .cards .card:nth-child(4n+3){background:linear-gradient(140deg,#f7c928,#e8a900)!important;color:#fff!important}
+#adminContent .cards .card:nth-child(4n){background:linear-gradient(140deg,#f16d72,#df515d)!important;color:#fff!important}
+#adminContent .cards .card .metric-label,#adminContent .cards .card .metric-foot{color:#ffffffd9!important}
+#adminContent .cards .card .metric{color:#fff!important}
+#adminContent table{background:#fff!important;color:#344256!important;border-collapse:separate!important;border-spacing:0!important}
+#adminContent thead th{background:#eaf3fc!important;color:#38658d!important;border-bottom:1px solid #cfe0f1!important;font-size:10px!important;letter-spacing:.55px!important}
+#adminContent tbody td{background:#fff!important;color:#42536a!important;border-bottom:1px solid #edf1f5!important}
+#adminContent input,#adminContent select,#adminContent textarea{background:#fff!important;color:#263445!important;border:1px solid #d6e0eb!important;border-radius:7px!important}
+#adminContent input::placeholder,#adminContent textarea::placeholder{color:#9aa7b6!important}
+#adminContent button{border-radius:7px!important}
+#adminContent .btn-ghost{background:#f1f5f9!important;border:1px solid #d7e1ec!important;color:#42536a!important}
+#adminContent .btn-danger{background:#fff0f1!important;border:1px solid #f4c6cb!important;color:#bd3546!important}
+#adminContent .pill{border-radius:20px!important}
+@media(max-width:900px){#adminWorkspace{grid-template-columns:1fr!important}#adminSidebar{position:static!important;min-height:0!important;order:-1!important;grid-template-columns:1fr!important}#adminSidebar #executiveNav,#adminSidebar #cyberNav .cyber-nav-links{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:600px){.shell{padding:0 12px 24px!important}.topbar{margin:0 -12px 14px!important;padding:10px 12px!important}#adminSidebar #executiveNav,#adminSidebar #cyberNav .cyber-nav-links{grid-template-columns:1fr!important}}
+/* ===== END COREUI-INSPIRED LAYOUT ===== */
+
 </style>
 </head>
 <body><div class="shell">
@@ -720,16 +768,16 @@ input,select{border-radius:8px;padding:9px 10px}
 </main></div>
 <script>
 
-// Chia bố cục thành cột nội dung và sidebar phải trong luồng trang, không dùng hộp fixed nổi.
+// Bố cục Control Center: sidebar trái, nội dung chính bên phải.
 const adminApp=document.getElementById("app");
 if(adminApp&&!document.getElementById("adminWorkspace")){
  const workspace=document.createElement("div");workspace.id="adminWorkspace";
  const content=document.createElement("div");content.id="adminContent";
  const sidebar=document.createElement("aside");sidebar.id="adminSidebar";sidebar.setAttribute("aria-label","Điều hướng quản trị");
  [...adminApp.children].forEach(node=>{if(node.id==="executiveNav"||node.id==="cyberNav")sidebar.append(node);else content.append(node);});
- workspace.append(content,sidebar);adminApp.append(workspace);
+ workspace.append(sidebar,content);adminApp.append(workspace);
 }
-const API=location.origin;let token=sessionStorage.getItem("hdz_token")||"",currentUser=null,cachedUsers=[];
+const API=location.origin;sessionStorage.removeItem("hdz_token");let token="",currentUser=null,cachedUsers=[];
 const $=id=>document.getElementById(id);
 async function request(path,options={}){const headers={...(options.headers||{}),"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:"Phản hồi máy chủ không hợp lệ."}));if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
 const PERMISSION_LABELS={admins:"Quản lý Admin",announcements:"Thông báo",monitor:"Giám sát",settings:"Thiết lập"};
@@ -893,7 +941,7 @@ async function cleanupBhytKeys(){
  }catch(e){return "Chưa dọn được dữ liệu Key BHYT: "+e.message;}
 }
 async function loadUsers(){ $("listMsg").textContent="Đang đồng bộ dữ liệu…";try{const d=await request("/admin/users");cachedUsers=d.users||[];renderUsers();renderStats();$("listMsg").textContent="Đã cập nhật dữ liệu từ API.";}catch(e){$("listMsg").textContent=e.message;}}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Đang xác thực…";try{const d=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});token=d.token;sessionStorage.setItem("hdz_token",token);$("password").value="";const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Tài khoản không có quyền quản trị.");showApp(me.user);if(me.user.owner===true){const cleanupMsg=await cleanupBhytKeys();await loadUsers();await Promise.all([loadSecurity(),loadRenewalKeys()]);$("listMsg").textContent=cleanupMsg;}}catch(err){token="";sessionStorage.removeItem("hdz_token");showLogin(err.message);}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Đang xác thực…";try{const d=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("email").value,password:$("password").value})});token=d.token;$("password").value="";const me=await request("/auth/me");if(me.user.role!=="admin")throw new Error("Tài khoản không có quyền quản trị.");showApp(me.user);if(me.user.owner===true){const cleanupMsg=await cleanupBhytKeys();await loadUsers();await Promise.all([loadSecurity(),loadRenewalKeys()]);$("listMsg").textContent=cleanupMsg;}}catch(err){token="";sessionStorage.removeItem("hdz_token");showLogin(err.message);}});
 $("createForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("createBtn");b.disabled=true;$("createdResults").classList.add("hidden");$("createMsg").textContent="Đang tạo tài khoản…";try{const accountType=$("accountType").value,username=$("newUsername").value.trim(),password=$("newPassword").value;let d,rows=[],durationText="12 tiếng";if(accountType==="admin"){if(password.length<12)throw new Error("Mật khẩu Admin phải có ít nhất 12 ký tự.");const email=(username+"@gmail.com").toLowerCase();const permissions=Object.keys(PERMISSION_LABELS).filter(k=>k!=="admins");d=await request("/admin/admins",{method:"POST",body:JSON.stringify({email,displayName:username,password,permissions})});rows=[{email:d.email,expiresAt:null}];durationText="Admin · không giới hạn";}else{d=await request("/admin/users",{method:"POST",body:JSON.stringify({usernameBase:username,count:1,password,accountType:"trial"})});rows=d.users||[];}const output=rows.map(u=>u.email+"\nLoại tài khoản : "+durationText+"\nNgày hết hạn : "+(u.expiresAt?new Date(u.expiresAt).toLocaleString("vi-VN"):"Không giới hạn")+"\nMật khẩu : "+password).join("\n\n");$("createdText").value=output;$("createdResults").classList.toggle("hidden",rows.length===0);$("createMsg").textContent=accountType==="admin"?"Đã tạo tài khoản Admin thành công.":"Tạo thành công "+rows.length+"/1 tài khoản dùng thử."+(d.errors?.length?" Có "+d.errors.length+" tài khoản lỗi.":"");await loadUsers();}catch(err){$("createMsg").textContent=err.message;}finally{b.disabled=false;}});
 $("copyCreated").addEventListener("click",async()=>{const text=$("createdText").value;try{await navigator.clipboard.writeText(text);$("copyCreated").textContent="Đã sao chép!";}catch{$("createdText").select();document.execCommand("copy");$("copyCreated").textContent="Đã sao chép!";}setTimeout(()=>$("copyCreated").textContent="Sao chép tất cả",1800);});
 $("accountType").addEventListener("change",()=>{const type=$("accountType").value,trial=type==="trial",password=$("newPassword");$("durationWrap").classList.add("hidden");$("createGrid").classList.toggle("trial",trial);password.minLength=type==="admin"?12:6;password.placeholder=type==="admin"?"Mật khẩu Admin (ít nhất 12 ký tự)":"Mật khẩu dùng thử (ít nhất 6 ký tự)";$("createMsg").textContent=type==="admin"?"Tài khoản Admin sẽ được cấp quyền quản trị module.":"Tài khoản dùng thử có thời hạn 12 tiếng.";});$("accountType").dispatchEvent(new Event("change"));
