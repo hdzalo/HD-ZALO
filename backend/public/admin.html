@@ -755,6 +755,53 @@ body{background:#090a0c!important;color:#f2f4f6!important}
 
 /* Single-module navigation: hide all unselected admin sections. */
 .admin-view-hidden{display:none!important}
+
+/* ===== ZYLOZALO / OBSIDIAN LOGIN CARD ===== */
+#login{
+  max-width:448px;
+  margin:9vh auto;
+  padding:34px;
+  position:relative;
+  overflow:hidden;
+  color:#f4f4f5;
+  background:linear-gradient(155deg,#171719 0%,#0b0b0d 58%,#101012 100%)!important;
+  border:1px solid #343438!important;
+  border-radius:22px;
+  box-shadow:0 28px 90px #000b,0 0 0 1px #ffffff08,inset 0 1px #ffffff0c!important;
+}
+#login:before{
+  content:"";position:absolute;inset:0 0 auto;height:3px;width:100%;
+  background:linear-gradient(90deg,#777,#eee 48%,#555);
+  border-radius:22px 22px 0 0;pointer-events:none;
+}
+#login:after{
+  content:"ZY";position:absolute;right:18px;top:15px;
+  color:#ffffff08;font-size:78px;font-weight:950;letter-spacing:-9px;
+  line-height:1;pointer-events:none;
+}
+#login h1{position:relative;color:#fafafa!important;font-size:27px;letter-spacing:-1px;margin:0 0 8px}
+#login .sub{position:relative;color:#99999f!important;max-width:330px}
+#login form{position:relative;display:grid;gap:14px;margin-top:26px}
+#login .field label{color:#b7b7bd!important;font-size:10px;letter-spacing:.11em}
+#login input{
+  min-height:48px;padding:13px 14px;
+  color:#f4f4f5!important;background:#09090b!important;
+  border:1px solid #343438!important;border-radius:11px;
+  box-shadow:inset 0 1px 2px #0008!important;
+}
+#login input::placeholder{color:#68686f!important}
+#login input:focus{border-color:#aaa!important;box-shadow:0 0 0 3px #ffffff12!important}
+#login button{
+  min-height:49px;margin-top:5px;border-radius:11px;
+  color:#09090b!important;background:linear-gradient(180deg,#f5f5f5,#c9c9cc)!important;
+  border:1px solid #fff!important;font-weight:850;letter-spacing:.01em;
+  box-shadow:0 8px 24px #0008,inset 0 1px #fff!important;
+}
+#login button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#login #loginMsg{color:#d0d0d4!important;min-height:16px;font-size:11px}
+#login .login-security,#login .login-foot{position:relative;color:#77777e!important}
+@media(max-width:620px){#login{margin:7vh 4px;padding:26px 22px;border-radius:18px}}
+
 </style>
 </head>
 <body><div class="shell">
