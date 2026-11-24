@@ -956,7 +956,7 @@ body:has(#login:not(.hidden)) #login.login-split{
 </style>
 </head>
 <body><div class="shell">
-<header class="topbar"><div class="brand"><div class="brandname">ZyLo Extensions<small>QUẢN LÝ MÁY CHỦ</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION · TRẠNG THÁI API: ĐANG KẾT NỐI</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
+<header class="topbar"><div class="brand"><div class="brandname">ZyLo Extensions<small>QUẢN LÝ MÁY CHỦ</small></div></div><div class="topright"><div class="live"><i class="dot"></i> <span id="apiConnectionText">Kết nối API: Đang kết nối...</span></div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
 <section id="login" class="panel login-split">
  <div class="login-visual">
   <div class="login-orb orb-one"></div><div class="login-orb orb-two"></div>
@@ -1374,5 +1374,14 @@ $("renewalClearUsed")?.addEventListener("click",async()=>{
  finally{btn.disabled=false;btn.textContent="Xóa lịch sử đã sử dụng";}
 });
 $("renewalCopy")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("renewalCreatedText").value);$("renewalMsg").textContent="Đã sao chép Key gia hạn.";}catch{$("renewalCreatedText").select();document.execCommand("copy");$("renewalMsg").textContent="Đã sao chép Key gia hạn.";}});
+
+const apiConnectionMessages=["Kết nối API: Đang kết nối...","Đang kết nối máy chủ API...","Đang đồng bộ API..."];
+let apiConnectionMessageIndex=0;
+setInterval(()=>{
+ const statusText=document.getElementById("apiConnectionText");
+ if(!statusText)return;
+ apiConnectionMessageIndex=(apiConnectionMessageIndex+1)%apiConnectionMessages.length;
+ statusText.textContent=apiConnectionMessages[apiConnectionMessageIndex];
+},3000);
 
 </script></body></html>
