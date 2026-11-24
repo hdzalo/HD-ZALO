@@ -601,6 +601,67 @@ body{background:#0b1018!important;color:#e6ebf2!important}
  #adminSidebar{grid-column:1!important;grid-row:1!important}
  #adminContent{grid-column:1!important;grid-row:2!important}
 }
+
+/* ===== ZYLOZALO DARK MONOCHROME CONTROL CENTER ===== */
+:root{
+ color-scheme:dark;
+ --bg:#090a0c;--panel:#141619;--panel2:#1b1e22;--line:#2b2f34;
+ --text:#f1f3f5;--muted:#9ba1a9;--blue:#d5d9df;--green:#72d69a;
+ --red:#e58b91;--amber:#d7bd79;
+}
+html,body{background:#090a0c!important;color:#f1f3f5!important}
+body{background:radial-gradient(ellipse at 55% -25%,#25292e 0,transparent 42%),#090a0c!important;color:#f1f3f5!important}
+.shell{max-width:1800px!important;padding:18px 22px 42px!important}
+.topbar{background:#101214!important;border-bottom:1px solid #292d32!important;padding:13px 18px!important;border-radius:10px!important;margin-bottom:20px!important}
+.brandmark{background:#25292e!important;border:1px solid #41464d!important;color:#fff!important;box-shadow:none!important}
+.brandname,.brandname small{color:#f0f2f4!important}
+.brandname small{opacity:.58!important}
+.live{color:#c3c8ce!important}
+#adminWorkspace{display:grid!important;grid-template-columns:238px minmax(0,1fr)!important;gap:18px!important;align-items:start!important}
+#adminSidebar{grid-column:1!important;grid-row:1!important;position:sticky!important;top:14px!important;width:238px!important;max-height:calc(100vh - 28px)!important;overflow-y:auto!important;align-self:start!important;display:flex!important;flex-direction:column!important;gap:10px!important}
+#adminContent{grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important}
+#adminSidebar #executiveNav,#adminSidebar #cyberNav{background:#121518!important;border:1px solid #292e33!important;border-radius:10px!important;padding:12px!important;box-shadow:none!important}
+#adminSidebar #executiveNav a,#adminSidebar #cyberNav .cyber-nav-links a{background:transparent!important;border:1px solid transparent!important;color:#c7cbd0!important;border-radius:7px!important;font-size:12px!important;font-weight:650!important;min-height:39px!important}
+#adminSidebar #executiveNav a:hover,#adminSidebar #executiveNav a.active,#adminSidebar #cyberNav .cyber-nav-links a:hover{background:#2a2e33!important;color:#fff!important;border-color:#393e44!important}
+#adminSidebar #cyberNav .cyber-nav-toggle{color:#9299a1!important}
+#adminSidebar #cyberNav .cyber-nav-links,#adminSidebar #cyberNav .cyber-nav-links.hidden{display:grid!important;grid-template-columns:1fr!important;gap:3px!important}
+#adminContent .panel,#adminContent .executive-panel,#adminContent .cyber-panel{background:#14171a!important;border:1px solid #2b3035!important;border-radius:10px!important;box-shadow:0 8px 24px #0003!important;color:#edf0f2!important}
+#adminContent .panel-head{border-bottom:1px solid #2a2e33!important}
+#adminContent .card{background:linear-gradient(145deg,#1b1e22,#141619)!important;border:1px solid #30353b!important;border-radius:10px!important;box-shadow:none!important}
+#adminContent .card:after{background:#fff06!important}
+#adminContent .metric-label,#adminContent .metric-foot,#adminContent .sub,#adminContent .note{color:#9da4ac!important}
+#adminContent .metric,#adminContent h1,#adminContent h2,#adminContent h3,#adminContent h4{color:#f3f4f6!important}
+#adminContent .metric.blue,#adminContent .metric.green,#adminContent .metric.amber,#adminContent .metric.red{color:#f0f2f4!important}
+#adminContent .executive-stat,#adminContent .security-item,#adminContent .cyber-kpi{background:#1b1e22!important;border:1px solid #30353a!important;color:#eceff1!important;box-shadow:none!important}
+#adminContent .executive-stat strong{color:#f4f5f6!important}
+#adminContent table{background:#14171a!important;color:#e8eaed!important;border-color:#30353a!important}
+#adminContent thead th{background:#24282d!important;color:#d8dce1!important;border-bottom:1px solid #3a4047!important}
+#adminContent tbody td{background:#15181b!important;color:#d4d8dd!important;border-bottom:1px solid #292e33!important}
+#adminContent tbody tr:hover td{background:#202429!important}
+#adminContent input,#adminContent select,#adminContent textarea{background:#101316!important;color:#f1f3f5!important;border:1px solid #363c43!important;box-shadow:none!important}
+#adminContent input::placeholder,#adminContent textarea::placeholder{color:#777f88!important}
+#adminContent button{background:#e4e7eb!important;color:#171a1d!important;border:1px solid #e4e7eb!important;border-radius:7px!important;box-shadow:none!important;transform:none!important}
+#adminContent button:hover{background:#fff!important;filter:none!important}
+#adminContent .btn-ghost{background:#24282d!important;color:#e2e5e9!important;border:1px solid #3a4047!important}
+#adminContent .btn-danger{background:#342326!important;color:#f0b7bd!important;border:1px solid #684047!important}
+#adminContent .pill{border-radius:20px!important}
+#adminContent a{color:#d5d9df}
+#adminContent .cyber-form .cyber-toggle,#adminContent .permission-option{background:#1b1f23!important;border-color:#343a40!important;color:#d8dce1!important}
+#adminContent input[type=checkbox],#adminContent input[type=radio]{accent-color:#d9dde2!important}
+@media(max-width:900px){
+ .shell{padding:12px!important}
+ #adminWorkspace{grid-template-columns:minmax(0,1fr)!important}
+ #adminSidebar{grid-column:1!important;grid-row:1!important;position:static!important;width:100%!important;max-height:none!important;display:grid!important;grid-template-columns:1fr 1fr!important}
+ #adminContent{grid-column:1!important;grid-row:2!important}
+}
+@media(max-width:560px){
+ #adminSidebar{grid-template-columns:1fr!important}
+ #adminSidebar #executiveNav{display:grid!important;grid-template-columns:1fr 1fr!important}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(min-width:901px){#adminWorkspace{grid-template-columns:238px minmax(0,1fr)!important}#adminSidebar{grid-column:1!important}#adminContent{grid-column:2!important}}
+/* ===== END DARK MONOCHROME CONTROL CENTER ===== */
+
 </style>
 </head>
 <body><div class="shell">
