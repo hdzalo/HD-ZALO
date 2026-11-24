@@ -918,6 +918,34 @@ body:has(#login:not(.hidden)){
  #login .login-form-side{padding:29px 22px!important}
 }
 
+
+
+/* ===== LOGIN CARD CENTERING FIX ===== */
+body:has(#login:not(.hidden)) .shell{
+ min-height:100vh!important;
+ min-height:100svh!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ padding:28px 24px!important;
+}
+body:has(#login:not(.hidden)) .shell>.topbar{
+ display:none!important;
+}
+body:has(#login:not(.hidden)) #login.login-split{
+ margin:0 auto!important;
+ align-self:center!important;
+}
+@media(max-width:620px){
+ body:has(#login:not(.hidden)) .shell{
+  padding:18px 12px!important;
+ }
+ body:has(#login:not(.hidden)) #login.login-split{
+  width:100%!important;
+  margin:0 auto!important;
+ }
+}
+
 </style>
 </head>
 <body><div class="shell">
