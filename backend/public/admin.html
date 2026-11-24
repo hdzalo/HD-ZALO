@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f3f5f8"><title>ZyloZalo • Control Center</title>
+<meta name="theme-color" content="#f3f5f8"><title>ZyLo Extensions • Quản Lý Máy Chủ</title>
 <style>
 :root{color-scheme:dark;--bg:#080b12;--panel:#101722;--panel2:#141e2b;--line:#263447;--text:#edf3fb;--muted:#8b9bb0;--blue:#8bbcff;--green:#55d6a3;--red:#ff7e8b;--amber:#f5c66b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -18%,#1c3652 0,transparent 40%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -956,7 +956,7 @@ body:has(#login:not(.hidden)) #login.login-split{
 </style>
 </head>
 <body><div class="shell">
-<header class="topbar"><div class="brand"><div class="brandmark">ZY</div><div class="brandname">ZyloZalo<small>CONTROL CENTER / ADMIN</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
+<header class="topbar"><div class="brand"><div class="brandname">ZyLo Extensions<small>QUẢN LÝ MÁY CHỦ</small></div></div><div class="topright"><div class="live"><i class="dot"></i> API CONNECTION · TRẠNG THÁI API: ĐANG KẾT NỐI</div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
 <section id="login" class="panel login-split">
  <div class="login-visual">
   <div class="login-orb orb-one"></div><div class="login-orb orb-two"></div>
@@ -1038,7 +1038,7 @@ body:has(#login:not(.hidden)) #login.login-split{
   <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo email hoặc UID…"><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="admin">Admin</option><option value="member">Thành viên</option><option value="trial">Dùng thử</option></select><select id="statusFilter"><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option><option value="expired">Hết hạn</option></select><span class="count" id="filteredCount"></span></div>
   <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="7" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> Mỗi tài khoản được đăng nhập tối đa theo số lượng Chrome do Admin thiết lập (mặc định 5 Chrome). Không giới hạn IP; có thể đăng nhập từ các mạng khác nhau.</div><div id="listMsg" class="note"></div>
  </section>
-<nav class="executive-nav" id="executiveNav"><div class="sidebar-label">OWNER CONTROL</div><a class="active" href="#controlDashboard">⌂ <span>Tổng quan</span></a><a href="#legacyUsersPanel">♙ <span>Thành viên</span></a><a href="#renewalKeyPanel">⚿ <span>Quản lý KEY</span></a><a href="#renewalKeyPanel">↻ <span>Gia hạn</span></a><a href="#cyberAffiliate">♧ <span>Affiliate</span></a><a href="#cyberAffiliate">▣ <span>Rút tiền</span></a><a href="#cyberMonitor">▤ <span>Nhật ký / Giám sát</span></a><a href="#cyberSettings">⚙ <span>Thiết lập</span></a><a href="#adminSecurity">♢ <span>Bảo mật quản trị</span></a></nav><nav class="cyber-nav hidden" id="cyberNav"><div class="cyber-nav-links" id="cyberNavLinks"><a href="#cyberBroadcast">Thông báo</a><a href="#cyberBackup">Sao lưu & khôi phục</a><a href="#cyberMonitor">Giám sát hệ thống</a></div></nav><section class="panel executive-panel" id="adminSecurity"><div class="panel-head"><div><h2>Bảo mật quản trị</h2><div class="sub">Trạng thái tài khoản Owner và đổi mật khẩu.</div></div><span class="pill info">OWNER SECURITY</span></div><div class="security-grid" id="securityInfo"></div><form id="securityPasswordForm" class="security-form"><div><label>MẬT KHẨU HIỆN TẠI</label><input id="currentAdminPassword" type="password" required autocomplete="current-password"></div><div><label>MẬT KHẨU MỚI (ÍT NHẤT 12 KÝ TỰ)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password"></div><button id="changeAdminPassword" type="submit">Đổi mật khẩu</button></form><div class="note" id="securityMsg"></div></section>
+<nav class="executive-nav" id="executiveNav"><div class="sidebar-label">OWNER CONTROL</div><a class="active" href="#controlDashboard">⌂ <span>Tổng quan</span></a><a href="#legacyUsersPanel">♙ <span>Quản Lí Thành Viên</span></a><a href="#renewalKeyPanel">⚿ <span>Quản Lí Key</span></a><a href="#cyberAffiliate">♧ <span>Quản Lí Tiếp Thị</span></a><a href="#cyberMonitor">▤ <span>Quản Lí Máy Chủ</span></a><a href="#cyberSettings">⚙ <span>Thiết Lập Hệ Thống</span></a><a href="#adminSecurity">♢ <span>Quản Lý Bảo Mật</span></a></nav><nav class="cyber-nav hidden" id="cyberNav"><div class="cyber-nav-links" id="cyberNavLinks"><a href="#cyberBroadcast">Thông báo</a><a href="#cyberBackup">Sao lưu & khôi phục</a></div></nav><section class="panel executive-panel" id="adminSecurity"><div class="panel-head"><div><h2>Bảo mật quản trị</h2><div class="sub">Trạng thái tài khoản Owner và đổi mật khẩu.</div></div><span class="pill info">OWNER SECURITY</span></div><div class="security-grid" id="securityInfo"></div><form id="securityPasswordForm" class="security-form"><div><label>MẬT KHẨU HIỆN TẠI</label><input id="currentAdminPassword" type="password" required autocomplete="current-password"></div><div><label>MẬT KHẨU MỚI (ÍT NHẤT 12 KÝ TỰ)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password"></div><button id="changeAdminPassword" type="submit">Đổi mật khẩu</button></form><div class="note" id="securityMsg"></div></section>
  
 
 <section class="panel cyber-panel" id="cyberBroadcast" data-permission="announcements"><div class="panel-head"><div><h2>📣 Thông báo toàn bộ thành viên</h2><div class="sub">Thông báo được lưu trên hệ thống và có API để ứng dụng thành viên đọc.</div></div></div><form id="broadcastForm" class="cyber-form"><input id="broadcastTitle" placeholder="Tiêu đề thông báo" maxlength="120" required><select id="broadcastLevel"><option value="info">Thông tin</option><option value="warning">Cảnh báo</option><option value="maintenance">Bảo trì</option></select><textarea id="broadcastMessage" rows="3" placeholder="Nội dung thông báo..." required></textarea><input id="broadcastVersion" placeholder="Phiên bản mới (ví dụ: 1.4.0)"><input id="broadcastUpdateUrl" type="url" placeholder="Đường link cập nhật (https://...)" autocomplete="url"><div class="sub">Nhập phiên bản và đường link HTTPS. Thành viên nhấn CẬP NHẬT NGAY sẽ được chuyển đến đường link này. Để trống cả hai nếu chỉ gửi thông báo thường.</div><button type="submit">Gửi thông báo</button></form><div class="note" id="broadcastMsg"></div><div id="broadcastList" class="cyber-list"></div></section>
@@ -1074,7 +1074,7 @@ if(adminApp&&!document.getElementById("adminWorkspace")){
  if(refreshButton&&topRight)topRight.prepend(refreshButton);
  if(topbar){
   const crumb=document.createElement("div");crumb.className="topbar-crumb";
-  crumb.innerHTML='<span class="crumb-menu">☰</span><span>Dashboard</span><span class="crumb-slash">/</span><strong>Tổng quan</strong>';
+  crumb.innerHTML='<span>Dashboard</span><span class="crumb-slash">/</span><strong>Tổng quan</strong>';
   topbar.prepend(crumb);content.prepend(topbar);
  }
  workspace.append(sidebar,content);adminApp.append(workspace);
@@ -1150,9 +1150,9 @@ $("broadcastForm").addEventListener("submit",async e=>{
  const viewRoots=content?[...content.children].filter(node=>node.matches("section")):[];
  const titleMap={
   controlDashboard:"Tổng quan hệ thống",legacyUsersPanel:"Quản lý thành viên",
-  renewalKeyPanel:"Quản lý KEY / Gia hạn",cyberAffiliate:"Quản lý Affiliate",
-  cyberMonitor:"Giám sát hệ thống",cyberSettings:"Thiết lập hệ thống",
-  adminSecurity:"Bảo mật quản trị",cyberBroadcast:"Thông báo",cyberBackup:"Sao lưu & khôi phục"
+  renewalKeyPanel:"Quản Lí Key",cyberAffiliate:"Quản Lí Tiếp Thị",
+  cyberMonitor:"Quản Lí Máy Chủ",cyberSettings:"Thiết Lập Hệ Thống",
+  adminSecurity:"Quản Lý Bảo Mật",cyberBroadcast:"Thông báo",cyberBackup:"Sao lưu & khôi phục"
  };
  function showAdminView(id,updateHash=true){
   const target=document.getElementById(id);
