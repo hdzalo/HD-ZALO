@@ -752,6 +752,9 @@ body{background:#090a0c!important;color:#f2f4f6!important}
 @media(max-width:850px){#adminWorkspace{grid-template-columns:1fr!important}#adminSidebar{position:static!important;width:100%!important;height:auto!important;max-height:none!important;border-right:0!important;border-bottom:1px solid #292e33!important}#adminSidebar #executiveNav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}#adminContent{grid-column:1!important;padding:0 14px!important}.topbar{padding:0 14px!important}.control-middle{grid-template-columns:1fr}}
 @media(max-width:560px){.control-kpis{grid-template-columns:1fr 1fr;gap:9px}.control-kpi{padding:14px;min-height:120px}.control-kpi strong{font-size:19px}.control-panel{padding:13px!important}.control-chart{height:220px}.chart-range button{padding:6px 7px}.topbar-crumb{gap:8px;font-size:11px}.crumb-menu{margin-right:5px}}
 
+
+/* Single-module navigation: hide all unselected admin sections. */
+.admin-view-hidden{display:none!important}
 </style>
 </head>
 <body><div class="shell">
@@ -942,12 +945,45 @@ $("broadcastForm").addEventListener("submit",async e=>{
   $("broadcastMsg").textContent=update?"Đã phát hành thông báo cập nhật v"+update.version+" với đường link đã nhập.":"Đã lưu và phát hành thông báo cho toàn bộ thành viên.";e.target.reset();await cyberLoadBroadcast();
  }catch(err){$("broadcastMsg").textContent=err.message;}finally{b.disabled=false;}
 });
-/* Các module luôn mở; liên kết sidebar chỉ cuộn đến khu vực tương ứng. */
-const adminModulePanels=[...document.querySelectorAll(".executive-panel,.cyber-panel")];
-adminModulePanels.forEach(panel=>panel.classList.remove("admin-module-collapsed"));
-document.querySelectorAll("#executiveNav a,#cyberNavLinks a").forEach(link=>link.addEventListener("click",()=>{
- document.querySelectorAll("#executiveNav a,#cyberNavLinks a").forEach(item=>item.classList.toggle("active",item===link));
-}));
+/* Điều hướng dạng từng trang: chỉ hiển thị module đang được chọn. */
+(function(){
+ const content=document.getElementById("adminContent");
+ const navLinks=[...document.querySelectorAll("#executiveNav a,#cyberNavLinks a")];
+ const viewRoots=content?[...content.children].filter(node=>node.matches("section")):[];
+ const titleMap={
+  controlDashboard:"Tổng quan hệ thống",legacyUsersPanel:"Quản lý thành viên",
+  renewalKeyPanel:"Quản lý KEY / Gia hạn",cyberAffiliate:"Quản lý Affiliate",
+  cyberMonitor:"Giám sát hệ thống",cyberSettings:"Thiết lập hệ thống",
+  adminSecurity:"Bảo mật quản trị",cyberBroadcast:"Thông báo",cyberBackup:"Sao lưu & khôi phục"
+ };
+ function showAdminView(id,updateHash=true){
+  const target=document.getElementById(id);
+  if(!target||!content.contains(target))id="controlDashboard";
+  const selected=document.getElementById(id);
+  let root=selected;
+  while(root&&root.parentElement!==content)root=root.parentElement;
+  viewRoots.forEach(node=>node.classList.toggle("admin-view-hidden",node!==root));
+  if(root&&selected!==root){
+   [...root.children].forEach(child=>{
+    if(child!==selected && (child.matches("section,.panel")||child.id==="renewalKeyPanel"))child.classList.add("admin-view-hidden");
+    else if(child===selected)child.classList.remove("admin-view-hidden");
+   });
+  }
+  navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+id));
+  const heading=document.querySelector("#adminContent > .heading h1");
+  if(heading)heading.textContent=titleMap[id]||"Tổng quan hệ thống";
+  const crumb=document.querySelector(".topbar-crumb strong");
+  if(crumb)crumb.textContent=titleMap[id]||"Tổng quan";
+  if(updateHash)history.replaceState(null,"","#"+id);
+ }
+ navLinks.forEach(link=>link.addEventListener("click",event=>{
+  const id=(link.getAttribute("href")||"").slice(1);
+  if(!id)return;
+  event.preventDefault();showAdminView(id);
+ }));
+ window.addEventListener("hashchange",()=>showAdminView(location.hash.slice(1),false));
+ showAdminView(location.hash.slice(1)||"controlDashboard",false);
+})();
 
 $("monitorRefresh").addEventListener("click",cyberLoadMonitor);
 $("systemSettingsForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await request("/admin/settings",{method:"PATCH",body:JSON.stringify({maintenanceMode:$("maintenanceMode").checked,maintenanceMessage:$("maintenanceMessage").value,allowNewAccounts:$("allowNewAccounts").checked})});$("settingsMsg").textContent="Đã lưu thiết lập hệ thống.";}catch(err){$("settingsMsg").textContent=err.message;}finally{b.disabled=false;}});
