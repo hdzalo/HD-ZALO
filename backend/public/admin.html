@@ -1020,7 +1020,7 @@ body:has(#login:not(.hidden)) #login.login-split{
   </div><div class="form-actions"><button id="createBtn">＋ Tạo tài khoản</button></div></form><div id="createMsg" class="note"></div>
  <div id="createdResults" class="panel hidden" style="margin-top:16px;background:#100b19"><div class="panel-head"><div><h2>Thông tin tài khoản vừa tạo</h2><div class="sub">Tên Tài Khoản · Mật Khẩu · Thời Hạn Sử Dụng</div></div><button type="button" id="copyCreated" class="btn-ghost">Copy thông tin</button></div><textarea id="createdText" readonly rows="9" style="width:100%;resize:vertical;background:#0b0711;color:#f4eaff;border:1px solid #493263;border-radius:10px;padding:13px;font:12px/1.7 ui-monospace,monospace"></textarea></div>
  <div class="panel" id="renewalKeyPanel" style="margin-top:18px">
-  <div class="panel-head"><div><h2>♻️ Tạo Key gia hạn</h2><div class="sub">Key dành cho thành viên đã có tài khoản. Mỗi Key chỉ gia hạn được một lần.</div></div><div class="heading-actions"><button id="renewalClearUsed" class="btn-danger btn-sm" type="button">Xóa lịch sử đã sử dụng</button><button id="renewalRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div></div>
+  <div class="panel-head"><div><h2>♻️ Tạo Key gia hạn</h2><div class="sub">Key dành cho thành viên đã có tài khoản. Mỗi Key chỉ gia hạn được một lần.</div></div><div class="heading-actions"><button id="renewalRevokeAll" class="btn-danger btn-sm" type="button">Thu hồi hàng loạt Key chưa dùng</button><button id="renewalClearUsed" class="btn-danger btn-sm" type="button">Xóa lịch sử đã sử dụng</button><button id="renewalRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div></div>
   <form id="renewalKeyCreateForm" class="cyber-form">
    <div class="field"><label>THỜI HẠN GIA HẠN</label><select id="renewalDuration"><option value="30">1 tháng</option><option value="60">2 tháng</option><option value="90">3 tháng</option></select></div>
    <div class="field"><label>SỐ CHROME / GÓI</label><select id="renewalAccountCount"><option value="1">1 Chrome</option><option value="2">2 Chrome</option><option value="3">3 Chrome</option><option value="4">4 Chrome</option><option value="5">5 Chrome</option></select></div>
@@ -1363,6 +1363,19 @@ const RENEWAL_PRICE_PREVIEW={30:{1:20000,2:38000,3:54000,4:68000,5:80000},60:{1:
 function updateRenewalPricePreview(){const days=Number($("renewalDuration")?.value||30),count=Number($("renewalAccountCount")?.value||1),price=RENEWAL_PRICE_PREVIEW[days]?.[count]||0;if($("renewalPricePreview"))$("renewalPricePreview").textContent=price.toLocaleString("vi-VN")+"đ";}
 $("renewalDuration")?.addEventListener("change",updateRenewalPricePreview);$("renewalAccountCount")?.addEventListener("change",updateRenewalPricePreview);updateRenewalPricePreview();
 $("renewalRefresh")?.addEventListener("click",loadRenewalKeys);
+$("renewalRevokeAll")?.addEventListener("click",async()=>{
+ const btn=$("renewalRevokeAll");if(btn.disabled)return;btn.disabled=true;$("renewalMsg").textContent="Đang kiểm tra danh sách Key…";
+ try{
+  const data=await request("/admin/renewal-keys"),unused=(data.items||[]).filter(item=>item.status==="unused"&&item.id);
+  if(!unused.length){$("renewalMsg").textContent="Không có Key gia hạn chưa sử dụng để thu hồi.";return;}
+  if(!confirm("Thu hồi TOÀN BỘ "+unused.length+" Key gia hạn chưa sử dụng? Key đã dùng và tài khoản thành viên sẽ không bị ảnh hưởng."))return;
+  let revoked=0,failed=[];
+  for(const item of unused){try{await request("/admin/renewal-keys/"+encodeURIComponent(item.id),{method:"DELETE"});revoked++;}catch(error){failed.push((item.id||"Key")+": "+error.message);}}
+  await loadRenewalKeys();
+  $("renewalMsg").textContent="Đã thu hồi "+revoked+"/"+unused.length+" Key chưa sử dụng."+(failed.length?" Có "+failed.length+" Key lỗi: "+failed.slice(0,3).join(" | "):"");
+ }catch(error){$("renewalMsg").textContent="Không thể thu hồi hàng loạt: "+error.message;}
+ finally{btn.disabled=false;}
+});
 $("renewalClearUsed")?.addEventListener("click",async()=>{
  if(!confirm("Xóa TOÀN BỘ lịch sử Key đã sử dụng? Key chưa sử dụng sẽ được giữ nguyên. Tài khoản và thời hạn thành viên không bị ảnh hưởng."))return;
  const btn=$("renewalClearUsed");btn.disabled=true;btn.textContent="Đang xóa…";
