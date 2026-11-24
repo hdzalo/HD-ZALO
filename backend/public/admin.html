@@ -1020,7 +1020,7 @@ body:has(#login:not(.hidden)) #login.login-split{
   </div><div class="form-actions"><button id="createBtn">＋ Tạo tài khoản</button></div></form><div id="createMsg" class="note"></div>
  <div id="createdResults" class="panel hidden" style="margin-top:16px;background:#100b19"><div class="panel-head"><div><h2>Thông tin tài khoản vừa tạo</h2><div class="sub">Tên Tài Khoản · Mật Khẩu · Thời Hạn Sử Dụng</div></div><button type="button" id="copyCreated" class="btn-ghost">Copy thông tin</button></div><textarea id="createdText" readonly rows="9" style="width:100%;resize:vertical;background:#0b0711;color:#f4eaff;border:1px solid #493263;border-radius:10px;padding:13px;font:12px/1.7 ui-monospace,monospace"></textarea></div>
  <div class="panel" id="renewalKeyPanel" style="margin-top:18px">
-  <div class="panel-head"><div><h2>♻️ Tạo Key gia hạn</h2><div class="sub">Key dành cho thành viên đã có tài khoản. Mỗi Key chỉ gia hạn được một lần.</div></div><div class="heading-actions"><button id="renewalRevokeAll" class="btn-danger btn-sm" type="button">Thu hồi hàng loạt Key chưa dùng</button><button id="renewalClearUsed" class="btn-danger btn-sm" type="button">Xóa lịch sử đã sử dụng</button><button id="renewalRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div></div>
+  <div class="panel-head"><div><h2>♻️ Tạo Key gia hạn</h2><div class="sub">Key dành cho thành viên đã có tài khoản. Mỗi Key chỉ gia hạn được một lần.</div></div><div class="heading-actions"><button id="renewalRevokeAll" class="btn-danger btn-sm" type="button">Thu hồi hàng loạt Key chưa dùng</button><button id="renewalClearUsed" class="btn-danger btn-sm" type="button">Xóa lịch sử đã sử dụng</button><button id="renewalClearRevoked" class="btn-danger btn-sm" type="button">Xóa lịch sử đã thu hồi</button><button id="renewalRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div></div>
   <form id="renewalKeyCreateForm" class="cyber-form">
    <div class="field"><label>THỜI HẠN GIA HẠN</label><select id="renewalDuration"><option value="30">1 tháng</option><option value="60">2 tháng</option><option value="90">3 tháng</option></select></div>
    <div class="field"><label>SỐ CHROME / GÓI</label><select id="renewalAccountCount"><option value="1">1 Chrome</option><option value="2">2 Chrome</option><option value="3">3 Chrome</option><option value="4">4 Chrome</option><option value="5">5 Chrome</option></select></div>
@@ -1385,6 +1385,16 @@ $("renewalClearUsed")?.addEventListener("click",async()=>{
   await loadRenewalKeys();
  }catch(e){$("renewalMsg").textContent=e.message||"Không thể xóa lịch sử.";}
  finally{btn.disabled=false;btn.textContent="Xóa lịch sử đã sử dụng";}
+});
+$("renewalClearRevoked")?.addEventListener("click",async()=>{
+ if(!confirm("Xóa TOÀN BỘ lịch sử Key ĐÃ THU HỒI? Key chưa sử dụng, Key đã dùng và tài khoản thành viên sẽ được giữ nguyên."))return;
+ const btn=$("renewalClearRevoked");btn.disabled=true;btn.textContent="Đang xóa…";
+ try{
+  const result=await request("/admin/renewal-keys/revoked-history",{method:"DELETE"});
+  $("renewalMsg").textContent="Đã xóa "+Number(result.deleted||0)+" lịch sử Key đã thu hồi.";
+  await loadRenewalKeys();
+ }catch(e){$("renewalMsg").textContent=e.message||"Không thể xóa lịch sử Key đã thu hồi.";}
+ finally{btn.disabled=false;btn.textContent="Xóa lịch sử đã thu hồi";}
 });
 $("renewalCopy")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("renewalCreatedText").value);$("renewalMsg").textContent="Đã sao chép Key gia hạn.";}catch{$("renewalCreatedText").select();document.execCommand("copy");$("renewalMsg").textContent="Đã sao chép Key gia hạn.";}});
 
