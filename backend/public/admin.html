@@ -499,7 +499,7 @@ h1,h2{color:#f1efff}.sub,.note{color:#a4afd2}
 #adminSidebar #cyberNav .cyber-nav-toggle{display:none}
 #adminSidebar #cyberNav .cyber-nav-links,#adminSidebar #cyberNav .cyber-nav-links.hidden{display:grid!important;grid-template-columns:1fr;gap:7px;padding-top:0}
 #adminSidebar #cyberNav .cyber-nav-links a{display:flex;align-items:center;min-height:34px;padding:8px 10px;font-size:11px}
-#adminContent>.heading,#adminContent>#legacyCards,#adminContent>#legacyOverview,#adminContent>#legacyCreatePanel,#adminContent>#legacyUsersPanel,#adminContent>.executive-panel,#adminContent>.cyber-panel{max-width:100%}
+#adminContent>.heading,#adminContent>#legacyCards,#adminContent>#legacyOverview,#adminContent>#legacyUsersPanel,#adminContent>.executive-panel,#adminContent>.cyber-panel{max-width:100%}
 @media(max-width:1000px){#adminWorkspace{grid-template-columns:minmax(0,1fr) 220px;gap:12px}}
 @media(max-width:760px){#adminWorkspace{grid-template-columns:1fr}#adminSidebar{position:static;order:-1;grid-template-columns:1fr}#adminSidebar #executiveNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#adminSidebar #cyberNav .cyber-nav-links{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:18px 14px 40px}}
 
@@ -1188,7 +1188,7 @@ $("backupRestore").addEventListener("click",async()=>{const file=$("backupFile")
 function showLogin(message=""){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");$("loginMsg").textContent=message;}
 function hasPermission(p){return currentUser?.owner===true||(currentUser?.permissions||[]).includes(p);}
 function showApp(user){currentUser=user;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=(user.email||"Admin")+" · "+(user.owner?"Chủ sở hữu hệ thống":"Admin phụ · phân quyền giới hạn")+" · Cyber Control";
- const ownerOnly=["legacyCards","legacyOverview","legacyCreatePanel","legacyUsersPanel","adminSecurity","executiveNav","controlDashboard"];
+ const ownerOnly=["legacyCards","legacyOverview","legacyUsersPanel","adminSecurity","executiveNav","controlDashboard"];
  ownerOnly.forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!user.owner);});const restore=$("backupRestore"),file=$("backupFile");if(restore)restore.classList.toggle("hidden",!user.owner);if(file){file.classList.toggle("hidden",!user.owner);const fileLabel=file.closest(".cyber-file");if(fileLabel)fileLabel.classList.toggle("hidden",!user.owner);}
  document.querySelectorAll("[data-permission]").forEach(el=>el.classList.toggle("hidden",!hasPermission(el.dataset.permission)));
  document.querySelectorAll(".cyber-nav-links a").forEach(a=>{const target=$(a.getAttribute("href").slice(1));if(target)a.classList.toggle("hidden",target.classList.contains("hidden"));});const cyberLinks=$("cyberNavLinks");if(cyberLinks)cyberLinks.classList.remove("hidden");
