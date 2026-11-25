@@ -1259,9 +1259,39 @@ async function loadControlDashboard(){
 document.querySelectorAll(".chart-range button").forEach(b=>b.addEventListener("click",()=>drawDashboardChart(Number(b.dataset.range))));
 document.querySelectorAll('#adminSidebar a[href^="#"]').forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll("#adminSidebar a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
 
+function openMemberCustomize(user,memberLimit){
+ let dialog=$("memberCustomizeDialog");
+ if(!dialog){
+  dialog=document.createElement("dialog");dialog.id="memberCustomizeDialog";
+  dialog.style.cssText="width:min(440px,calc(100vw - 28px));border:1px solid #65458b;border-radius:18px;padding:0;background:#151020;color:#f5efff;box-shadow:0 24px 90px #000b";
+  dialog.innerHTML='<form id="memberCustomizeForm" style="padding:22px;display:grid;gap:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:15px;font-weight:850">Tùy chỉnh tài khoản</div><div id="customizeAccountLabel" style="font-size:11px;color:#a998bd;margin-top:4px;overflow-wrap:anywhere"></div></div><button type="button" id="closeMemberCustomize" class="btn-ghost btn-sm">✕</button></div><div><label style="display:block;font-size:10px;color:#bca9d1;font-weight:750;margin-bottom:7px">LOẠI THÀNH VIÊN / TAG</label><select id="customizeMemberTag"><option value="standard">Thành Viên thường</option><option value="club">Thành Viên Club</option><option value="leftime">Thành Viên Leftime</option><option value="trail">Thành Viên Trail</option><option value="vip">Thành Viên VIP</option></select></div><div><label style="display:block;font-size:10px;color:#bca9d1;font-weight:750;margin-bottom:7px">GIỚI HẠN CHROME (1–20)</label><input id="customizeChromeLimit" type="number" min="1" max="20" required></div><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelMemberCustomize" class="btn-ghost">Hủy</button><button type="submit" id="saveMemberCustomize">Lưu thay đổi</button></div><div id="customizeMemberMsg" class="note"></div></form>';
+  document.body.append(dialog);
+  $("closeMemberCustomize").addEventListener("click",()=>dialog.close());
+  $("cancelMemberCustomize").addEventListener("click",()=>dialog.close());
+ }
+ $("customizeAccountLabel").textContent=user.displayName||user.email||user.uid;
+ $("customizeMemberTag").value=["standard","club","leftime","trail","vip"].includes(String(user.planType||"").toLowerCase())?String(user.planType).toLowerCase():(user.role==="trial"?"trail":"club");
+ $("customizeChromeLimit").value=String(memberLimit);
+ $("customizeMemberMsg").textContent="";
+ const form=$("memberCustomizeForm");
+ form.onsubmit=async e=>{
+  e.preventDefault();const btn=$("saveMemberCustomize"),tag=$("customizeMemberTag").value,limit=Number($("customizeChromeLimit").value);
+  if(!Number.isInteger(limit)||limit<1||limit>20){$("customizeMemberMsg").textContent="Giới hạn phải từ 1 đến 20 Chrome.";return;}
+  btn.disabled=true;$("customizeMemberMsg").textContent="Đang lưu thay đổi…";
+  try{
+   await request("/admin/users/"+encodeURIComponent(user.uid),{method:"PATCH",body:JSON.stringify({planType:tag,deviceLimit:limit})});
+   $("listMsg").textContent="Đã cập nhật TAG và giới hạn Chrome cho "+(user.email||user.uid)+".";
+   dialog.close();await loadUsers();
+  }catch(error){$("customizeMemberMsg").textContent="Không lưu được: "+error.message;}
+  finally{btn.disabled=false;}
+ };
+ if(!dialog.open)dialog.showModal();
+}
 function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("roleFilter").value,status=$("statusFilter").value;const list=cachedUsers.filter(u=>(!q||String(u.email||"").toLowerCase().includes(q)||String(u.uid||"").toLowerCase().includes(q))&&(role==="all"||u.role===role)&&(status==="all"||u.status===status));$("users").replaceChildren();$("count").textContent=cachedUsers.length+" tài khoản";$("filteredCount").textContent="Hiển thị "+list.length+" / "+cachedUsers.length;
  if(!list.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";td.textContent="Không tìm thấy tài khoản phù hợp.";tr.append(td);$("users").append(tr);return;}
- list.forEach(u=>{const tr=document.createElement("tr"),isMember=["member","trial"].includes(u.role),email=document.createElement("div"),sub=document.createElement("div");email.className="email-main";email.textContent=u.displayName||u.email||u.uid;sub.className="email-sub";sub.textContent=u.email||u.uid;const identity=document.createElement("div");identity.append(email,sub);addCell(tr,identity);
+ list.forEach(u=>{const tr=document.createElement("tr"),isMember=["member","trial"].includes(u.role),email=document.createElement("div"),sub=document.createElement("div");email.className="email-main";email.textContent=u.displayName||u.email||u.uid;sub.className="email-sub";sub.textContent=u.email||u.uid;const identity=document.createElement("div");identity.append(email,sub);
+ if(isMember&&!(u.owner||u.uid===currentUser.uid)){const customize=document.createElement("button");customize.type="button";customize.className="btn-ghost btn-sm";customize.textContent="Tùy chỉnh tài khoản";customize.style.cssText="margin-top:8px;padding:6px 9px;font-size:10px";customize.addEventListener("click",()=>openMemberCustomize(u,Number.isInteger(Number(u.deviceLimit))&&Number(u.deviceLimit)>=1&&Number(u.deviceLimit)<=20?Number(u.deviceLimit):5));identity.append(customize);}
+ addCell(tr,identity);
  if(u.role==="admin"){addCell(tr,pill("Quản trị viên","info"));}else{const tier=getMemberTier(u);addCell(tr,pill(tier.label,"member-tier "+tier.className));}
  addCell(tr,pill(u.status==="active"?"Đang hoạt động":u.status==="expired"?"Hết hạn":"Đã khóa",u.status==="active"?"good":"bad"));
  const deviceCount=Number(u.activeSessionCount||0);
@@ -1271,28 +1301,12 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  const exp=u.owner?"Không giới hạn":fmtDate(u.expiresAt);addCell(tr,exp);
  const actions=document.createElement("div");actions.className="row-actions";
  if(u.owner||u.uid===currentUser.uid){actions.append(pill("Chủ sở hữu","info"));}
- else{if(isMember){const tagWrap=document.createElement("div");tagWrap.style.cssText="display:flex;align-items:center;gap:5px;margin-bottom:6px";const tagSelect=document.createElement("select");tagSelect.style.cssText="width:145px;padding:6px 7px;font-size:11px";[{value:"standard",label:"Thành Viên thường"},{value:"club",label:"Thành Viên Club"},{value:"leftime",label:"Thành Viên Leftime"},{value:"trail",label:"Thành Viên Trail"},{value:"vip",label:"Thành Viên VIP"}].forEach(option=>{const el=document.createElement("option");el.value=option.value;el.textContent=option.label;tagSelect.append(el);});tagSelect.value=["standard","club","leftime","trail","vip"].includes(String(u.planType||"").toLowerCase())?String(u.planType).toLowerCase():(u.role==="trial"?"trail":"club");const tagSave=document.createElement("button");tagSave.className="btn-ghost btn-sm";tagSave.textContent="Lưu TAG";tagSave.addEventListener("click",async()=>{tagSave.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({planType:tagSelect.value})});$("listMsg").textContent="Đã cập nhật TAG cho "+(u.email||u.uid)+". Extension sẽ nhận TAG mới khi đồng bộ tài khoản.";await loadUsers();}catch(e){$("listMsg").textContent="Không lưu được TAG: "+e.message;tagSave.disabled=false;}});tagWrap.append(tagSelect,tagSave);actions.append(tagWrap);const limitWrap=document.createElement("div");limitWrap.style.cssText="display:flex;align-items:center;gap:5px;margin-bottom:6px";const limitInput=document.createElement("input");limitInput.type="number";limitInput.min="1";limitInput.max="20";limitInput.value=String(memberLimit);limitInput.title="Giới hạn Chrome (1–20)";limitInput.style.cssText="width:62px;padding:6px 7px;font-size:11px";const limitSave=document.createElement("button");limitSave.className="btn-ghost btn-sm";limitSave.textContent="Lưu giới hạn";limitSave.addEventListener("click",async()=>{const value=Number(limitInput.value);if(!Number.isInteger(value)||value<1||value>20){$("listMsg").textContent="Giới hạn phải từ 1 đến 20 Chrome.";return;}limitSave.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({deviceLimit:value})});$("listMsg").textContent="Đã cập nhật giới hạn "+value+" Chrome cho "+(u.email||u.uid)+".";await loadUsers();}catch(e){$("listMsg").textContent="Không lưu được giới hạn: "+e.message;limitSave.disabled=false;}});limitWrap.append(limitInput,limitSave);actions.append(limitWrap);const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất "+Number(u.activeSessionCount||0)+"/"+memberLimit;reset.disabled=!Number(u.activeSessionCount||0);reset.title=(u.sessionInfos||[]).map(x=>x.browserName||"Google Chrome").join(", ")||"Không có thiết bị đang đăng nhập";reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi ZyloZalo?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
- const toggle=document.createElement("button");toggle.className=(u.status==="active"?"btn-danger":"btn-ghost")+" btn-sm";toggle.textContent=u.status==="active"?"Khóa":"Mở khóa";toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"PATCH",body:JSON.stringify({status:u.status==="active"?"disabled":"active"})});await loadUsers();}catch(e){$("listMsg").textContent=e.message;toggle.disabled=false;}});actions.append(toggle);
- const remove=document.createElement("button");
- remove.className="btn-danger btn-sm";
- remove.textContent="Xóa";
- remove.title="Xóa vĩnh viễn tài khoản khỏi Firebase Authentication và Firestore";
- remove.addEventListener("click",async()=>{
-   const label=u.email||u.displayName||u.uid;
-   if(!confirm("XÓA VĨNH VIỄN tài khoản "+label+"?\n\nTài khoản sẽ bị xóa khỏi Firebase Authentication, hồ sơ Firestore và phiên đăng nhập. Không thể hoàn tác."))return;
-   remove.disabled=true;toggle.disabled=true;
-   $("listMsg").textContent="Đang xóa tài khoản "+label+"…";
-   try{
-     await request("/admin/users/"+encodeURIComponent(u.uid),{method:"DELETE"});
-     cachedUsers=cachedUsers.filter(item=>item.uid!==u.uid);
-     renderUsers();renderStats();
-     $("listMsg").textContent="Đã xóa vĩnh viễn tài khoản "+label+" khỏi hệ thống.";
-   }catch(e){
-     $("listMsg").textContent="Không thể xóa tài khoản: "+e.message;
-     remove.disabled=false;toggle.disabled=false;
-   }
- });
- actions.append(remove);}
+ else{
+  if(isMember){const reset=document.createElement("button");reset.className="btn-ghost btn-sm";reset.textContent="Đăng xuất "+Number(u.activeSessionCount||0)+"/"+memberLimit;reset.disabled=!Number(u.activeSessionCount||0);reset.title=(u.sessionInfos||[]).map(x=>x.browserName||"Google Chrome").join(", ")||"Không có thiết bị đang đăng nhập";reset.addEventListener("click",async()=>{if(!confirm("Buộc "+(u.email||u.uid)+" đăng xuất khỏi ZyloZalo?"))return;reset.disabled=true;try{await request("/admin/users/"+encodeURIComponent(u.uid)+"/reset-session",{method:"POST",body:"{}"});await loadUsers();}catch(e){$("listMsg").textContent=e.message;reset.disabled=false;}});actions.append(reset);}
+  const remove=document.createElement("button");remove.className="btn-danger btn-sm";remove.textContent="Xóa";remove.title="Xóa vĩnh viễn tài khoản khỏi Firebase Authentication và Firestore";
+  remove.addEventListener("click",async()=>{const label=u.email||u.displayName||u.uid;if(!confirm("XÓA VĨNH VIỄN tài khoản "+label+"?\\n\\nTài khoản sẽ bị xóa khỏi Firebase Authentication, hồ sơ Firestore và phiên đăng nhập. Không thể hoàn tác."))return;remove.disabled=true;$("listMsg").textContent="Đang xóa tài khoản "+label+"…";try{await request("/admin/users/"+encodeURIComponent(u.uid),{method:"DELETE"});cachedUsers=cachedUsers.filter(item=>item.uid!==u.uid);renderUsers();renderStats();$("listMsg").textContent="Đã xóa vĩnh viễn tài khoản "+label+" khỏi hệ thống.";}catch(e){$("listMsg").textContent="Không thể xóa tài khoản: "+e.message;remove.disabled=false;}});
+  actions.append(remove);
+ }
  addCell(tr,actions);$("users").append(tr);
  });}
 
