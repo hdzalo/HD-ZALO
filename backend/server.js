@@ -418,21 +418,18 @@ app.post("/admin/renewal-keys", requireUser, requireAdmin, async (req, res) => {
   try {
     initFirebase();
     const durationDays = Number(req.body?.durationDays), accountCount = Number(req.body?.accountCount), count = Number(req.body?.count || 1);
-    const memberType = String(req.body?.memberType || "club").toLowerCase();
-    const memberPlans = { club: "Thành Viên Club", leftime: "Thành Viên Leftime", trail: "Thành Viên Trail" };
-    if (!Object.prototype.hasOwnProperty.call(memberPlans, memberType)) return res.status(400).json({ error: "Loại thành viên không hợp lệ." });
     if (![30, 60, 90].includes(durationDays)) return res.status(400).json({ error: "Chỉ hỗ trợ gói 1, 2 hoặc 3 tháng." });
     if (!Number.isInteger(accountCount) || accountCount < 1 || accountCount > 5) return res.status(400).json({ error: "Số Chrome phải từ 1 đến 5." });
     if (!Number.isInteger(count) || count < 1 || count > 100) return res.status(400).json({ error: "Số lượng Key phải từ 1 đến 100." });
     const priceVnd = ACTIVATION_PRICE_TABLE[durationDays][accountCount], db = getFirestore(), batch = db.batch(), created = [];
     for (let i = 0; i < count; i++) {
       const key = makeActivationKey(), ref = db.collection("renewalKeys").doc(activationKeyHash(key));
-      batch.set(ref, { durationDays, accountCount, priceVnd, planType: memberType, planName: memberPlans[memberType], status: "unused", createdBy: req.user.uid, createdAt: FieldValue.serverTimestamp() });
+      batch.set(ref, { durationDays, accountCount, priceVnd, status: "unused", createdBy: req.user.uid, createdAt: FieldValue.serverTimestamp() });
       created.push(key);
     }
     await batch.commit();
-    await logAdminAction(req, "renewal_keys_created", "renewalKeys", { durationDays, accountCount, priceVnd, count, planType: memberType });
-    return res.status(201).json({ ok: true, keys: created, durationDays, accountCount, priceVnd, planType: memberType, planName: memberPlans[memberType], count });
+    await logAdminAction(req, "renewal_keys_created", "renewalKeys", { durationDays, accountCount, priceVnd, count });
+    return res.status(201).json({ ok: true, keys: created, durationDays, accountCount, priceVnd, count });
   } catch (error) { console.error("Create renewal keys failed:", error); return res.status(500).json({ error: "Không thể tạo Key gia hạn." }); }
 });
 app.delete("/admin/renewal-keys", requireUser, requireAdmin, async (req, res) => {
@@ -609,7 +606,7 @@ app.post("/auth/renew", requireUser, async (req, res) => {
         if (saleSnap.exists) throw new Error("AFFILIATE_SALE_ALREADY_RECORDED");
       }
       tx.update(keyRef, { status: "used", usedBy: req.user.uid, usedEmail: req.user.email || profile.email || null, usedAt: FieldValue.serverTimestamp() });
-      tx.update(userRef, { status: "active", subscriptionActive: true, expiresAt, durationDays: days, deviceLimit: accountCount, packageAccountCount: accountCount, packagePriceVnd: amount, ...(keyData.planType ? { planType: keyData.planType, planName: keyData.planName || (keyData.planType === "leftime" ? "Thành Viên Leftime" : keyData.planType === "trail" ? "Thành Viên Trail" : "Thành Viên Club") } : {}), updatedAt: FieldValue.serverTimestamp() });
+      tx.update(userRef, { status: "active", subscriptionActive: true, expiresAt, durationDays: days, deviceLimit: accountCount, packageAccountCount: accountCount, packagePriceVnd: amount, updatedAt: FieldValue.serverTimestamp() });
       if (saleRef) {
         tx.create(saleRef, { orderId: (eventType === "purchase" ? "PURCHASE-" : "RENEW-") + keyRef.id, renewalKeyId: keyRef.id, eventType, source: "renewal_key", durationDays: days, buyerUid: req.user.uid, buyerEmail: req.user.email || profile.email || null, referrerUid, amount, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp() });
         tx.update(referrerSnap.ref, { totalEarned: FieldValue.increment(commission), availableBalance: FieldValue.increment(commission), updatedAt: FieldValue.serverTimestamp() });
@@ -829,6 +826,11 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
     }
     const updates = {};
     if (typeof req.body?.displayName === "string") updates.displayName = req.body.displayName.trim().slice(0, 80);
+    if (typeof req.body?.planType === "string" && ["standard", "club", "leftime", "trail"].includes(req.body.planType.toLowerCase())) {
+      const tag = req.body.planType.toLowerCase();
+      updates.planType = tag;
+      updates.planName = ({ standard: "Thành Viên thường", club: "Thành Viên Club", leftime: "Thành Viên Leftime", trail: "Thành Viên Trail" })[tag];
+    }
     if (typeof req.body?.password === "string" && req.body.password.length >= 12) {
       await getAuth().updateUser(uid, { password: req.body.password });
     }
