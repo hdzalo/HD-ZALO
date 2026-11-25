@@ -953,7 +953,13 @@ body:has(#login:not(.hidden)) #login.login-split{
  display:none!important;
 }
 
-\n/* ZyLoZalo membership tiers */\n.member-tier{font-weight:850;letter-spacing:.01em;padding:6px 10px;border-radius:999px;white-space:nowrap}\n.member-tier.tier-club{color:#f8d66f;background:linear-gradient(135deg,#3b2b0b,#211805);border:1px solid #b98a27;box-shadow:0 0 12px #e7b94325}\n.member-tier.tier-leftime{color:#d8a8ff;background:linear-gradient(135deg,#32164e,#1b102b);border:1px solid #9859c9;box-shadow:0 0 14px #a45be83d;text-shadow:0 0 8px #c084fc66}\n.member-tier.tier-trail{color:#7ce8a8;background:linear-gradient(135deg,#103b28,#0c241b);border:1px solid #29945b;box-shadow:0 0 10px #35c87925}\n</style>
+
+/* ZyLoZalo membership tiers: high-specificity overrides for shared .pill styles */
+#users .pill.member-tier,#dashMemberRows .pill.member-tier{display:inline-flex;align-items:center;font-weight:900;letter-spacing:.02em;padding:6px 10px;border-radius:999px;white-space:nowrap;opacity:1!important}
+#users .pill.member-tier.tier-club,#dashMemberRows .pill.member-tier.tier-club{color:#ffe08a!important;background:linear-gradient(120deg,#62430b,#2c2008)!important;border:1px solid #e6b83f!important;box-shadow:0 0 12px #e7b94345!important}
+#users .pill.member-tier.tier-leftime,#dashMemberRows .pill.member-tier.tier-leftime{color:#edcaff!important;background:linear-gradient(120deg,#54217d,#241033)!important;border:1px solid #bd78f5!important;box-shadow:0 0 16px #a45be866!important;text-shadow:0 0 8px #d8a8ff88}
+#users .pill.member-tier.tier-trail,#dashMemberRows .pill.member-tier.tier-trail{color:#a5f3c2!important;background:linear-gradient(120deg,#155c39,#0d2b1d)!important;border:1px solid #43d787!important;box-shadow:0 0 12px #35c87955!important}
+</style>
 </head>
 <body><div class="shell">
 <header class="topbar"><div class="brand"><div class="brandname">ZyLo Extensions<small>QUẢN LÝ MÁY CHỦ</small></div></div><div class="topright"><div class="live"><i class="dot"></i> <span id="apiConnectionText">Kết nối API: Đang kết nối...</span></div><button id="logout" class="btn-ghost hidden">Đăng xuất</button></div></header>
@@ -1022,6 +1028,7 @@ body:has(#login:not(.hidden)) #login.login-split{
  <div class="panel" id="renewalKeyPanel" style="margin-top:18px">
   <div class="panel-head"><div><h2>♻️ Tạo Key gia hạn</h2><div class="sub">Key dành cho thành viên đã có tài khoản. Mỗi Key chỉ gia hạn được một lần.</div></div><div class="heading-actions"><button id="renewalRevokeAll" class="btn-danger btn-sm" type="button">Thu hồi hàng loạt Key chưa dùng</button><button id="renewalClearUsed" class="btn-danger btn-sm" type="button">Xóa lịch sử đã sử dụng</button><button id="renewalClearRevoked" class="btn-danger btn-sm" type="button">Xóa lịch sử đã thu hồi</button><button id="renewalRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button></div></div>
   <form id="renewalKeyCreateForm" class="cyber-form">
+   <div class="field"><label>LOẠI THÀNH VIÊN / TAG</label><select id="renewalMemberType"><option value="club">Thành Viên Club · Vàng VIP</option><option value="leftime">Thành Viên Leftime · Tím VIP</option><option value="trail">Thành Viên Trail · Xanh lá</option></select></div>
    <div class="field"><label>THỜI HẠN GIA HẠN</label><select id="renewalDuration"><option value="30">1 tháng</option><option value="60">2 tháng</option><option value="90">3 tháng</option></select></div>
    <div class="field"><label>SỐ CHROME / GÓI</label><select id="renewalAccountCount"><option value="1">1 Chrome</option><option value="2">2 Chrome</option><option value="3">3 Chrome</option><option value="4">4 Chrome</option><option value="5">5 Chrome</option></select></div>
    <div class="field"><label>SỐ LƯỢNG KEY (1–100)</label><input id="renewalCount" type="number" min="1" max="100" value="1" required></div>
@@ -1221,7 +1228,7 @@ function drawDashboardChart(range=dashboardRange){
  $("dashChart").innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Biểu đồ tài khoản tạo mới"><defs><linearGradient id="dashArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd1d8" stop-opacity=".22"/><stop offset="1" stop-color="#cbd1d8" stop-opacity="0"/></linearGradient></defs>'+grid+'<path class="chart-area" d="'+area+'"/><path class="chart-line" d="'+path+'"/>'+circles+labels+'</svg>';
  document.querySelectorAll(".chart-range button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.range)===range));
 }
-function getMemberTier(user){const type=String(user?.planType||"").toLowerCase(),name=String(user?.planName||"").toLowerCase();if(type==="lifetime"||name.includes("leftime"))return{label:"Thành Viên Leftime",className:"tier-leftime"};if(type==="trial"||user?.role==="trial"||name.includes("trail"))return{label:"Thành Viên Trail",className:"tier-trail"};return{label:"Thành Viên Club",className:"tier-club"};}
+function getMemberTier(user){const type=String(user?.planType||"").toLowerCase(),name=String(user?.planName||"").toLowerCase();if(type==="lifetime"||type==="leftime"||name.includes("leftime"))return{label:"Thành Viên Leftime",className:"tier-leftime"};if(type==="trial"||user?.role==="trial"||name.includes("trail"))return{label:"Thành Viên Trail",className:"tier-trail"};return{label:"Thành Viên Club",className:"tier-club"};}
 function renderDashboardTables(){
  const members=[...cachedUsers].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,4);
  const mr=$("dashMemberRows");if(mr){mr.replaceChildren();if(!members.length){mr.innerHTML='<tr><td colspan="6" class="empty">Chưa có thành viên.</td></tr>';}members.forEach((u,i)=>{const tr=document.createElement("tr"),tier=getMemberTier(u),plan=u.role==="admin"?"Quản trị":(Number(u.deviceLimit||1)+" Chrome"),status=u.status==="active"?"Hoạt động":u.status==="expired"?"Hết hạn":"Đã khóa";const vals=[i+1,u.displayName||u.email||u.uid,plan,u.owner?"Vĩnh viễn":(u.expiresAt?new Date(u.expiresAt).toLocaleDateString("vi-VN"):"—")];vals.forEach((v,index)=>{const td=document.createElement("td");td.textContent=v;if(index===2&&u.role!=="admin"){const tag=document.createElement("span");tag.className="pill member-tier "+tier.className;tag.textContent=tier.label;tag.style.marginLeft="7px";td.append(tag);}tr.append(td);});const st=document.createElement("td");st.innerHTML='<span class="dash-status"></span>';st.firstChild.textContent=status;if(u.status!=="active")st.firstChild.style.cssText="background:#39272a;color:#f0a0a7";tr.append(st);const act=document.createElement("td"),a=document.createElement("a");a.className="dash-detail";a.href="#legacyUsersPanel";a.textContent="◉ Chi tiết";act.append(a);tr.append(act);mr.append(tr);});}
@@ -1338,7 +1345,7 @@ async function loadRenewalKeys(){
   if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Chưa có Key gia hạn nào.";tr.append(td);rows.append(tr);return;}
   items.forEach(item=>{
    const tr=document.createElement("tr"),plan=document.createElement("td"),status=document.createElement("td"),email=document.createElement("td"),created=document.createElement("td"),action=document.createElement("td");
-   plan.textContent=(Number(item.durationDays)/30)+" tháng · "+Number(item.accountCount||1)+" Chrome · "+Number(item.priceVnd||0).toLocaleString("vi-VN")+"đ";
+   const tier=getMemberTier({planType:item.planType,planName:item.planName});plan.textContent=(item.planName||tier.label)+" · "+(Number(item.durationDays)/30)+" tháng · "+Number(item.accountCount||1)+" Chrome · "+Number(item.priceVnd||0).toLocaleString("vi-VN")+"đ";
    const labels={unused:"Chưa sử dụng",used:"Đã sử dụng",revoked:"Đã thu hồi",processing:"Đang xử lý"};
    status.append(pill(labels[item.status]||item.status,item.status==="unused"?"good":item.status==="used"?"info":"warn"));
    email.textContent=item.usedEmail||"—";created.textContent=fmtDate(item.createdAt);
@@ -1350,9 +1357,9 @@ async function loadRenewalKeys(){
 $("renewalKeyCreateForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("renewalCreateBtn");btn.disabled=true;$("renewalMsg").textContent="Đang tạo Key gia hạn…";$("renewalCreated").classList.add("hidden");
  try{
-  const d=await request("/admin/renewal-keys",{method:"POST",body:JSON.stringify({durationDays:Number($("renewalDuration").value),accountCount:Number($("renewalAccountCount").value),count:Number($("renewalCount").value)})});
+  const d=await request("/admin/renewal-keys",{method:"POST",body:JSON.stringify({memberType:$("renewalMemberType").value,durationDays:Number($("renewalDuration").value),accountCount:Number($("renewalAccountCount").value),count:Number($("renewalCount").value)})});
   $("renewalCreatedText").value=(d.keys||[]).join("\n");$("renewalCreated").classList.remove("hidden");
-  $("renewalMsg").textContent="Đã tạo "+d.count+" Key gia hạn · "+(d.durationDays/30)+" tháng · "+Number(d.priceVnd||0).toLocaleString("vi-VN")+"đ mỗi Key.";
+  $("renewalMsg").textContent="Đã tạo "+d.count+" Key · "+(d.planName||"Thành Viên Club")+" · "+(d.durationDays/30)+" tháng · "+Number(d.priceVnd||0).toLocaleString("vi-VN")+"đ mỗi Key.";
   await loadRenewalKeys();
  }catch(err){$("renewalMsg").textContent=err.message;}finally{btn.disabled=false;}
 });
