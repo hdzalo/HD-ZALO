@@ -826,10 +826,10 @@ app.patch("/admin/users/:uid", requireUser, requireAdmin, async (req, res) => {
     }
     const updates = {};
     if (typeof req.body?.displayName === "string") updates.displayName = req.body.displayName.trim().slice(0, 80);
-    if (typeof req.body?.planType === "string" && ["standard", "club", "leftime", "trail"].includes(req.body.planType.toLowerCase())) {
+    if (typeof req.body?.planType === "string" && ["standard", "club", "leftime", "trail", "vip"].includes(req.body.planType.toLowerCase())) {
       const tag = req.body.planType.toLowerCase();
       updates.planType = tag;
-      updates.planName = ({ standard: "Thành Viên thường", club: "Thành Viên Club", leftime: "Thành Viên Leftime", trail: "Thành Viên Trail" })[tag];
+      updates.planName = ({ standard: "Thành Viên thường", club: "Thành Viên Club", leftime: "Thành Viên Leftime", trail: "Thành Viên Trail", vip: "Thành Viên VIP" })[tag];
     }
     if (typeof req.body?.password === "string" && req.body.password.length >= 12) {
       await getAuth().updateUser(uid, { password: req.body.password });
