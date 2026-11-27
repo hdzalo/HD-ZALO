@@ -571,6 +571,77 @@ app.post("/auth/refresh", async (req, res) => {
   }
 });
 
+app.post("/auth/change-password", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    const currentPassword = String(req.body?.currentPassword || "");
+    const newPassword = String(req.body?.newPassword || "");
+    const email = String(req.user?.email || "").trim().toLowerCase();
+    const apiKey = process.env.FIREBASE_WEB_API_KEY;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ ok: false, error: "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới." });
+    }
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return res.status(400).json({ ok: false, error: "Mật khẩu mới phải có từ 6 đến 128 ký tự." });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ ok: false, error: "Mật khẩu mới phải khác mật khẩu hiện tại." });
+    }
+    if (!email || !apiKey) {
+      return res.status(503).json({ ok: false, error: "Dịch vụ xác thực chưa được cấu hình đầy đủ." });
+    }
+
+    // Re-authenticate with Firebase using the current password. Never log credentials.
+    const verifyResponse = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: currentPassword, returnSecureToken: true })
+    });
+    const verified = await verifyResponse.json().catch(() => ({}));
+    if (!verifyResponse.ok) {
+      const code = verified?.error?.message || "";
+      if (["INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND", "USER_NOT_FOUND"].includes(code)) {
+        return res.status(401).json({ ok: false, error: "Mật khẩu hiện tại không chính xác.", code: "CURRENT_PASSWORD_INVALID" });
+      }
+      if (code === "TOO_MANY_ATTEMPTS_TRY_LATER") {
+        return res.status(429).json({ ok: false, error: "Bạn đã thử quá nhiều lần. Vui lòng chờ trước khi thử lại." });
+      }
+      return res.status(502).json({ ok: false, error: "Không thể xác minh mật khẩu hiện tại với Firebase." });
+    }
+
+    // The verified Firebase account must be exactly the UID authenticated by the bearer token.
+    if (!verified.localId || verified.localId !== req.user.uid) {
+      return res.status(403).json({ ok: false, error: "Tài khoản xác thực không khớp với phiên đăng nhập hiện tại." });
+    }
+
+    const auth = getAuth();
+    await auth.updateUser(req.user.uid, { password: newPassword });
+    // Revoke all refresh tokens. Existing ID tokens will fail verifyIdToken(..., true).
+    await auth.revokeRefreshTokens(req.user.uid);
+    if (isMemberRole(req.user.role) && req.user.owner !== true) {
+      await deactivateMemberSessions(req.user.uid);
+    }
+
+    return res.json({
+      ok: true,
+      message: "Đổi mật khẩu thành công. Vui lòng đăng nhập lại.",
+      reauthenticationRequired: true,
+      sessionsRevoked: true
+    });
+  } catch (error) {
+    // Do not log request bodies, passwords, tokens, or Firebase credential payloads.
+    console.error("Change password failed:", error?.code || "UNKNOWN_ERROR");
+    if (error?.code === "auth/user-not-found") {
+      return res.status(404).json({ ok: false, error: "Không tìm thấy tài khoản cần cập nhật." });
+    }
+    if (error?.code === "auth/weak-password") {
+      return res.status(400).json({ ok: false, error: "Mật khẩu mới chưa đáp ứng yêu cầu bảo mật." });
+    }
+    return res.status(500).json({ ok: false, error: "Không thể cập nhật mật khẩu lúc này. Vui lòng thử lại." });
+  }
+});
+
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
 
 app.post("/auth/renew", requireUser, async (req, res) => {
