@@ -67,6 +67,20 @@ async function getMemberSessions(uid) {
   return sessions;
 }
 
+async function getLatestMemberActivity(uid) {
+  const parentRef = getFirestore().collection("loginSessions").doc(uid);
+  const [snap, legacy] = await Promise.all([parentRef.collection("devices").get(), parentRef.get()]);
+  const sessions = snap.docs.map(doc => toClientValue(doc.data()));
+  if (legacy.exists) sessions.push(toClientValue(legacy.data()));
+  let latest = null, latestMs = 0;
+  for (const session of sessions) {
+    const value = session.lastSeenAt || session.loggedOutAt || session.lastLoginAt || session.createdAt;
+    const ms = value ? new Date(value).getTime() : 0;
+    if (Number.isFinite(ms) && ms > latestMs) { latestMs = ms; latest = new Date(ms).toISOString(); }
+  }
+  return latest;
+}
+
 async function claimMemberSession(uid, deviceId, browserName) {
   const id = String(deviceId || "");
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(id)) return { ok: false, activeDevices: 0, deviceLimit: MAX_MEMBER_DEVICES };
@@ -826,8 +840,10 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
     const users = await Promise.all(snap.docs.map(async doc => {
       const data = toClientValue(doc.data());
       const sessions = isMemberRole(data.role) ? await getMemberSessions(doc.id) : [];
+      sessions.sort((a, b) => new Date(b.lastSeenAt || b.lastLoginAt || b.createdAt || 0) - new Date(a.lastSeenAt || a.lastLoginAt || a.createdAt || 0));
       const latest = sessions[0] || null;
-      return { uid: doc.id, ...data, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, deviceLimit: Number.isInteger(Number(data.deviceLimit)) && Number(data.deviceLimit) >= 1 && Number(data.deviceLimit) <= 20 ? Number(data.deviceLimit) : MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
+      const lastActivityAt = isMemberRole(data.role) ? await getLatestMemberActivity(doc.id) : null;
+      return { uid: doc.id, ...data, loginSessionActive: sessions.length > 0, activeSessionCount: sessions.length, deviceLimit: Number.isInteger(Number(data.deviceLimit)) && Number(data.deviceLimit) >= 1 && Number(data.deviceLimit) <= 20 ? Number(data.deviceLimit) : MAX_MEMBER_DEVICES, sessionInfos: sessions, sessionInfo: latest, lastLoginAt: latest?.lastLoginAt || latest?.createdAt || data.lastLoginAt || null, lastActivityAt: lastActivityAt || data.lastLoginAt || null, lastBrowserName: latest?.browserName || data.lastBrowserName || null, password: undefined };
     }));
     return res.json({ ok: true, users });
   } catch (error) {
