@@ -23,3 +23,6 @@ Set these environment variables in Render:
 Do not expose the service-account key or bootstrap secret. Do not change Firestore rules to public read/write.
 
 The API login and verified-profile endpoints are now available for the next frontend integration step. The packaged Chrome extension's existing Firestore data layer is still not migrated; Admin/Member management and the other workflows must not be considered operational until that migration and testing are complete.
+
+
+- `POST /auth/change-password`: requires `Authorization: Bearer <Firebase ID token>` and accepts `{ "currentPassword": "...", "newPassword": "..." }`. The server re-verifies the current password against Firebase Authentication, updates the password for the UID bound to the verified bearer token, revokes refresh tokens, and deactivates member device sessions. The client must sign in again after success.
