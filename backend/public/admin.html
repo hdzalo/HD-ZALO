@@ -1036,7 +1036,7 @@ body:has(#login:not(.hidden)) #login.login-split{
  <section class="panel" id="legacyUsersPanel">
   <div class="panel-head"><div><h2>Quản lý thành viên</h2><div class="sub">Theo dõi trạng thái, thiết bị đăng nhập và thời hạn sử dụng</div></div><div class="heading-actions"><button type="button" id="exportExcel" class="btn-ghost">↓ Xuất Excel</button><span class="pill" id="count">0 tài khoản</span></div></div>
   <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo email hoặc UID…"><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="admin">Admin</option><option value="member">Thành viên</option><option value="trial">Dùng thử</option></select><select id="statusFilter"><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option><option value="expired">Hết hạn</option></select><span class="count" id="filteredCount"></span></div>
-  <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Đăng nhập gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="7" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> Mỗi tài khoản được đăng nhập tối đa theo số lượng Chrome do Admin thiết lập (mặc định 5 Chrome). Không giới hạn IP; có thể đăng nhập từ các mạng khác nhau.</div><div id="listMsg" class="note"></div>
+  <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Hoạt động gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="7" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> Mỗi tài khoản được đăng nhập tối đa theo số lượng Chrome do Admin thiết lập (mặc định 5 Chrome). Không giới hạn IP; có thể đăng nhập từ các mạng khác nhau.</div><div id="listMsg" class="note"></div>
  </section>
 <nav class="executive-nav" id="executiveNav"><div class="sidebar-label">OWNER CONTROL</div><a class="active" href="#controlDashboard">⌂ <span>Tổng quan</span></a><a href="#legacyUsersPanel">♙ <span>Quản Lí Thành Viên</span></a><a href="#renewalKeyPanel">⚿ <span>Quản Lí Key</span></a><a href="#cyberAffiliate">♧ <span>Quản Lí Tiếp Thị</span></a><a href="#cyberMonitor">▤ <span>Quản Lí Máy Chủ</span></a><a href="#cyberSettings">⚙ <span>Thiết Lập Hệ Thống</span></a><a href="#adminSecurity">♢ <span>Quản Lý Bảo Mật</span></a><a href="#cyberBroadcast">♧ <span>Thông Báo</span></a></nav><nav class="cyber-nav hidden" id="cyberNav" aria-hidden="true"><div class="cyber-nav-links hidden" id="cyberNavLinks"></div></nav><section class="panel executive-panel" id="adminSecurity"><div class="panel-head"><div><h2>Bảo mật quản trị</h2><div class="sub">Trạng thái tài khoản Owner và đổi mật khẩu.</div></div><span class="pill info">OWNER SECURITY</span></div><div class="security-grid" id="securityInfo"></div><form id="securityPasswordForm" class="security-form"><div><label>MẬT KHẨU HIỆN TẠI</label><input id="currentAdminPassword" type="password" required autocomplete="current-password"></div><div><label>MẬT KHẨU MỚI (ÍT NHẤT 12 KÝ TỰ)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password"></div><button id="changeAdminPassword" type="submit">Đổi mật khẩu</button></form><div class="note" id="securityMsg"></div></section>
  
@@ -1291,7 +1291,13 @@ function renderUsers(){const q=$("search").value.trim().toLowerCase(),role=$("ro
  const deviceCount=Number(u.activeSessionCount||0);
  const memberLimit=Number.isInteger(Number(u.deviceLimit))&&Number(u.deviceLimit)>=1&&Number(u.deviceLimit)<=20?Number(u.deviceLimit):5;
  addCell(tr,isMember?(deviceCount?pill(deviceCount+"/"+memberLimit,deviceCount>=memberLimit?"warn":"good"):pill("0/"+memberLimit+" Chrome")):"—");
- addCell(tr,isMember?fmtDate(u.lastLoginAt):"—");
+ const activityTd=document.createElement("td");
+ if(isMember){
+  const activityAt=u.lastActivityAt||u.lastLoginAt,activityMs=activityAt?new Date(activityAt).getTime():0,activeNow=activityMs&&Date.now()-activityMs<=5*60*1000;
+  if(activeNow)activityTd.append(pill("Đang hoạt động","good"));
+  const time=document.createElement("div");time.className="small";time.style.marginTop=activeNow?"6px":"0";time.textContent=activityAt?fmtDate(activityAt):"Chưa ghi nhận";activityTd.append(time);
+ }else{activityTd.textContent="—";}
+ tr.append(activityTd);
  const exp=u.owner?"Không giới hạn":fmtDate(u.expiresAt);addCell(tr,exp);
  const actions=document.createElement("div");actions.className="row-actions";
  if(u.owner||u.uid===currentUser.uid){actions.append(pill("Chủ sở hữu","info"));}
@@ -1313,8 +1319,8 @@ async function loadSecurity(){
  catch(e){$("securityInfo").textContent=e.message;}
 }
 function exportExcel(){
- const heads=["Email","UID","Vai trò","Trạng thái","Thiết bị","Đăng nhập gần nhất","Ngày hết hạn","Ngày tạo"];
- const rows=cachedUsers.map(u=>[u.email||"",u.uid||"",u.role||"",u.status||"",u.sessionInfo?.browserName||"",u.lastLoginAt||"",u.expiresAt||"",u.createdAt||""]);
+ const heads=["Email","UID","Vai trò","Trạng thái","Thiết bị","Hoạt động gần nhất","Ngày hết hạn","Ngày tạo"];
+ const rows=cachedUsers.map(u=>[u.email||"",u.uid||"",u.role||"",u.status||"",u.sessionInfo?.browserName||"",u.lastActivityAt||u.lastLoginAt||"",u.expiresAt||"",u.createdAt||""]);
  const cell=v=>"<td>"+safeCell(v)+"</td>";
  const html='<html><head><meta charset="utf-8"></head><body><table><thead><tr>'+heads.map(cell).join("")+'</tr></thead><tbody>'+rows.map(r=>"<tr>"+r.map(cell).join("")+"</tr>").join("")+'</tbody></table></body></html>';
  const blob=new Blob(["\uFEFF",html],{type:"application/vnd.ms-excel;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
