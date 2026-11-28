@@ -1,14 +1,18 @@
 import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createHash, randomBytes } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 const app = express();
+const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
 // Render terminates TLS/proxies requests; trust the single platform proxy to read the visitor IP.
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "12mb" }));
-app.use(express.static("public"));
+app.use(express.static(PUBLIC_DIR));
+app.get("/", (_req, res) => res.sendFile(path.join(PUBLIC_DIR, "index.html")));
 
 // The API uses bearer tokens, not cookies. Allow the dashboard and Chrome extension
 // to call it from their own origins.
