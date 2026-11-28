@@ -18,6 +18,38 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.tile,.section{background:#151122;border:1px solid #302544;border-radius:15px;padding:18px}.tile .label{font-size:11px;color:var(--muted);margin-bottom:9px}.tile .value{font-size:16px;font-weight:800;overflow-wrap:anywhere}.tile .value.small{font-size:13px}.member-tag{display:inline-flex;margin-top:9px;padding:6px 9px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.08em;border:1px solid}.member-tag.vip{color:#d7b7ff;background:#321b4b;border-color:#7445a0}.member-tag.trial{color:#f8d58d;background:#3b2c17;border-color:#80602d}.member-tag.lifetime{color:#7ceac0;background:#12372b;border-color:#287a59}.section{margin-top:14px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.section h3{font-size:14px;margin:0}.muted{color:var(--muted)}.device{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #2a2138}.device:first-of-type{border-top:0}.device strong{display:block;font-size:13px}.device small{display:block;color:var(--muted);margin-top:4px;font-size:11px}.device-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}.device-logout{padding:8px 11px;border:1px solid #684052;background:#351b2a;color:#ffb2c1;box-shadow:none;font-size:11px;border-radius:9px}.empty{color:var(--muted);font-size:12px;padding:12px 0}.foot{text-align:center;color:#766d85;font-size:11px;margin-top:28px}.hidden{display:none!important}
 @media(max-width:700px){.wrap{padding-top:22px}.top{margin-bottom:38px}.secure{font-size:0}.secure .dot{margin:0}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:22px}.dash-head{align-items:flex-start}.dash-head h2{font-size:20px}}
 @media(max-width:420px){.grid{grid-template-columns:1fr 1fr;gap:9px}.tile{padding:14px}.tile .value{font-size:14px}.brand{font-size:13px}}
+
+/* Premium member workspace */
+body{background:#08070d;background-image:radial-gradient(ellipse at 8% 0%,#28133f 0,transparent 30%),radial-gradient(ellipse at 100% 100%,#171027 0,transparent 35%)}
+.wrap{width:min(1240px,calc(100% - 48px));padding:26px 0 42px}
+.top{margin-bottom:42px;padding-bottom:18px;border-bottom:1px solid #241d30}
+.hero{text-align:left;margin:0 auto 24px;width:min(520px,100%)}
+.hero .eyebrow{font-size:10px;letter-spacing:.22em}.hero h1{font-size:clamp(30px,4vw,40px);margin:10px 0}.hero p{font-size:13px}
+.panel{border-radius:18px;background:linear-gradient(145deg,#171220,#100d17);border-color:#352744;box-shadow:0 28px 90px #0009}
+.panel h2{font-size:22px;letter-spacing:-.03em}input{background:#0b0911;border-color:#342940}button{border-radius:10px}.submit{min-height:46px}
+.dashboard{display:none;grid-template-columns:230px minmax(0,1fr);gap:26px;align-items:start}
+.sidebar{position:sticky;top:22px;min-height:650px;padding:22px 16px;border:1px solid #2b2238;border-radius:18px;background:linear-gradient(180deg,#15111e,#100d17);display:flex;flex-direction:column}
+.side-brand{display:flex;align-items:center;gap:11px;padding:2px 5px 25px;border-bottom:1px solid #2b2238}
+.side-brand .mark{width:38px;height:38px;font-size:18px}.side-brand strong{display:block;font-size:13px;letter-spacing:.08em}.side-brand small{display:block;color:#9386a7;font-size:9px;letter-spacing:.16em;margin-top:4px}
+.side-label{font-size:9px;font-weight:800;letter-spacing:.14em;color:#766b87;margin:25px 8px 10px}
+.side-link{display:flex;align-items:center;gap:12px;padding:12px 11px;margin:3px 0;border-radius:10px;color:#a99db9;font-size:12px;font-weight:650}
+.side-link.active{color:#eadfff;background:linear-gradient(90deg,#6638a833,#8c5be514);border:1px solid #68499a55}.side-icon{width:18px;text-align:center;color:#b995ff;font-size:16px}
+.side-note{display:flex;align-items:flex-start;gap:10px;margin-top:auto;padding:13px 10px;border:1px solid #2b473b;background:#10231b;border-radius:11px}
+.side-note .dot{flex-shrink:0;margin-top:4px}.side-note strong{display:block;font-size:10px;color:#b8f2d5}.side-note small{display:block;color:#7eaa94;font-size:9px;margin-top:4px;line-height:1.4}
+.side-footer{font-size:9px;line-height:1.8;letter-spacing:.12em;color:#7d718c;margin:18px 5px 0}.side-footer span{font-size:8px;color:#5f566d}
+.dash-main{min-width:0}.dash-head{align-items:center;margin:5px 0 25px}.dash-head h2{font-size:27px;letter-spacing:-.04em;margin:8px 0 6px}.dash-head p{font-size:12px}
+.outline{border-radius:10px;background:#17121f;border-color:#41324f}#accountStatus{margin-bottom:17px!important}
+.status{padding:7px 10px;font-size:9px;letter-spacing:.06em}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{position:relative;overflow:hidden;min-height:112px;padding:17px 17px 15px;border-radius:13px;background:linear-gradient(145deg,#191421,#121019);border-color:#2e2638}
+.tile:after{content:"";position:absolute;width:80px;height:80px;right:-40px;top:-42px;border-radius:50%;background:#9b6cf511;pointer-events:none}
+.tile .label{font-size:9px;font-weight:800;letter-spacing:.11em;color:#93869f}.tile .value{font-size:15px;line-height:1.45}.tile .value.small{font-size:12px}
+.member-tag{font-size:9px;letter-spacing:.1em;padding:6px 9px}
+.section{margin-top:14px;padding:19px;border-radius:14px;background:linear-gradient(145deg,#17131f,#121019);border-color:#30263c}
+.section-head{margin-bottom:7px}.section h3{font-size:13px;letter-spacing:.01em}.device{padding:15px 3px;border-color:#2a2233}
+.device strong{font-size:12px}.device small{font-size:10px}.device-logout{border-radius:8px}.hint{font-size:10px}.foot{font-size:10px;color:#665d72}
+@media(max-width:850px){.dashboard{grid-template-columns:1fr;gap:14px}.sidebar{position:static;min-height:0;padding:13px 14px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.side-brand{grid-column:1/-1;padding-bottom:12px}.side-label,.side-note,.side-footer{display:none}.side-link{margin:0;padding:10px}.dash-head{margin-top:5px}}
+@media(max-width:600px){.wrap{width:calc(100% - 28px);padding-top:18px}.top{margin-bottom:30px}.hero{margin-bottom:20px}.hero h1{font-size:29px}.panel{padding:21px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:13px;min-height:104px}.dash-head h2{font-size:22px}.device{align-items:flex-start}.device-actions{flex-direction:column;align-items:flex-end;gap:7px}.sidebar{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px}.side-link{justify-content:center;gap:6px;font-size:10px;padding:9px 4px}.side-brand{padding:2px 2px 10px}}
+@media(max-width:380px){.grid{grid-template-columns:1fr 1fr}.tile .value{font-size:13px}}
 </style>
 </head>
 <body>
@@ -46,6 +78,16 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
   </section>
 
   <section class="dashboard" id="dashboard">
+    <aside class="sidebar">
+      <div class="side-brand"><div class="mark">Z</div><div><strong>ZYLOZALO</strong><small>MEMBER SPACE</small></div></div>
+      <div class="side-label">KHÔNG GIAN THÀNH VIÊN</div>
+      <div class="side-link active"><span class="side-icon">▦</span><span>Tổng quan</span></div>
+      <div class="side-link"><span class="side-icon">◈</span><span>Gói dịch vụ</span></div>
+      <div class="side-link"><span class="side-icon">⌘</span><span>Thiết bị liên kết</span></div>
+      <div class="side-note"><span class="dot"></span><div><strong>Hệ thống bảo mật</strong><small>Kết nối tài khoản an toàn</small></div></div>
+      <div class="side-footer">ZYLOZALO EXTENSIONS<br><span>MEMBER PORTAL · 2026</span></div>
+    </aside>
+    <div class="dash-main">
     <div class="dash-head">
       <div><div class="eyebrow">ACCOUNT OVERVIEW</div><h2>Thông tin thành viên</h2><p id="welcome"></p></div>
       <button class="outline" id="logoutButton" type="button">Đăng xuất</button>
@@ -64,6 +106,7 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
       <div id="devices"></div><p class="hint" style="text-align:left;margin:12px 0 0">Bạn có thể đăng xuất từng Chrome tại đây. Thiết bị sẽ mất quyền sử dụng Extension ở lần kết nối API tiếp theo.</p><div class="error" id="deviceError" role="alert"></div>
     </section>
     <p class="foot">Thông tin được lấy trực tiếp từ hệ thống tài khoản ZyLoZalo.</p>
+    </div>
   </section>
   <footer class="foot">ZYLOZALO EXTENSIONS · MEMBER PORTAL</footer>
 </main>
@@ -88,7 +131,7 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
   const showError = message => { $("loginError").textContent = message; $("loginError").style.display = "block"; };
   const render = account => {
     $("loginPanel").style.display = "none";
-    $("dashboard").style.display = "block";
+    $("dashboard").style.display = "grid";
     $("welcome").textContent = "Xin chào, " + (account.displayName || account.email || "thành viên");
     $("accountEmail").textContent = account.email || "—";
     $("planName").textContent = account.planName || (account.planType === "lifetime" ? "Lifetime" : "Chưa có gói");
