@@ -764,6 +764,41 @@ app.get("/account/me", async (req, res) => {
   }
 });
 
+// Allow a member to sign out one of their own linked Chrome sessions from the portal.
+app.post("/account/devices/:deviceId/logout", async (req, res) => {
+  try {
+    initFirebase();
+    const match = String(req.get("authorization") || "").match(/^Bearer (.+)$/i);
+    if (!match) return res.status(401).json({ error: "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại." });
+    const decoded = await getAuth().verifyIdToken(match[1], true);
+    const profileSnap = await getFirestore().collection("users").doc(decoded.uid).get();
+    if (!profileSnap.exists) return res.status(403).json({ error: "Không tìm thấy hồ sơ tài khoản." });
+    const profile = profileSnap.data();
+    if (!isMemberRole(profile.role) || profile.owner === true) {
+      return res.status(403).json({ error: "Chức năng này chỉ dành cho tài khoản thành viên." });
+    }
+
+    const deviceId = String(req.params.deviceId || "");
+    if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) {
+      return res.status(400).json({ error: "Mã thiết bị không hợp lệ." });
+    }
+    const deviceRef = memberDeviceRef(decoded.uid, deviceId);
+    const [deviceSnap, parentSnap] = await Promise.all([
+      deviceRef.get(),
+      getFirestore().collection("loginSessions").doc(decoded.uid).get()
+    ]);
+    const isLegacy = !deviceSnap.exists && parentSnap.exists && parentSnap.data().deviceId === deviceId;
+    if ((!deviceSnap.exists || deviceSnap.data().active === false) && (!isLegacy || parentSnap.data().active === false)) {
+      return res.status(404).json({ error: "Thiết bị này không còn đăng nhập hoặc đã được đăng xuất." });
+    }
+    await endMemberSession(decoded.uid, deviceId);
+    return res.json({ ok: true, message: "Đã đăng xuất thiết bị Chrome." });
+  } catch (error) {
+    console.warn("Member device logout failed:", error?.code || "UNKNOWN_ERROR");
+    return res.status(401).json({ error: "Không thể đăng xuất thiết bị. Vui lòng tải lại trang và thử lại." });
+  }
+});
+
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
 
 app.post("/auth/renew", requireUser, async (req, res) => {
