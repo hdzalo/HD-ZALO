@@ -15,7 +15,7 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
 .panel{width:min(100%,520px);margin:0 auto;background:linear-gradient(160deg,#191329ee,#100d19f5);border:1px solid #392b50;border-radius:20px;padding:28px;box-shadow:0 24px 80px #0008}.panel h2{font-size:20px;margin:0 0 7px}.sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 23px}.field{margin:0 0 15px}.field label{display:block;color:#d5cbe4;font-size:12px;font-weight:700;margin:0 0 8px}.password-wrap{position:relative}.password-wrap input{padding-right:76px}.showpass{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;box-shadow:none;color:#b8a5d4;padding:5px 7px;font-size:11px}.submit{width:100%;margin-top:5px}.error{display:none;margin-top:14px;padding:11px 12px;border-radius:10px;background:#391a2a;border:1px solid #713248;color:#ffb5c3;font-size:12px;line-height:1.5}.hint{text-align:center;color:#746b82;font-size:11px;margin:17px 0 0}
 .dashboard{display:none}.dash-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}.dash-head h2{font-size:24px;margin:0 0 6px}.dash-head p{color:var(--muted);margin:0}.outline{background:#1b1528;border:1px solid #49365f;color:#e5d9fa;box-shadow:none;padding:10px 13px}
 .status{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800}.status.good{background:#123528;color:#7aebbb}.status.warn{background:#3b2a16;color:#f7d28a}.status.bad{background:#3d1c2a;color:#ff9bae}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.tile,.section{background:#151122;border:1px solid #302544;border-radius:15px;padding:18px}.tile .label{font-size:11px;color:var(--muted);margin-bottom:9px}.tile .value{font-size:16px;font-weight:800;overflow-wrap:anywhere}.tile .value.small{font-size:13px}.section{margin-top:14px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.section h3{font-size:14px;margin:0}.muted{color:var(--muted)}.device{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #2a2138}.device:first-of-type{border-top:0}.device strong{display:block;font-size:13px}.device small{display:block;color:var(--muted);margin-top:4px;font-size:11px}.empty{color:var(--muted);font-size:12px;padding:12px 0}.foot{text-align:center;color:#766d85;font-size:11px;margin-top:28px}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.tile,.section{background:#151122;border:1px solid #302544;border-radius:15px;padding:18px}.tile .label{font-size:11px;color:var(--muted);margin-bottom:9px}.tile .value{font-size:16px;font-weight:800;overflow-wrap:anywhere}.tile .value.small{font-size:13px}.section{margin-top:14px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.section h3{font-size:14px;margin:0}.muted{color:var(--muted)}.device{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #2a2138}.device:first-of-type{border-top:0}.device strong{display:block;font-size:13px}.device small{display:block;color:var(--muted);margin-top:4px;font-size:11px}.device-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}.device-logout{padding:8px 11px;border:1px solid #684052;background:#351b2a;color:#ffb2c1;box-shadow:none;font-size:11px;border-radius:9px}.empty{color:var(--muted);font-size:12px;padding:12px 0}.foot{text-align:center;color:#766d85;font-size:11px;margin-top:28px}.hidden{display:none!important}
 @media(max-width:700px){.wrap{padding-top:22px}.top{margin-bottom:38px}.secure{font-size:0}.secure .dot{margin:0}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:22px}.dash-head{align-items:flex-start}.dash-head h2{font-size:20px}}
 @media(max-width:420px){.grid{grid-template-columns:1fr 1fr;gap:9px}.tile{padding:14px}.tile .value{font-size:14px}.brand{font-size:13px}}
 </style>
@@ -61,7 +61,7 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
     </div>
     <section class="section">
       <div class="section-head"><h3>Thiết bị Chrome đã liên kết</h3><span class="muted" id="deviceCount"></span></div>
-      <div id="devices"></div>
+      <div id="devices"></div><p class="hint" style="text-align:left;margin:12px 0 0">Bạn có thể đăng xuất từng Chrome tại đây. Thiết bị sẽ mất quyền sử dụng Extension ở lần kết nối API tiếp theo.</p><div class="error" id="deviceError" role="alert"></div>
     </section>
     <p class="foot">Thông tin được lấy trực tiếp từ hệ thống tài khoản ZyLoZalo.</p>
   </section>
@@ -101,7 +101,7 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
     const limit = account.deviceLimit;
     $("deviceCount").textContent = limit ? (account.activeDevices || 0) + " / " + limit + " Chrome đang liên kết" : "—";
     const devices = account.linkedDevices || [];
-    $("devices").innerHTML = devices.length ? devices.map(d => '<div class="device"><div><strong>'+escapeHtml(d.browserName || "Chrome")+'</strong><small>Đăng nhập: '+escapeHtml(date(d.lastLoginAt))+' · Hoạt động: '+escapeHtml(date(d.lastSeenAt))+'</small></div><span class="status '+(d.active?"good":"warn")+'">'+(d.active?"ĐANG DÙNG":"ĐÃ NGẮT")+'</span></div>').join("") : '<div class="empty">Chưa có thiết bị Chrome nào được liên kết.</div>';
+    $("devices").innerHTML = devices.length ? devices.map(d => '<div class="device"><div><strong>'+escapeHtml(d.browserName || "Chrome")+'</strong><small>Đăng nhập: '+escapeHtml(date(d.lastLoginAt))+' · Hoạt động: '+escapeHtml(date(d.lastSeenAt))+'</small></div><div class="device-actions"><span class="status '+(d.active?"good":"warn")+'">'+(d.active?"ĐANG DÙNG":"ĐÃ NGẮT")+'</span>'+(d.active?'<button class="device-logout" type="button" data-device-id="'+escapeHtml(d.deviceId)+'">Đăng xuất</button>':'')+'</div></div>').join("") : '<div class="empty">Chưa có thiết bị Chrome nào được liên kết.</div>';
   };
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const loadAccount = async () => {
@@ -124,6 +124,24 @@ input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;b
     } finally {
       $("loginButton").disabled = false;
       $("loginButton").textContent = "Đăng nhập an toàn";
+    }
+  });
+  $("devices").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-device-id]");
+    if (!button) return;
+    const deviceId = button.getAttribute("data-device-id");
+    if (!deviceId || !confirm("Đăng xuất Chrome này? Thiết bị sẽ cần đăng nhập lại để tiếp tục sử dụng Extension.")) return;
+    $("deviceError").style.display = "none";
+    button.disabled = true;
+    button.textContent = "Đang xử lý…";
+    try {
+      await api("/account/devices/" + encodeURIComponent(deviceId) + "/logout", { method:"POST", body:"{}" });
+      await loadAccount();
+    } catch (error) {
+      $("deviceError").textContent = error.message;
+      $("deviceError").style.display = "block";
+      button.disabled = false;
+      button.textContent = "Đăng xuất";
     }
   });
   $("logoutButton").addEventListener("click", () => {
