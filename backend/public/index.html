@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090711">
+<title>ZyLoZalo • Cổng thông tin tài khoản</title>
+<style>
+:root{color-scheme:dark;--bg:#090711;--panel:#131020;--panel2:#19142a;--line:#302544;--text:#f5f0ff;--muted:#a49ab8;--purple:#a78bfa;--purple2:#7c3aed;--green:#5ee0ad;--red:#ff879c;--amber:#f7ca76}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% -10%,#39205d 0,transparent 38%),radial-gradient(ellipse at 100% 20%,#20133c 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:750;color:#fff;background:linear-gradient(135deg,#9b6cf5,#6d3bc7);box-shadow:0 8px 24px #713dc533}button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:wait}
+input{width:100%;padding:13px 14px;border:1px solid #3a2e50;border-radius:11px;background:#0d0a16;color:var(--text);outline:none}input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #a78bfa20}input::placeholder{color:#766b89}
+.wrap{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:34px 0 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:54px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.02em}.mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#b58aff,#6333bd);font-size:20px;box-shadow:0 8px 28px #8b5cf644}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.17em;font-weight:700;margin-top:3px}.secure{font-size:12px;color:#c7badb;border:1px solid #382b4c;border-radius:999px;padding:8px 12px;display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #5ee0ad88}
+.hero{text-align:center;margin-bottom:30px}.eyebrow{color:#c4a8ff;font-size:11px;font-weight:800;letter-spacing:.2em}.hero h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:13px 0 12px;letter-spacing:-.04em}.hero p{color:var(--muted);margin:0;line-height:1.7}
+.panel{width:min(100%,520px);margin:0 auto;background:linear-gradient(160deg,#191329ee,#100d19f5);border:1px solid #392b50;border-radius:20px;padding:28px;box-shadow:0 24px 80px #0008}.panel h2{font-size:20px;margin:0 0 7px}.sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 23px}.field{margin:0 0 15px}.field label{display:block;color:#d5cbe4;font-size:12px;font-weight:700;margin:0 0 8px}.password-wrap{position:relative}.password-wrap input{padding-right:76px}.showpass{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;box-shadow:none;color:#b8a5d4;padding:5px 7px;font-size:11px}.submit{width:100%;margin-top:5px}.error{display:none;margin-top:14px;padding:11px 12px;border-radius:10px;background:#391a2a;border:1px solid #713248;color:#ffb5c3;font-size:12px;line-height:1.5}.hint{text-align:center;color:#746b82;font-size:11px;margin:17px 0 0}
+.dashboard{display:none}.dash-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}.dash-head h2{font-size:24px;margin:0 0 6px}.dash-head p{color:var(--muted);margin:0}.outline{background:#1b1528;border:1px solid #49365f;color:#e5d9fa;box-shadow:none;padding:10px 13px}
+.status{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800}.status.good{background:#123528;color:#7aebbb}.status.warn{background:#3b2a16;color:#f7d28a}.status.bad{background:#3d1c2a;color:#ff9bae}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.tile,.section{background:#151122;border:1px solid #302544;border-radius:15px;padding:18px}.tile .label{font-size:11px;color:var(--muted);margin-bottom:9px}.tile .value{font-size:16px;font-weight:800;overflow-wrap:anywhere}.tile .value.small{font-size:13px}.section{margin-top:14px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.section h3{font-size:14px;margin:0}.muted{color:var(--muted)}.device{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #2a2138}.device:first-of-type{border-top:0}.device strong{display:block;font-size:13px}.device small{display:block;color:var(--muted);margin-top:4px;font-size:11px}.empty{color:var(--muted);font-size:12px;padding:12px 0}.foot{text-align:center;color:#766d85;font-size:11px;margin-top:28px}.hidden{display:none!important}
+@media(max-width:700px){.wrap{padding-top:22px}.top{margin-bottom:38px}.secure{font-size:0}.secure .dot{margin:0}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:22px}.dash-head{align-items:flex-start}.dash-head h2{font-size:20px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr;gap:9px}.tile{padding:14px}.tile .value{font-size:14px}.brand{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="brand"><div class="mark">Z</div><div>ZYLOZALO<small>MEMBER ACCOUNT PORTAL</small></div></div>
+    <div class="secure"><span class="dot"></span>KẾT NỐI BẢO MẬT</div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">MEMBER CENTER</div>
+    <h1>Cổng thông tin tài khoản</h1>
+    <p>Kiểm tra gói dịch vụ, thời hạn và trạng thái sử dụng ZyLoZalo<br>trong một giao diện duy nhất.</p>
+  </section>
+
+  <section class="panel" id="loginPanel">
+    <h2>Đăng nhập tài khoản</h2>
+    <p class="sub">Sử dụng email và mật khẩu bạn đang dùng trên Extension ZyLoZalo.</p>
+    <form id="loginForm">
+      <div class="field"><label for="email">ĐỊA CHỈ EMAIL</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required maxlength="254"></div>
+      <div class="field"><label for="password">MẬT KHẨU</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required maxlength="128"><button class="showpass" type="button" id="togglePass">HIỆN</button></div></div>
+      <button class="submit" id="loginButton" type="submit">Đăng nhập an toàn</button>
+      <div class="error" id="loginError" role="alert"></div>
+    </form>
+    <p class="hint">Đăng nhập chỉ để xem thông tin • Không chiếm lượt Chrome của Extension</p>
+  </section>
+
+  <section class="dashboard" id="dashboard">
+    <div class="dash-head">
+      <div><div class="eyebrow">ACCOUNT OVERVIEW</div><h2>Thông tin thành viên</h2><p id="welcome"></p></div>
+      <button class="outline" id="logoutButton" type="button">Đăng xuất</button>
+    </div>
+    <div id="accountStatus" style="margin-bottom:14px"></div>
+    <div class="grid">
+      <div class="tile"><div class="label">TÀI KHOẢN</div><div class="value small" id="accountEmail">—</div></div>
+      <div class="tile"><div class="label">GÓI DỊCH VỤ</div><div class="value" id="planName">—</div></div>
+      <div class="tile"><div class="label">TRẠNG THÁI GÓI</div><div class="value" id="subscription">—</div></div>
+      <div class="tile"><div class="label">NGÀY TẠO TÀI KHOẢN</div><div class="value small" id="createdAt">—</div></div>
+      <div class="tile"><div class="label">NGÀY HẾT HẠN</div><div class="value small" id="expiresAt">—</div></div>
+      <div class="tile"><div class="label">HOẠT ĐỘNG GẦN NHẤT</div><div class="value small" id="lastActivity">—</div></div>
+    </div>
+    <section class="section">
+      <div class="section-head"><h3>Thiết bị Chrome đã liên kết</h3><span class="muted" id="deviceCount"></span></div>
+      <div id="devices"></div>
+    </section>
+    <p class="foot">Thông tin được lấy trực tiếp từ hệ thống tài khoản ZyLoZalo.</p>
+  </section>
+  <footer class="foot">ZYLOZALO EXTENSIONS · MEMBER PORTAL</footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const tokenKey = "zylozalo_portal_token";
+  const api = async (path, options = {}) => {
+    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    const token = sessionStorage.getItem(tokenKey);
+    if (token) headers.Authorization = "Bearer " + token;
+    const response = await fetch(path, { ...options, headers });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Không thể kết nối máy chủ.");
+    return data;
+  };
+  const date = value => {
+    if (!value) return "Chưa có dữ liệu";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? "Chưa có dữ liệu" : new Intl.DateTimeFormat("vi-VN",{dateStyle:"medium",timeStyle:"short"}).format(parsed);
+  };
+  const showError = message => { $("loginError").textContent = message; $("loginError").style.display = "block"; };
+  const render = account => {
+    $("loginPanel").style.display = "none";
+    $("dashboard").style.display = "block";
+    $("welcome").textContent = "Xin chào, " + (account.displayName || account.email || "thành viên");
+    $("accountEmail").textContent = account.email || "—";
+    $("planName").textContent = account.planName || (account.planType === "lifetime" ? "Lifetime" : "Chưa có gói");
+    $("subscription").textContent = account.subscriptionActive ? "Đang hoạt động" : "Chưa kích hoạt / hết hạn";
+    $("createdAt").textContent = date(account.createdAt);
+    $("expiresAt").textContent = account.planType === "lifetime" ? "Vĩnh viễn" : date(account.expiresAt);
+    $("lastActivity").textContent = date(account.lastActivityAt);
+    const active = account.status === "active" && account.subscriptionActive;
+    $("accountStatus").innerHTML = '<span class="status '+(active?"good":account.status==="expired"?"warn":"bad")+'">'+(active?"● TÀI KHOẢN ĐANG HOẠT ĐỘNG":account.status==="expired"?"● TÀI KHOẢN ĐÃ HẾT HẠN":"● TÀI KHOẢN CẦN KIỂM TRA")+'</span>';
+    const limit = account.deviceLimit;
+    $("deviceCount").textContent = limit ? (account.activeDevices || 0) + " / " + limit + " Chrome đang liên kết" : "—";
+    const devices = account.linkedDevices || [];
+    $("devices").innerHTML = devices.length ? devices.map(d => '<div class="device"><div><strong>'+escapeHtml(d.browserName || "Chrome")+'</strong><small>Đăng nhập: '+escapeHtml(date(d.lastLoginAt))+' · Hoạt động: '+escapeHtml(date(d.lastSeenAt))+'</small></div><span class="status '+(d.active?"good":"warn")+'">'+(d.active?"ĐANG DÙNG":"ĐÃ NGẮT")+'</span></div>').join("") : '<div class="empty">Chưa có thiết bị Chrome nào được liên kết.</div>';
+  };
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const loadAccount = async () => {
+    const data = await api("/account/me");
+    render(data.account);
+  };
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginError").style.display = "none";
+    $("loginButton").disabled = true;
+    $("loginButton").textContent = "Đang xác thực…";
+    try {
+      const data = await api("/auth/portal-login", { method:"POST", body:JSON.stringify({email:$("email").value.trim(),password:$("password").value}) });
+      sessionStorage.setItem(tokenKey, data.token);
+      $("password").value = "";
+      await loadAccount();
+    } catch (error) {
+      sessionStorage.removeItem(tokenKey);
+      showError(error.message);
+    } finally {
+      $("loginButton").disabled = false;
+      $("loginButton").textContent = "Đăng nhập an toàn";
+    }
+  });
+  $("logoutButton").addEventListener("click", () => {
+    sessionStorage.removeItem(tokenKey);
+    $("dashboard").style.display = "none";
+    $("loginPanel").style.display = "block";
+    $("password").value = "";
+    $("loginError").style.display = "none";
+  });
+  $("togglePass").addEventListener("click", () => {
+    const field = $("password"), visible = field.type === "password";
+    field.type = visible ? "text" : "password";
+    $("togglePass").textContent = visible ? "ẨN" : "HIỆN";
+  });
+  if (sessionStorage.getItem(tokenKey)) {
+    loadAccount().catch(() => { sessionStorage.removeItem(tokenKey); });
+  }
+})();
+</script>
+</body>
+</html>
