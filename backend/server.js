@@ -656,6 +656,110 @@ app.post("/auth/change-password", requireUser, async (req, res) => {
   }
 });
 
+
+// Read-only member portal authentication. Unlike /auth/login, this does not claim a Chrome
+// device slot, so visiting the account portal never consumes a licensed extension seat.
+app.post("/auth/portal-login", async (req, res) => {
+  try {
+    initFirebase();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    const apiKey = process.env.FIREBASE_WEB_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: "Dịch vụ đăng nhập chưa được cấu hình." });
+    if (!email || !password) return res.status(400).json({ error: "Vui lòng nhập email và mật khẩu." });
+
+    // Match the existing sign-in policy for accounts that expired under the previous policy.
+    try {
+      const existing = await getAuth().getUserByEmail(email);
+      const profile = await getFirestore().collection("users").doc(existing.uid).get();
+      if (profile.exists && profile.data().status === "expired" && existing.disabled) {
+        await getAuth().updateUser(existing.uid, { disabled: false });
+      }
+    } catch (lookupError) {
+      if (lookupError.code !== "auth/user-not-found") throw lookupError;
+    }
+
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const code = result?.error?.message || "";
+      return res.status(401).json({ error: ["EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS"].includes(code) ? "Email hoặc mật khẩu không chính xác." : "Không thể đăng nhập. Vui lòng thử lại." });
+    }
+
+    const decoded = await getAuth().verifyIdToken(result.idToken, true);
+    const snap = await getFirestore().collection("users").doc(decoded.uid).get();
+    if (!snap.exists) return res.status(403).json({ error: "Tài khoản chưa có hồ sơ thành viên trên hệ thống." });
+    const profile = snap.data();
+    if (profile.status !== "active" && !(isMemberRole(profile.role) && profile.status === "expired")) {
+      return res.status(403).json({ error: "Tài khoản đang bị khóa hoặc không hoạt động." });
+    }
+    return res.json({
+      ok: true,
+      token: result.idToken,
+      expiresIn: result.expiresIn,
+      user: { email: decoded.email || profile.email || email, displayName: profile.displayName || null }
+    });
+  } catch (error) {
+    console.error("Portal login failed:", error?.code || "UNKNOWN_ERROR");
+    return res.status(500).json({ error: "Không thể đăng nhập lúc này. Vui lòng thử lại." });
+  }
+});
+
+// Return only the signed-in user's own account summary. This endpoint intentionally does not
+// require a Chrome device ID and never returns internal device identifiers or private profile fields.
+app.get("/account/me", async (req, res) => {
+  try {
+    initFirebase();
+    const match = String(req.get("authorization") || "").match(/^Bearer (.+)$/i);
+    if (!match) return res.status(401).json({ error: "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại." });
+    const decoded = await getAuth().verifyIdToken(match[1], true);
+    const snap = await getFirestore().collection("users").doc(decoded.uid).get();
+    if (!snap.exists) return res.status(403).json({ error: "Không tìm thấy hồ sơ tài khoản." });
+    const profile = snap.data();
+    if (profile.status !== "active" && !(isMemberRole(profile.role) && profile.status === "expired")) {
+      return res.status(403).json({ error: "Tài khoản đang bị khóa hoặc không hoạt động." });
+    }
+
+    const member = isMemberRole(profile.role) && profile.owner !== true;
+    const sessions = member ? await getMemberSessions(decoded.uid) : [];
+    sessions.sort((a, b) => new Date(b.lastSeenAt || b.lastLoginAt || b.createdAt || 0) - new Date(a.lastSeenAt || a.lastLoginAt || a.createdAt || 0));
+    const lastActivityAt = member ? (await getLatestMemberActivity(decoded.uid)) || profile.lastLoginAt || null : profile.lastLoginAt || null;
+    const configuredLimit = Number(profile.deviceLimit);
+    const deviceLimit = Number.isInteger(configuredLimit) && configuredLimit >= 1 && configuredLimit <= 20 ? configuredLimit : MAX_MEMBER_DEVICES;
+
+    return res.json({
+      ok: true,
+      account: {
+        email: decoded.email || profile.email || null,
+        displayName: profile.displayName || null,
+        role: profile.role || "member",
+        status: profile.status || "unknown",
+        planName: profile.planName || (profile.planType === "lifetime" ? "Lifetime" : null),
+        planType: profile.planType || null,
+        subscriptionActive: hasActiveSubscription(profile),
+        expiresAt: profile.expiresAt || null,
+        createdAt: toClientValue(profile.createdAt) || null,
+        deviceLimit: member ? deviceLimit : null,
+        activeDevices: member ? sessions.length : null,
+        lastActivityAt,
+        linkedDevices: sessions.map(session => ({
+          browserName: session.browserName || "Chrome",
+          lastLoginAt: session.lastLoginAt || session.createdAt || null,
+          lastSeenAt: session.lastSeenAt || null,
+          active: session.active !== false
+        }))
+      }
+    });
+  } catch (error) {
+    console.warn("Account portal request rejected:", error?.code || "UNKNOWN_ERROR");
+    return res.status(401).json({ error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." });
+  }
+});
+
 app.get("/auth/me", requireUser, (req, res) => res.json({ ok: true, user: req.user }));
 
 app.post("/auth/renew", requireUser, async (req, res) => {
