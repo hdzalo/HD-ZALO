@@ -50,6 +50,88 @@ body{background:#08070d;background-image:radial-gradient(ellipse at 8% 0%,#28133
 @media(max-width:850px){.dashboard{grid-template-columns:1fr;gap:14px}.sidebar{position:static;min-height:0;padding:13px 14px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.side-brand{grid-column:1/-1;padding-bottom:12px}.side-label,.side-note,.side-footer{display:none}.side-link{margin:0;padding:10px}.dash-head{margin-top:5px}}
 @media(max-width:600px){.wrap{width:calc(100% - 28px);padding-top:18px}.top{margin-bottom:30px}.hero{margin-bottom:20px}.hero h1{font-size:29px}.panel{padding:21px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:13px;min-height:104px}.dash-head h2{font-size:22px}.device{align-items:flex-start}.device-actions{flex-direction:column;align-items:flex-end;gap:7px}.sidebar{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px}.side-link{justify-content:center;gap:6px;font-size:10px;padding:9px 4px}.side-brand{padding:2px 2px 10px}}
 @media(max-width:380px){.grid{grid-template-columns:1fr 1fr}.tile .value{font-size:13px}}
+
+/* Complete premium redesign: authentication + member workspace */
+:root{--bg:#08070d;--surface:#121019;--surface2:#181421;--stroke:#2c2438;--muted:#94899f;--text:#f7f3fc;--accent:#a77aff;--accent2:#7441c5}
+*{box-sizing:border-box}
+body{min-height:100vh;background:#08070d;color:var(--text);font-family:Inter,"Segoe UI",system-ui,sans-serif;background-image:radial-gradient(ellipse at 13% 10%,#29153e 0,transparent 34%),radial-gradient(ellipse at 88% 85%,#211236 0,transparent 32%)}
+.wrap{width:min(1320px,calc(100% - 64px));padding:26px 0 36px}
+.top{height:58px;margin-bottom:0;padding:0 0 18px;border-bottom:1px solid #292132}
+.brand{font-size:15px;letter-spacing:.11em}.brand .mark{width:38px;height:38px;border-radius:11px}
+.brand small{font-size:9px;letter-spacing:.2em}
+.secure{font-size:9px;letter-spacing:.09em;border-color:#34483e;background:#101b17;color:#b9e8d1;padding:8px 11px}
+.dot{width:6px;height:6px}
+.auth-layout{min-height:calc(100vh - 150px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(400px,.9fr);align-items:center;gap:clamp(40px,8vw,130px);padding:55px clamp(10px,5vw,78px) 45px}
+.auth-story{max-width:570px}
+.story-kicker{display:flex;align-items:center;gap:12px;color:#c6a9ff;font-size:9px;font-weight:850;letter-spacing:.22em}
+.story-line{width:27px;height:1px;background:#a77aff}
+.story-title{font-size:clamp(48px,6vw,78px);font-weight:780;letter-spacing:-.075em;line-height:1.04;margin:28px 0 22px}
+.story-title span{background:linear-gradient(100deg,#d8c3ff,#9865f4 60%,#7950bd);background-clip:text;-webkit-background-clip:text;color:transparent}
+.story-copy{max-width:470px;color:#a99eb5;font-size:14px;line-height:1.9;margin:0}
+.story-points{display:grid;gap:21px;margin-top:42px}
+.story-points>div{display:flex;align-items:center;gap:15px}
+.point-icon{width:40px;height:40px;display:grid;place-items:center;border:1px solid #45325e;background:#1b1427;border-radius:12px;color:#c5a7ff;font-size:18px}
+.story-points b{display:block;font-size:12px;font-weight:750;color:#eee7f7}
+.story-points small{display:block;font-size:11px;color:#81768e;margin-top:4px}
+.story-bottom{display:flex;align-items:center;gap:10px;margin-top:52px;color:#6e647b;font-size:9px;letter-spacing:.2em;font-weight:800}
+.story-orb{width:7px;height:7px;border-radius:50%;background:#a77aff;box-shadow:0 0 15px #a77aff}
+.auth-card-wrap{width:100%;max-width:450px;justify-self:end}
+.auth-card{padding:34px 36px 27px;border:1px solid #382b49;border-radius:22px;background:linear-gradient(145deg,#17131fef,#100d16f7);box-shadow:0 30px 100px #0009,0 0 50px #8b5cf40b;position:relative;overflow:hidden}
+.auth-card:before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,#a77aff,transparent)}
+.auth-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:38px}
+.auth-icon{width:43px;height:43px;border-radius:13px;display:grid;place-items:center;font-size:20px;font-weight:900;background:linear-gradient(145deg,#c5a5ff,#713fc2);box-shadow:0 8px 25px #8b5cf444}
+.auth-card-top .secure{font-size:8px}
+.auth-heading .eyebrow{font-size:9px;letter-spacing:.2em}
+.auth-heading h1{font-size:34px;letter-spacing:-.055em;margin:10px 0 8px}
+.auth-heading p{font-size:12px;color:#968ba2;margin:0 0 30px}
+.field{margin:0 0 20px}.field label{font-size:9px;letter-spacing:.13em;color:#c9bfd4;margin:0 0 9px 2px}
+.input-shell{display:flex;align-items:center;gap:11px;padding:0 13px;border:1px solid #393044;border-radius:11px;background:#0c0a11;transition:.2s}
+.input-shell:focus-within{border-color:#9568df;box-shadow:0 0 0 3px #a77aff18}
+.input-shell>span{color:#81738f;font-size:15px}
+.input-shell input{border:0!important;box-shadow:none!important;background:transparent!important;padding:14px 0;font-size:12px;min-width:0}
+.password-wrap input{padding-right:50px}
+.showpass{right:8px;top:50%;transform:translateY(-50%);font-size:9px;color:#b69bd9;padding:6px;background:transparent;box-shadow:none}
+.submit{width:100%;height:49px;margin-top:5px;display:flex;align-items:center;justify-content:space-between;padding:0 17px;border-radius:11px;background:linear-gradient(105deg,#9b6bf0,#7040bd);box-shadow:0 12px 30px #7040bd38;font-size:12px}
+.submit b{font-size:17px;font-weight:500}
+.error{border-radius:10px}
+.auth-security{display:flex;align-items:center;gap:11px;padding-top:22px;margin-top:24px;border-top:1px solid #2b2433;color:#bcb0c9;font-size:10px;line-height:1.6}
+.lock-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#14271e;color:#7ee0b0}
+.auth-security small{color:#776e82;font-size:9px}
+.auth-caption{text-align:center;margin-top:18px;color:#61576d;font-size:8px;letter-spacing:.2em;font-weight:800}
+.auth-caption span{color:#a77aff;padding:0 5px}
+.dashboard{display:none;grid-template-columns:230px minmax(0,1fr);gap:25px;align-items:start;padding-top:30px}
+.sidebar{position:sticky;top:22px;min-height:690px;padding:20px 14px;border:1px solid #2d2538;border-radius:17px;background:linear-gradient(180deg,#15121c,#100d15);box-shadow:0 18px 55px #0004}
+.side-brand{padding:2px 5px 22px}.side-brand .mark{width:36px;height:36px;border-radius:10px}
+.side-label{font-size:8px;letter-spacing:.16em;margin:25px 9px 11px;color:#756a82}
+.side-link{padding:12px 11px;border:1px solid transparent;font-size:11px;letter-spacing:.01em;transition:.18s}
+.side-link.active{background:linear-gradient(90deg,#8b5be522,#8b5be508);border-color:#65458a66;color:#eee4ff}
+.side-link:not(.active){cursor:default}
+.side-note{padding:12px 9px}
+.dash-main{min-width:0}
+.dash-head{padding:8px 2px 21px;margin:0 0 20px;border-bottom:1px solid #2b2433;align-items:center}
+.dash-head .eyebrow{font-size:9px}
+.dash-head h2{font-size:29px;margin:8px 0 5px;letter-spacing:-.055em}
+.dash-head p{font-size:11px;color:#94899f}
+.outline{font-size:10px;border-radius:9px;padding:10px 14px;background:#17131e;border-color:#4a3a5d}
+#accountStatus{margin-bottom:15px!important}
+.status{font-size:9px;letter-spacing:.08em;padding:8px 11px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{min-height:118px;padding:17px;border-radius:13px;background:linear-gradient(145deg,#191521,#121018);border-color:#30283a;box-shadow:0 8px 25px #0002}
+.tile .label{font-size:8px;letter-spacing:.14em;font-weight:800;color:#8f849a}
+.tile .value{font-size:15px;letter-spacing:-.02em}.tile .value.small{font-size:11px;line-height:1.6}
+.member-tag{font-size:8px;letter-spacing:.11em;padding:6px 8px}
+.section{margin-top:14px;padding:20px;border-radius:14px;background:linear-gradient(145deg,#17131e,#121018);border-color:#30283a}
+.section-head{padding-bottom:12px;border-bottom:1px solid #292230}
+.section h3{font-size:12px;letter-spacing:.01em}
+#deviceCount{font-size:10px}
+.device{padding:15px 4px;border-color:#2a2331}
+.device strong{font-size:11px}.device small{font-size:9px}
+.device-logout{font-size:9px;padding:8px 10px}
+.empty{font-size:11px}
+.foot{font-size:9px;color:#62596c}
+@media(max-width:950px){.auth-layout{gap:40px;padding-left:10px;padding-right:10px}.story-title{font-size:58px}.dashboard{grid-template-columns:190px minmax(0,1fr);gap:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.wrap{width:calc(100% - 32px);padding-top:18px}.top{height:52px}.auth-layout{grid-template-columns:1fr;gap:30px;padding:42px 0 30px}.auth-story{max-width:500px}.story-title{font-size:48px;margin:20px 0 14px}.story-copy{font-size:12px}.story-points{display:none}.story-bottom{margin-top:22px}.auth-card-wrap{justify-self:center;max-width:480px}.auth-card{padding:26px 24px 22px}.auth-card-top{margin-bottom:28px}.dashboard{grid-template-columns:1fr;padding-top:18px;gap:14px}.sidebar{position:static;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:10px}.side-brand{grid-column:1/-1;padding:2px 3px 11px;border-bottom:1px solid #2b2238}.side-label,.side-note,.side-footer{display:none}.side-link{justify-content:center;gap:6px;padding:10px 4px;font-size:9px}.dash-head{padding:7px 0 16px}.dash-head h2{font-size:24px}.dash-head p{font-size:10px}}
+@media(max-width:430px){.wrap{width:calc(100% - 24px)}.secure{font-size:0}.secure .dot{margin:0}.story-title{font-size:42px}.auth-card{padding:23px 19px 19px}.auth-heading h1{font-size:30px}.grid{gap:8px}.tile{padding:13px;min-height:106px}.tile .value{font-size:13px}.tile .value.small{font-size:10px}.dash-head h2{font-size:21px}.device{align-items:flex-start}.device-actions{flex-direction:column;align-items:flex-end;gap:7px}}
 </style>
 </head>
 <body>
@@ -59,24 +141,33 @@ body{background:#08070d;background-image:radial-gradient(ellipse at 8% 0%,#28133
     <div class="secure"><span class="dot"></span>KẾT NỐI BẢO MẬT</div>
   </header>
 
-  <section class="hero">
-    <div class="eyebrow">MEMBER CENTER</div>
-    <h1>Cổng thông tin tài khoản</h1>
-    <p>Kiểm tra gói dịch vụ, thời hạn và trạng thái sử dụng ZyLoZalo<br>trong một giao diện duy nhất.</p>
+  <section class="auth-layout" id="authLayout">
+    <div class="auth-story">
+      <div class="story-kicker"><span class="story-line"></span> ZYLOZALO MEMBER EXPERIENCE</div>
+      <div class="story-title">Mọi thông tin<br><span>trong tầm tay.</span></div>
+      <p class="story-copy">Không gian cá nhân dành riêng cho thành viên ZyLoZalo. Theo dõi gói dịch vụ, quản lý thiết bị và kiểm soát tài khoản của bạn một cách chủ động.</p>
+      <div class="story-points">
+        <div><span class="point-icon">◈</span><span><b>Quản lý tài khoản</b><small>Theo dõi trạng thái và thời hạn gói</small></span></div>
+        <div><span class="point-icon">⌘</span><span><b>Kiểm soát thiết bị</b><small>Chủ động đăng xuất Chrome đã liên kết</small></span></div>
+        <div><span class="point-icon">◇</span><span><b>Bảo mật riêng tư</b><small>Đăng nhập bằng tài khoản Extension</small></span></div>
+      </div>
+      <div class="story-bottom"><span class="story-orb"></span> YOUR WORKSPACE. YOUR CONTROL.</div>
+    </div>
+    <div class="auth-card-wrap">
+      <div class="auth-card">
+        <div class="auth-card-top"><div class="auth-icon">Z</div><span class="secure"><span class="dot"></span> KẾT NỐI BẢO MẬT</span></div>
+        <div class="auth-heading"><div class="eyebrow">CHÀO MỪNG TRỞ LẠI</div><h1>Đăng nhập</h1><p>Truy cập không gian tài khoản ZyLoZalo của bạn.</p></div>
+        <form id="loginForm">
+          <div class="field"><label for="email">ĐỊA CHỈ EMAIL</label><div class="input-shell"><span>✉</span><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required maxlength="254"></div></div>
+          <div class="field"><label for="password">MẬT KHẨU</label><div class="input-shell password-wrap"><span>⌑</span><input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required maxlength="128"><button class="showpass" type="button" id="togglePass">HIỆN</button></div></div>
+          <button class="submit" id="loginButton" type="submit"><span>Đăng nhập tài khoản</span><b>↗</b></button>
+          <div class="error" id="loginError" role="alert"></div>
+        </form>
+        <div class="auth-security"><span class="lock-icon">▣</span><span>Phiên đăng nhập được bảo vệ<br><small>Không chiếm lượt Chrome của Extension.</small></span></div>
+      </div>
+      <div class="auth-caption">ZYLOZALO EXTENSIONS <span>·</span> MEMBER PORTAL</div>
+    </div>
   </section>
-
-  <section class="panel" id="loginPanel">
-    <h2>Đăng nhập tài khoản</h2>
-    <p class="sub">Sử dụng email và mật khẩu bạn đang dùng trên Extension ZyLoZalo.</p>
-    <form id="loginForm">
-      <div class="field"><label for="email">ĐỊA CHỈ EMAIL</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com" required maxlength="254"></div>
-      <div class="field"><label for="password">MẬT KHẨU</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required maxlength="128"><button class="showpass" type="button" id="togglePass">HIỆN</button></div></div>
-      <button class="submit" id="loginButton" type="submit">Đăng nhập an toàn</button>
-      <div class="error" id="loginError" role="alert"></div>
-    </form>
-    <p class="hint">Đăng nhập chỉ để xem thông tin • Không chiếm lượt Chrome của Extension</p>
-  </section>
-
   <section class="dashboard" id="dashboard">
     <aside class="sidebar">
       <div class="side-brand"><div class="mark">Z</div><div><strong>ZYLOZALO</strong><small>MEMBER SPACE</small></div></div>
@@ -130,7 +221,7 @@ body{background:#08070d;background-image:radial-gradient(ellipse at 8% 0%,#28133
   };
   const showError = message => { $("loginError").textContent = message; $("loginError").style.display = "block"; };
   const render = account => {
-    $("loginPanel").style.display = "none";
+    $("authLayout").style.display = "none";
     $("dashboard").style.display = "grid";
     $("welcome").textContent = "Xin chào, " + (account.displayName || account.email || "thành viên");
     $("accountEmail").textContent = account.email || "—";
@@ -194,7 +285,7 @@ body{background:#08070d;background-image:radial-gradient(ellipse at 8% 0%,#28133
   $("logoutButton").addEventListener("click", () => {
     sessionStorage.removeItem(tokenKey);
     $("dashboard").style.display = "none";
-    $("loginPanel").style.display = "block";
+    $("authLayout").style.display = "grid";
     $("password").value = "";
     $("loginError").style.display = "none";
   });
