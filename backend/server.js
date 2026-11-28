@@ -729,6 +729,8 @@ app.get("/account/me", async (req, res) => {
     }
 
     const member = isMemberRole(profile.role) && profile.owner !== true;
+    const rawPlanType = String(profile.planType || "").toLowerCase();
+    const memberTag = rawPlanType === "lifetime" || rawPlanType === "leftime" ? "lifetime" : (profile.role === "trial" || rawPlanType === "trial" || rawPlanType === "trail" ? "trial" : "vip");
     const sessions = member ? await getMemberSessions(decoded.uid) : [];
     sessions.sort((a, b) => new Date(b.lastSeenAt || b.lastLoginAt || b.createdAt || 0) - new Date(a.lastSeenAt || a.lastLoginAt || a.createdAt || 0));
     const lastActivityAt = member ? (await getLatestMemberActivity(decoded.uid)) || profile.lastLoginAt || null : profile.lastLoginAt || null;
@@ -742,8 +744,9 @@ app.get("/account/me", async (req, res) => {
         displayName: profile.displayName || null,
         role: profile.role || "member",
         status: profile.status || "unknown",
-        planName: profile.planName || (profile.planType === "lifetime" ? "Lifetime" : null),
+        planName: profile.planName || (memberTag === "lifetime" ? "Lifetime" : memberTag === "trial" ? "Dùng thử" : "Gói thành viên"),
         planType: profile.planType || null,
+        memberTag,
         subscriptionActive: hasActiveSubscription(profile),
         expiresAt: profile.expiresAt || null,
         createdAt: toClientValue(profile.createdAt) || null,
