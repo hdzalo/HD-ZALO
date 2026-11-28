@@ -751,6 +751,7 @@ app.get("/account/me", async (req, res) => {
         activeDevices: member ? sessions.length : null,
         lastActivityAt,
         linkedDevices: sessions.map(session => ({
+          deviceId: session.deviceId,
           browserName: session.browserName || "Chrome",
           lastLoginAt: session.lastLoginAt || session.createdAt || null,
           lastSeenAt: session.lastSeenAt || null,
