@@ -1651,7 +1651,7 @@ app.post("/internal/telegram/orders", requireTelegramStore, async (req, res) => 
     const durationDays = Number(req.body?.durationDays);
     const accountCount = Number(req.body?.accountCount);
     if (!/^\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
-    if (![30, 60, 90].includes(durationDays) || !Number.isInteger(accountCount) || accountCount < 1 || accountCount > 5) return res.status(400).json({ error: "invalid_package" });
+    if (![30, 60, 90].includes(durationDays) || !Number.isInteger(accountCount) || accountCount < 2 || accountCount > 5) return res.status(400).json({ error: "invalid_package" });
     const orderId = "ZL" + randomBytes(5).toString("hex").toUpperCase();
     const priceVnd = ACTIVATION_PRICE_TABLE[durationDays][accountCount];
     const expiresAt = Date.now() + 15 * 60 * 1000;
@@ -1675,6 +1675,35 @@ app.post("/internal/telegram/orders", requireTelegramStore, async (req, res) => 
   } catch (error) {
     console.error("Telegram order creation failed:", error);
     return res.status(500).json({ error: "order_creation_failed" });
+  }
+});
+app.post("/internal/telegram/orders/:orderId/cancel", requireTelegramStore, async (req, res) => {
+  try {
+    initFirebase();
+    const telegramId = String(req.get("x-telegram-user-id") || "");
+    if (!/^\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
+    const orderId = String(req.params.orderId || "").toUpperCase();
+    if (!/^ZL[A-F0-9]{10}$/.test(orderId)) return res.status(400).json({ error: "invalid_order" });
+    const ref = getFirestore().collection("telegramOrders").doc(orderId);
+    const result = await getFirestore().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || String(snap.data().telegramId) !== telegramId) return { status: "not_found" };
+      const order = snap.data();
+      if (order.status === "paid") return { status: "paid" };
+      if (order.status === "cancelled") return { status: "cancelled" };
+      if (order.status === "expired" || Date.now() > new Date(order.expiresAt).getTime()) {
+        if (order.status === "pending") tx.update(ref, { status: "expired", expiredAt: FieldValue.serverTimestamp() });
+        return { status: "expired" };
+      }
+      if (order.status !== "pending") return { status: order.status || "unavailable" };
+      tx.update(ref, { status: "cancelled", cancelledAt: FieldValue.serverTimestamp() });
+      return { status: "cancelled" };
+    });
+    if (result.status === "not_found") return res.status(404).json({ error: "order_not_found" });
+    return res.json({ ok: true, status: result.status });
+  } catch (error) {
+    console.error("Telegram order cancellation failed:", error);
+    return res.status(500).json({ error: "order_cancel_failed" });
   }
 });
 app.get("/internal/telegram/orders/:orderId", requireTelegramStore, async (req, res) => {
