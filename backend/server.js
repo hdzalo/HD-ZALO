@@ -1625,5 +1625,59 @@ app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(r
   }catch(e){return res.status(400).json({error:e.message||"Không thể xử lý yêu cầu."});}
 });
 
+
+const telegramLookupUsage = new Map();
+function consumeTelegramLookupQuota(id) {
+  const now=Date.now(), hour=3600000, day=86400000;
+  const x=telegramLookupUsage.get(id)||{hourStart:now,dayStart:now,hourly:0,daily:0};
+  if(now-x.hourStart>=hour){x.hourStart=now;x.hourly=0;}
+  if(now-x.dayStart>=day){x.dayStart=now;x.daily=0;}
+  if(x.hourly>=10||x.daily>=30){telegramLookupUsage.set(id,x);return false;}
+  x.hourly++;x.daily++;telegramLookupUsage.set(id,x);
+  if(telegramLookupUsage.size>20000){for(const [key,value] of telegramLookupUsage){if(now-value.dayStart>=day)telegramLookupUsage.delete(key);if(telegramLookupUsage.size<=16000)break;}}
+  return true;
+}
+function safeSecretEqual(a,b){
+  const left=Buffer.from(String(a)),right=Buffer.from(String(b));
+  return left.length===right.length&&timingSafeEqual(left,right);
+}
+function maskLookupEmail(email){
+  const [local,domain]=String(email||"").split("@");
+  if(!local||!domain)return "";
+  return (local.length<3?local[0]:local.slice(0,2))+"***@"+domain;
+}
+app.post("/internal/telegram/account-lookup",async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const expected=process.env.TELEGRAM_LOOKUP_API_KEY||"",supplied=req.get("x-zylo-lookup-key")||"";
+  if(expected.length<32||!safeSecretEqual(supplied,expected))return res.status(401).json({error:"unauthorized"});
+  const telegramId=String(req.get("x-telegram-user-id")||"");
+  if(!/^\d{5,20}$/.test(telegramId))return res.status(400).json({error:"invalid_request"});
+  const email=String(req.body?.email||"").trim().toLowerCase();
+  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"invalid_email"});
+  if(!consumeTelegramLookupQuota(telegramId))return res.status(429).json({error:"rate_limited"});
+  try{
+    initFirebase();
+    const authUser=await getAuth().getUserByEmail(email);
+    const snap=await getFirestore().collection("users").doc(authUser.uid).get();
+    if(!snap.exists)return res.json({ok:true,found:false});
+    const p=snap.data()||{},role=String(p.role||"");
+    const expiresAt=p.expiresAt?toClientValue(p.expiresAt):null;
+    const expiryMs=expiresAt?new Date(expiresAt).getTime():0;
+    const member=role==="member"||role==="trial";
+    const expired=member&&p.planType!=="lifetime"&&(!expiryMs||expiryMs<=Date.now());
+    const status=(authUser.disabled||p.status==="disabled")?"disabled":(p.status==="active"&&!expired?"active":(expired||p.status==="expired"?"expired":"pending"));
+    return res.json({ok:true,found:true,account:{
+      maskedEmail:maskLookupEmail(authUser.email||email),
+      planName:String(p.planName||(p.planType==="lifetime"?"Vĩnh viễn":"Chưa xác định")).slice(0,80),
+      planType:p.planType==="lifetime"?"lifetime":String(p.planType||"").slice(0,30),
+      status,expiresAt:expiresAt||null
+    }});
+  }catch(error){
+    if(error.code==="auth/user-not-found")return res.json({ok:true,found:false});
+    console.error("Telegram lookup failed:",error.code||"internal_error");
+    return res.status(503).json({error:"lookup_unavailable"});
+  }
+});
+
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`HD ZALO API listening on ${port}`));
