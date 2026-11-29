@@ -1686,12 +1686,12 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
     const sessionRef=getFirestore().collection("loginSessions").doc(authUser.uid);
     const [deviceSnap,legacySnap]=await Promise.all([sessionRef.collection("devices").get(),sessionRef.get()]);
     const sessions=deviceSnap.docs
-      .map(doc=>({data:doc.data(),active:doc.data().active!==false}))
+      .map(doc=>({deviceId:doc.id,data:doc.data(),active:doc.data().active!==false}))
       .filter(x=>x.active);
     if(legacySnap.exists){
       const legacy=legacySnap.data()||{};
       const legacyId=String(legacy.deviceId||"");
-      if(legacyId&&legacy.active!==false&&!sessions.some(x=>x.data.deviceId===legacyId)){
+      if(legacyId&&legacy.active!==false&&!sessions.some(x=>x.deviceId===legacyId)){
         sessions.push({data:legacy,active:true});
       }
     }
