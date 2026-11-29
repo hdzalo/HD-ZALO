@@ -1642,7 +1642,7 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
   const telegramId=String(req.get("x-telegram-user-id")||"");
   if(!/^\d{5,20}$/.test(telegramId))return res.status(400).json({error:"invalid_request"});
   const email=String(req.body?.email||"").trim().toLowerCase();
-  if(email.length>254||!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return res.status(400).json({error:"invalid_email"});
+  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"invalid_email"});
   try{
     initFirebase();
     const authUser=await getAuth().getUserByEmail(email);
