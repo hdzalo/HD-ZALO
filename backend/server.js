@@ -1635,6 +1635,124 @@ function maskLookupEmail(email){
   if(!local||!domain)return "";
   return (local.length<3?local[0]:local.slice(0,2))+"***@"+domain;
 }
+
+const TELEGRAM_STORE_BANK_ACCOUNT = "25813191";
+const TELEGRAM_STORE_ACCOUNT_HOLDER = "CHENG THI THUY DIEM";
+function requireTelegramStore(req, res, next) {
+  const expected = process.env.TELEGRAM_STORE_API_KEY || "";
+  const supplied = req.get("x-zylo-store-key") || "";
+  if (expected.length < 32 || !safeSecretEqual(supplied, expected)) return res.status(401).json({ error: "unauthorized" });
+  next();
+}
+app.post("/internal/telegram/orders", requireTelegramStore, async (req, res) => {
+  try {
+    initFirebase();
+    const telegramId = String(req.get("x-telegram-user-id") || "");
+    const durationDays = Number(req.body?.durationDays);
+    const accountCount = Number(req.body?.accountCount);
+    if (!/^\\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
+    if (![30, 60, 90].includes(durationDays) || !Number.isInteger(accountCount) || accountCount < 1 || accountCount > 5) return res.status(400).json({ error: "invalid_package" });
+    const orderId = "ZL" + randomBytes(5).toString("hex").toUpperCase();
+    const priceVnd = ACTIVATION_PRICE_TABLE[durationDays][accountCount];
+    const expiresAt = Date.now() + 15 * 60 * 1000;
+    await getFirestore().collection("telegramOrders").doc(orderId).create({
+      orderId, telegramId, durationDays, accountCount, priceVnd,
+      status: "pending", createdAt: FieldValue.serverTimestamp(),
+      expiresAt: new Date(expiresAt).toISOString()
+    });
+    const qr = new URL("https://vietqr.app/img");
+    qr.searchParams.set("acc", TELEGRAM_STORE_BANK_ACCOUNT);
+    qr.searchParams.set("bank", "ACB");
+    qr.searchParams.set("amount", String(priceVnd));
+    qr.searchParams.set("des", orderId);
+    qr.searchParams.set("template", "compact");
+    qr.searchParams.set("holder", TELEGRAM_STORE_ACCOUNT_HOLDER);
+    return res.status(201).json({
+      ok: true, orderId, priceVnd, durationDays, accountCount,
+      expiresAt: new Date(expiresAt).toISOString(), qrUrl: qr.toString(),
+      bank: "ACB", accountNumber: TELEGRAM_STORE_BANK_ACCOUNT, accountHolder: TELEGRAM_STORE_ACCOUNT_HOLDER
+    });
+  } catch (error) {
+    console.error("Telegram order creation failed:", error);
+    return res.status(500).json({ error: "order_creation_failed" });
+  }
+});
+app.get("/internal/telegram/orders/:orderId", requireTelegramStore, async (req, res) => {
+  try {
+    initFirebase();
+    const telegramId = String(req.get("x-telegram-user-id") || "");
+    if (!/^\\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
+    const orderId = String(req.params.orderId || "").toUpperCase();
+    if (!/^ZL[A-F0-9]{10}$/.test(orderId)) return res.status(400).json({ error: "invalid_order" });
+    const ref = getFirestore().collection("telegramOrders").doc(orderId);
+    const snap = await ref.get();
+    if (!snap.exists || String(snap.data().telegramId) !== telegramId) return res.status(404).json({ error: "order_not_found" });
+    const order = snap.data();
+    if (order.status === "pending" && Date.now() > new Date(order.expiresAt).getTime()) {
+      await ref.set({ status: "expired", expiredAt: FieldValue.serverTimestamp() }, { merge: true });
+      return res.json({ ok: true, status: "expired" });
+    }
+    return res.json({
+      ok: true, status: order.status,
+      ...(order.status === "paid" ? { key: order.activationKey, durationDays: order.durationDays, accountCount: order.accountCount, priceVnd: order.priceVnd } : {})
+    });
+  } catch (error) {
+    console.error("Telegram order status failed:", error);
+    return res.status(500).json({ error: "order_status_failed" });
+  }
+});
+app.post("/webhooks/sepay", async (req, res) => {
+  const expected = process.env.SEPAY_WEBHOOK_API_KEY || "";
+  const authorization = req.get("authorization") || "";
+  const supplied = authorization.startsWith("Apikey ") ? authorization.slice(7) : "";
+  if (expected.length < 24 || !safeSecretEqual(supplied, expected)) return res.status(401).json({ success: false });
+  try {
+    initFirebase();
+    const event = req.body || {};
+    const transactionId = String(event.id ?? "");
+    const content = String(event.content || "").toUpperCase();
+    const orderId = (content.match(/\\bZL[A-F0-9]{10}\\b/) || [])[0];
+    const amount = Number(event.transferAmount);
+    const accountNumber = String(event.accountNumber || "").replace(/\\D/g, "");
+    const incoming = String(event.transferType || "").toLowerCase() === "in";
+    const acb = /ACB/i.test(String(event.gateway || ""));
+    if (!transactionId || !incoming || !acb || accountNumber !== TELEGRAM_STORE_BANK_ACCOUNT || !Number.isSafeInteger(amount) || !orderId) {
+      return res.status(200).json({ success: true });
+    }
+    const db = getFirestore();
+    const transactionRef = db.collection("sepayTransactions").doc(transactionId);
+    const orderRef = db.collection("telegramOrders").doc(orderId);
+    await db.runTransaction(async tx => {
+      const [transactionSnap, orderSnap] = await Promise.all([tx.get(transactionRef), tx.get(orderRef)]);
+      if (transactionSnap.exists) return;
+      tx.create(transactionRef, {
+        gateway: String(event.gateway || ""), accountNumber, amount,
+        referenceCode: String(event.referenceCode || ""), receivedAt: FieldValue.serverTimestamp(),
+        orderId, processed: false
+      });
+      if (!orderSnap.exists) return;
+      const order = orderSnap.data();
+      if (order.status !== "pending" || Number(order.priceVnd) !== amount || Date.now() > new Date(order.expiresAt).getTime()) return;
+      const key = makeActivationKey();
+      const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
+      tx.create(keyRef, {
+        durationDays: order.durationDays, accountCount: order.accountCount,
+        priceVnd: order.priceVnd, status: "unused", createdBy: "telegram-store",
+        createdAt: FieldValue.serverTimestamp(), source: "telegram", orderId
+      });
+      tx.update(orderRef, {
+        status: "paid", activationKey: key, paidAt: FieldValue.serverTimestamp(),
+        sepayTransactionId: transactionId
+      });
+      tx.update(transactionRef, { processed: true });
+    });
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.error("SePay webhook processing failed:", error);
+    return res.status(500).json({ success: false });
+  }
+});
+
 app.post("/internal/telegram/account-lookup",async(req,res)=>{
   res.set("Cache-Control","no-store");
   const expected=process.env.TELEGRAM_LOOKUP_API_KEY||"",supplied=req.get("x-zylo-lookup-key")||"";
