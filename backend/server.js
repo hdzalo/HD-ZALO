@@ -1626,27 +1626,37 @@ app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(r
 });
 
 
-async function consumeTelegramLookupQuota(telegramId,email) {
-  const db=getFirestore(),now=Date.now(),hourBucket=Math.floor(now/3600000),dayBucket=Math.floor(now/86400000);
-  const hash=value=>createHash("sha256").update(String(value)).digest("hex");
-  const refs=[
-    db.collection("telegramLookupLimits").doc("tg_"+hash(telegramId)),
-    db.collection("telegramLookupLimits").doc("email_"+hash(email)),
-    db.collection("telegramLookupLimits").doc("global_daily")
-  ];
-  return db.runTransaction(async tx=>{
-    const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
-    const tg=snaps[0].exists?snaps[0].data():{},target=snaps[1].exists?snaps[1].data():{},global=snaps[2].exists?snaps[2].data():{};
-    const tgHourly=tg.hourBucket===hourBucket?Number(tg.hourly||0):0;
-    const tgDaily=tg.dayBucket===dayBucket?Number(tg.daily||0):0;
-    const emailDaily=target.dayBucket===dayBucket?Number(target.daily||0):0;
-    const globalDaily=global.dayBucket===dayBucket?Number(global.daily||0):0;
-    if(tgHourly>=10||tgDaily>=30||emailDaily>=5||globalDaily>=1000)return false;
-    const expiresAt=new Date(now+3*86400000);
-    tx.set(refs[0],{hourBucket,hourly:tgHourly+1,dayBucket,daily:tgDaily+1,expiresAt,updatedAt:FieldValue.serverTimestamp()});
-    tx.set(refs[1],{dayBucket,daily:emailDaily+1,expiresAt,updatedAt:FieldValue.serverTimestamp()});
-    tx.set(refs[2],{dayBucket,daily:globalDaily+1,updatedAt:FieldValue.serverTimestamp()});
-    return true;
+const TELEGRAM_LOOKUP_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+function telegramLookupRef(telegramId) {
+  const hash=createHash("sha256").update(String(telegramId)).digest("hex");
+  return getFirestore().collection("telegramLookupLimits").doc("tg_"+hash);
+}
+async function reserveTelegramLookup(telegramId,requestToken) {
+  const ref=telegramLookupRef(telegramId),now=Date.now();
+  return getFirestore().runTransaction(async tx=>{
+    const snap=await tx.get(ref),data=snap.exists?snap.data():{};
+    const lastAt=Number(data.lastLookupAtMs||0);
+    if(lastAt && now-lastAt<TELEGRAM_LOOKUP_COOLDOWN_MS) {
+      return {allowed:false,retryAt:lastAt+TELEGRAM_LOOKUP_COOLDOWN_MS};
+    }
+    tx.set(ref,{
+      lastLookupAtMs:now,
+      lookupRequestToken:requestToken,
+      updatedAt:FieldValue.serverTimestamp()
+    },{merge:true});
+    return {allowed:true};
+  });
+}
+async function releaseTelegramLookup(telegramId,requestToken) {
+  const ref=telegramLookupRef(telegramId);
+  await getFirestore().runTransaction(async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists || snap.data().lookupRequestToken!==requestToken)return;
+    tx.set(ref,{
+      lastLookupAtMs:FieldValue.delete(),
+      lookupRequestToken:FieldValue.delete(),
+      updatedAt:FieldValue.serverTimestamp()
+    },{merge:true});
   });
 }
 function safeSecretEqual(a,b){
@@ -1666,9 +1676,13 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
   if(!/^\d{5,20}$/.test(telegramId))return res.status(400).json({error:"invalid_request"});
   const email=String(req.body?.email||"").trim().toLowerCase();
   if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"invalid_email"});
+  let lookupReserved=false;
+  const requestToken=randomBytes(16).toString("hex");
   try{
     initFirebase();
-    if(!await consumeTelegramLookupQuota(telegramId,email))return res.status(429).json({error:"rate_limited"});
+    const quota=await reserveTelegramLookup(telegramId,requestToken);
+    if(!quota.allowed)return res.status(429).json({error:"telegram_cooldown",retryAfterAt:new Date(quota.retryAt).toISOString(),message:"Mỗi tài khoản Telegram chỉ được tra cứu 1 lần trong 30 ngày."});
+    lookupReserved=true;
     const authUser=await getAuth().getUserByEmail(email);
     const snap=await getFirestore().collection("users").doc(authUser.uid).get();
     if(!snap.exists)return res.json({ok:true,found:false});
@@ -1712,6 +1726,10 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
       status,expiresAt:expiresAt||null
     }});
   }catch(error){
+    if(lookupReserved) {
+      try { await releaseTelegramLookup(telegramId,requestToken); }
+      catch(releaseError) { console.error("Telegram lookup quota release failed:",releaseError.code||"internal_error"); }
+    }
     if(error.code==="auth/user-not-found")return res.json({ok:true,found:false});
     console.error("Telegram lookup failed:",error.code||"internal_error");
     return res.status(503).json({error:"lookup_unavailable"});
