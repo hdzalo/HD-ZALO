@@ -1742,11 +1742,14 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
       status,expiresAt:expiresAt||null
     }});
   }catch(error){
+    if(error.code==="auth/user-not-found"){
+      if(lookupReserved)await commitTelegramLookup(telegramId,requestToken);
+      return res.json({ok:true,found:false});
+    }
     if(lookupReserved) {
       try { await releaseTelegramLookup(telegramId,requestToken); }
       catch(releaseError) { console.error("Telegram lookup quota release failed:",releaseError.code||"internal_error"); }
     }
-    if(error.code==="auth/user-not-found"){if(lookupReserved)await commitTelegramLookup(telegramId,requestToken);return res.json({ok:true,found:false});}
     console.error("Telegram lookup failed:",error.code||"internal_error");
     return res.status(503).json({error:"lookup_unavailable"});
   }
