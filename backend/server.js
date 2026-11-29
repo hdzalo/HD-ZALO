@@ -1626,54 +1626,6 @@ app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(r
 });
 
 
-const TELEGRAM_LOOKUP_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
-function telegramLookupRef(telegramId) {
-  const hash=createHash("sha256").update(String(telegramId)).digest("hex");
-  return getFirestore().collection("telegramLookupLimits").doc("tg_"+hash);
-}
-async function reserveTelegramLookup(telegramId,requestToken) {
-  const ref=telegramLookupRef(telegramId),now=Date.now();
-  return getFirestore().runTransaction(async tx=>{
-    const snap=await tx.get(ref),data=snap.exists?snap.data():{};
-    const lastAt=Number(data.lastLookupAtMs||0);
-    const pendingUntil=Number(data.lookupPendingUntilMs||0);
-    if(lastAt && now-lastAt<TELEGRAM_LOOKUP_COOLDOWN_MS) {
-      return {allowed:false,retryAt:lastAt+TELEGRAM_LOOKUP_COOLDOWN_MS};
-    }
-    if(pendingUntil>now) return {allowed:false,retryAt:pendingUntil};
-    tx.set(ref,{
-      lookupRequestToken:requestToken,
-      lookupPendingUntilMs:now+2*60*1000,
-      updatedAt:FieldValue.serverTimestamp()
-    },{merge:true});
-    return {allowed:true};
-  });
-}
-async function commitTelegramLookup(telegramId,requestToken) {
-  const ref=telegramLookupRef(telegramId),now=Date.now();
-  await getFirestore().runTransaction(async tx=>{
-    const snap=await tx.get(ref);
-    if(!snap.exists || snap.data().lookupRequestToken!==requestToken)return;
-    tx.set(ref,{
-      lastLookupAtMs:now,
-      lookupRequestToken:FieldValue.delete(),
-      lookupPendingUntilMs:FieldValue.delete(),
-      updatedAt:FieldValue.serverTimestamp()
-    },{merge:true});
-  });
-}
-async function releaseTelegramLookup(telegramId,requestToken) {
-  const ref=telegramLookupRef(telegramId);
-  await getFirestore().runTransaction(async tx=>{
-    const snap=await tx.get(ref);
-    if(!snap.exists || snap.data().lookupRequestToken!==requestToken)return;
-    tx.set(ref,{
-      lookupRequestToken:FieldValue.delete(),
-      lookupPendingUntilMs:FieldValue.delete(),
-      updatedAt:FieldValue.serverTimestamp()
-    },{merge:true});
-  });
-}
 function safeSecretEqual(a,b){
   const left=Buffer.from(String(a)),right=Buffer.from(String(b));
   return left.length===right.length&&timingSafeEqual(left,right);
@@ -1688,19 +1640,14 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
   const expected=process.env.TELEGRAM_LOOKUP_API_KEY||"",supplied=req.get("x-zylo-lookup-key")||"";
   if(expected.length<32||!safeSecretEqual(supplied,expected))return res.status(401).json({error:"unauthorized"});
   const telegramId=String(req.get("x-telegram-user-id")||"");
-  if(!/^\d{5,20}$/.test(telegramId))return res.status(400).json({error:"invalid_request"});
+  if(!/^\\d{5,20}$/.test(telegramId))return res.status(400).json({error:"invalid_request"});
   const email=String(req.body?.email||"").trim().toLowerCase();
-  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"invalid_email"});
-  let lookupReserved=false;
-  const requestToken=randomBytes(16).toString("hex");
+  if(email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return res.status(400).json({error:"invalid_email"});
   try{
     initFirebase();
-    const quota=await reserveTelegramLookup(telegramId,requestToken);
-    if(!quota.allowed)return res.status(429).json({error:"telegram_cooldown",retryAfterAt:new Date(quota.retryAt).toISOString(),message:"Mỗi tài khoản Telegram chỉ được tra cứu 1 lần trong 30 ngày."});
-    lookupReserved=true;
     const authUser=await getAuth().getUserByEmail(email);
     const snap=await getFirestore().collection("users").doc(authUser.uid).get();
-    if(!snap.exists){await commitTelegramLookup(telegramId,requestToken);return res.json({ok:true,found:false});}
+    if(!snap.exists)return res.json({ok:true,found:false});
     const p=snap.data()||{},role=String(p.role||"");
     const expiresAt=p.expiresAt?toClientValue(p.expiresAt):null;
     const expiryMs=expiresAt?new Date(expiresAt).getTime():0;
@@ -1731,7 +1678,6 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
       lastLoginAt:toClientValue(x.data.lastLoginAt||x.data.createdAt)||null,
       lastSeenAt:toClientValue(x.data.lastSeenAt)||null
     }));
-    await commitTelegramLookup(telegramId,requestToken);
     return res.json({ok:true,found:true,account:{
       maskedEmail:maskLookupEmail(authUser.email||email),
       planName,
@@ -1742,14 +1688,7 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
       status,expiresAt:expiresAt||null
     }});
   }catch(error){
-    if(error.code==="auth/user-not-found"){
-      if(lookupReserved)await commitTelegramLookup(telegramId,requestToken);
-      return res.json({ok:true,found:false});
-    }
-    if(lookupReserved) {
-      try { await releaseTelegramLookup(telegramId,requestToken); }
-      catch(releaseError) { console.error("Telegram lookup quota release failed:",releaseError.code||"internal_error"); }
-    }
+    if(error.code==="auth/user-not-found")return res.json({ok:true,found:false});
     console.error("Telegram lookup failed:",error.code||"internal_error");
     return res.status(503).json({error:"lookup_unavailable"});
   }
