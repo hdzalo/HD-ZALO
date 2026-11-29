@@ -1650,7 +1650,7 @@ app.post("/internal/telegram/orders", requireTelegramStore, async (req, res) => 
     const telegramId = String(req.get("x-telegram-user-id") || "");
     const durationDays = Number(req.body?.durationDays);
     const accountCount = Number(req.body?.accountCount);
-    if (!/^\\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
+    if (!/^\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
     if (![30, 60, 90].includes(durationDays) || !Number.isInteger(accountCount) || accountCount < 1 || accountCount > 5) return res.status(400).json({ error: "invalid_package" });
     const orderId = "ZL" + randomBytes(5).toString("hex").toUpperCase();
     const priceVnd = ACTIVATION_PRICE_TABLE[durationDays][accountCount];
@@ -1681,7 +1681,7 @@ app.get("/internal/telegram/orders/:orderId", requireTelegramStore, async (req, 
   try {
     initFirebase();
     const telegramId = String(req.get("x-telegram-user-id") || "");
-    if (!/^\\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
+    if (!/^\d{5,20}$/.test(telegramId)) return res.status(400).json({ error: "invalid_telegram_user" });
     const orderId = String(req.params.orderId || "").toUpperCase();
     if (!/^ZL[A-F0-9]{10}$/.test(orderId)) return res.status(400).json({ error: "invalid_order" });
     const ref = getFirestore().collection("telegramOrders").doc(orderId);
@@ -1711,9 +1711,9 @@ app.post("/webhooks/sepay", async (req, res) => {
     const event = req.body || {};
     const transactionId = String(event.id ?? "");
     const content = String(event.content || "").toUpperCase();
-    const orderId = (content.match(/\\bZL[A-F0-9]{10}\\b/) || [])[0];
+    const orderId = (content.match(/\bZL[A-F0-9]{10}\b/) || [])[0];
     const amount = Number(event.transferAmount);
-    const accountNumber = String(event.accountNumber || "").replace(/\\D/g, "");
+    const accountNumber = String(event.accountNumber || "").replace(/\D/g, "");
     const incoming = String(event.transferType || "").toLowerCase() === "in";
     const acb = /ACB/i.test(String(event.gateway || ""));
     if (!transactionId || !incoming || !acb || accountNumber !== TELEGRAM_STORE_BANK_ACCOUNT || !Number.isSafeInteger(amount) || !orderId) {
@@ -1725,26 +1725,27 @@ app.post("/webhooks/sepay", async (req, res) => {
     await db.runTransaction(async tx => {
       const [transactionSnap, orderSnap] = await Promise.all([tx.get(transactionRef), tx.get(orderRef)]);
       if (transactionSnap.exists) return;
+      const order = orderSnap.exists ? orderSnap.data() : null;
+      const validOrder = !!order && order.status === "pending" && Number(order.priceVnd) === amount && Date.now() <= new Date(order.expiresAt).getTime();
+      let issuedKey = null;
+      if (validOrder) {
+        issuedKey = makeActivationKey();
+        const keyRef = db.collection("activationKeys").doc(activationKeyHash(issuedKey));
+        tx.create(keyRef, {
+          durationDays: order.durationDays, accountCount: order.accountCount,
+          priceVnd: order.priceVnd, status: "unused", createdBy: "telegram-store",
+          createdAt: FieldValue.serverTimestamp(), source: "telegram", orderId
+        });
+        tx.update(orderRef, {
+          status: "paid", activationKey: issuedKey, paidAt: FieldValue.serverTimestamp(),
+          sepayTransactionId: transactionId
+        });
+      }
       tx.create(transactionRef, {
         gateway: String(event.gateway || ""), accountNumber, amount,
         referenceCode: String(event.referenceCode || ""), receivedAt: FieldValue.serverTimestamp(),
-        orderId, processed: false
+        orderId, processed: Boolean(issuedKey)
       });
-      if (!orderSnap.exists) return;
-      const order = orderSnap.data();
-      if (order.status !== "pending" || Number(order.priceVnd) !== amount || Date.now() > new Date(order.expiresAt).getTime()) return;
-      const key = makeActivationKey();
-      const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
-      tx.create(keyRef, {
-        durationDays: order.durationDays, accountCount: order.accountCount,
-        priceVnd: order.priceVnd, status: "unused", createdBy: "telegram-store",
-        createdAt: FieldValue.serverTimestamp(), source: "telegram", orderId
-      });
-      tx.update(orderRef, {
-        status: "paid", activationKey: key, paidAt: FieldValue.serverTimestamp(),
-        sepayTransactionId: transactionId
-      });
-      tx.update(transactionRef, { processed: true });
     });
     return res.status(200).json({ success: true });
   } catch (error) {
