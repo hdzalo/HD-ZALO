@@ -1626,16 +1626,28 @@ app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(r
 });
 
 
-const telegramLookupUsage = new Map();
-function consumeTelegramLookupQuota(id) {
-  const now=Date.now(), hour=3600000, day=86400000;
-  const x=telegramLookupUsage.get(id)||{hourStart:now,dayStart:now,hourly:0,daily:0};
-  if(now-x.hourStart>=hour){x.hourStart=now;x.hourly=0;}
-  if(now-x.dayStart>=day){x.dayStart=now;x.daily=0;}
-  if(x.hourly>=10||x.daily>=30){telegramLookupUsage.set(id,x);return false;}
-  x.hourly++;x.daily++;telegramLookupUsage.set(id,x);
-  if(telegramLookupUsage.size>20000){for(const [key,value] of telegramLookupUsage){if(now-value.dayStart>=day)telegramLookupUsage.delete(key);if(telegramLookupUsage.size<=16000)break;}}
-  return true;
+async function consumeTelegramLookupQuota(telegramId,email) {
+  const db=getFirestore(),now=Date.now(),hourBucket=Math.floor(now/3600000),dayBucket=Math.floor(now/86400000);
+  const hash=value=>createHash("sha256").update(String(value)).digest("hex");
+  const refs=[
+    db.collection("telegramLookupLimits").doc("tg_"+hash(telegramId)),
+    db.collection("telegramLookupLimits").doc("email_"+hash(email)),
+    db.collection("telegramLookupLimits").doc("global_daily")
+  ];
+  return db.runTransaction(async tx=>{
+    const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+    const tg=snaps[0].exists?snaps[0].data():{},target=snaps[1].exists?snaps[1].data():{},global=snaps[2].exists?snaps[2].data():{};
+    const tgHourly=tg.hourBucket===hourBucket?Number(tg.hourly||0):0;
+    const tgDaily=tg.dayBucket===dayBucket?Number(tg.daily||0):0;
+    const emailDaily=target.dayBucket===dayBucket?Number(target.daily||0):0;
+    const globalDaily=global.dayBucket===dayBucket?Number(global.daily||0):0;
+    if(tgHourly>=10||tgDaily>=30||emailDaily>=5||globalDaily>=1000)return false;
+    const expiresAt=new Date(now+3*86400000);
+    tx.set(refs[0],{hourBucket,hourly:tgHourly+1,dayBucket,daily:tgDaily+1,expiresAt,updatedAt:FieldValue.serverTimestamp()});
+    tx.set(refs[1],{dayBucket,daily:emailDaily+1,expiresAt,updatedAt:FieldValue.serverTimestamp()});
+    tx.set(refs[2],{dayBucket,daily:globalDaily+1,updatedAt:FieldValue.serverTimestamp()});
+    return true;
+  });
 }
 function safeSecretEqual(a,b){
   const left=Buffer.from(String(a)),right=Buffer.from(String(b));
@@ -1654,9 +1666,9 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
   if(!/^\d{5,20}$/.test(telegramId))return res.status(400).json({error:"invalid_request"});
   const email=String(req.body?.email||"").trim().toLowerCase();
   if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"invalid_email"});
-  if(!consumeTelegramLookupQuota(telegramId))return res.status(429).json({error:"rate_limited"});
   try{
     initFirebase();
+    if(!await consumeTelegramLookupQuota(telegramId,email))return res.status(429).json({error:"rate_limited"});
     const authUser=await getAuth().getUserByEmail(email);
     const snap=await getFirestore().collection("users").doc(authUser.uid).get();
     if(!snap.exists)return res.json({ok:true,found:false});
