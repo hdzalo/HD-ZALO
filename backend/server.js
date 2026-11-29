@@ -1678,10 +1678,37 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
     const member=role==="member"||role==="trial";
     const expired=member&&p.planType!=="lifetime"&&(!expiryMs||expiryMs<=Date.now());
     const status=(authUser.disabled||p.status==="disabled")?"disabled":(p.status==="active"&&!expired?"active":(expired||p.status==="expired"?"expired":"pending"));
+    const rawPlanType=String(p.planType||"").toLowerCase();
+    const planNames={club:"Thành Viên Club",vip:"Thành Viên VIP",trial:"Thành Viên Trail",trail:"Thành Viên Trail",leftime:"Thành Viên Lefttime",lifetime:"Thành Viên Lefttime"};
+    const planName=planNames[rawPlanType]||String(p.planName||"Chưa xác định").slice(0,80);
+    const configuredLimit=Number(p.deviceLimit);
+    const deviceLimit=Number.isInteger(configuredLimit)&&configuredLimit>=1&&configuredLimit<=20?configuredLimit:5;
+    const sessionRef=getFirestore().collection("loginSessions").doc(authUser.uid);
+    const [deviceSnap,legacySnap]=await Promise.all([sessionRef.collection("devices").get(),sessionRef.get()]);
+    const sessions=deviceSnap.docs
+      .map(doc=>({data:doc.data(),active:doc.data().active!==false}))
+      .filter(x=>x.active);
+    if(legacySnap.exists){
+      const legacy=legacySnap.data()||{};
+      const legacyId=String(legacy.deviceId||"");
+      if(legacyId&&legacy.active!==false&&!sessions.some(x=>x.data.deviceId===legacyId)){
+        sessions.push({data:legacy,active:true});
+      }
+    }
+    sessions.sort((x,y)=>new Date(y.data.lastSeenAt?.toDate?.()||y.data.lastSeenAt||y.data.lastLoginAt?.toDate?.()||y.data.lastLoginAt||0)-new Date(x.data.lastSeenAt?.toDate?.()||x.data.lastSeenAt||x.data.lastLoginAt?.toDate?.()||x.data.lastLoginAt||0));
+    const chromeSessions=sessions.slice(0,20).map((x,index)=>({
+      number:index+1,
+      browserName:String(x.data.browserName||"Google Chrome").slice(0,60),
+      lastLoginAt:toClientValue(x.data.lastLoginAt||x.data.createdAt)||null,
+      lastSeenAt:toClientValue(x.data.lastSeenAt)||null
+    }));
     return res.json({ok:true,found:true,account:{
       maskedEmail:maskLookupEmail(authUser.email||email),
-      planName:String(p.planName||(p.planType==="lifetime"?"Vĩnh viễn":"Chưa xác định")).slice(0,80),
-      planType:p.planType==="lifetime"?"lifetime":String(p.planType||"").slice(0,30),
+      planName,
+      planType:rawPlanType.slice(0,30),
+      deviceLimit,
+      activeDevices:chromeSessions.length,
+      chromeSessions,
       status,expiresAt:expiresAt||null
     }});
   }catch(error){
