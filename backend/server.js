@@ -364,7 +364,7 @@ app.post("/auth/register", async (req, res) => {
         deviceLimit: MAX_MEMBER_DEVICES, createdAt: FieldValue.serverTimestamp()
       };
       await db.collection("users").doc(createdUser.uid).set(profile);
-      await logRegistrationAudit(createdUser.uid, email, 0, { noKeyRegistration: true, referrerUid });
+      await logRegistrationAudit(createdUser.uid, email, 0, { noKeyRegistration: true });
       return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Đăng nhập được ngay; nhập Key gia hạn để mở khóa công cụ.", subscriptionActive: false });
     }
     const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
