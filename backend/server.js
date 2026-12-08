@@ -179,6 +179,33 @@ async function requireUser(req, res, next) {
 
 
 
+
+async function cleanupAffiliateDataOnce() {
+  const db = getFirestore();
+  const marker = db.collection("systemSettings").doc("affiliateCleanupV1");
+  if ((await marker.get()).exists) return;
+  for (const name of ["affiliateProfiles", "affiliateSales", "affiliatePayouts"]) {
+    while (true) {
+      const snap = await db.collection(name).limit(400).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+  }
+  for (const field of ["referredByUid", "referralCode", "referredAt"]) {
+    while (true) {
+      const snap = await db.collection("users").where(field, "!=", null).limit(400).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach(doc => batch.update(doc.ref, { [field]: FieldValue.delete() }));
+      await batch.commit();
+    }
+  }
+  await db.collection("systemSettings").doc("affiliate").delete().catch(() => {});
+  await marker.set({ completed: true, completedAt: FieldValue.serverTimestamp() });
+}
+
 // System audit history is disabled to avoid accumulating unused records.
 async function logAdminAction(_req, _action, _target = null, _details = {}) {}
 
@@ -278,6 +305,7 @@ app.post("/auth/login", async (req, res) => {
           }
           await historyMarker.set({ completed: true, removedUsedKeys, removedAlerts, completedAt: FieldValue.serverTimestamp() });
         }
+        await cleanupAffiliateDataOnce();
       } catch (cleanupError) {
         console.warn("Post-login history cleanup skipped; sign-in will continue:", cleanupError.message || cleanupError);
       }
@@ -320,7 +348,6 @@ app.post("/auth/register", async (req, res) => {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
     const key = String(req.body?.key || "").trim().toUpperCase();
-    const referralCode = String(req.body?.referralCode || "").trim().toUpperCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email không hợp lệ." });
     if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Mật khẩu phải có từ 6 đến 128 ký tự." });
     const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
@@ -328,23 +355,16 @@ app.post("/auth/register", async (req, res) => {
       return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng đăng ký tài khoản mới." });
     }
     const db = getFirestore();
-    let referrerUid = null;
-    if (referralCode) {
-      const referrers = await db.collection("affiliateProfiles").where("code", "==", referralCode).limit(1).get();
-      if (referrers.empty) return res.status(400).json({ error: "Mã người giới thiệu không tồn tại." });
-      referrerUid = referrers.docs[0].id;
-    }
     if (!key) {
       createdUser = await getAuth().createUser({ email, password, displayName: email.split("@")[0], emailVerified: false, disabled: false });
       await getAuth().setCustomUserClaims(createdUser.uid, { role: "member", owner: false });
       const profile = {
         uid: createdUser.uid, email, displayName: email.split("@")[0], role: "member",
         status: "active", owner: false, online: false, subscriptionActive: false,
-        deviceLimit: MAX_MEMBER_DEVICES, createdAt: FieldValue.serverTimestamp(),
-        ...(referrerUid ? { referredByUid: referrerUid, referralCode, referredAt: FieldValue.serverTimestamp() } : {})
+        deviceLimit: MAX_MEMBER_DEVICES, createdAt: FieldValue.serverTimestamp()
       };
       await db.collection("users").doc(createdUser.uid).set(profile);
-      await logRegistrationAudit(createdUser.uid, email, 0, { noKeyRegistration: true, referrerUid });
+      await logRegistrationAudit(createdUser.uid, email, 0, { noKeyRegistration: true });
       return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Đăng nhập được ngay; nhập Key gia hạn để mở khóa công cụ.", subscriptionActive: false });
     }
     const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
@@ -367,31 +387,15 @@ app.post("/auth/register", async (req, res) => {
       uid: createdUser.uid, email, displayName: email.split("@")[0], role: "member",
       status: "active", owner: false, online: false, durationDays: reservation.durationDays,
       deviceLimit: reservation.accountCount, packageAccountCount: reservation.accountCount, packagePriceVnd: reservation.priceVnd,
-      expiresAt, createdAt: FieldValue.serverTimestamp(), registrationKeyHash: keyRef.id,
-      ...(referrerUid ? { referredByUid: referrerUid, referralCode, referredAt: FieldValue.serverTimestamp() } : {})
+      expiresAt, createdAt: FieldValue.serverTimestamp(), registrationKeyHash: keyRef.id
     };
     await db.collection("users").doc(createdUser.uid).set(profile);
-    const affiliateCfg = referrerUid && reservation.priceVnd > 0 ? await affiliateConfig() : null;
-    const shouldCreditAffiliate = !!(referrerUid && reservation.priceVnd > 0 && affiliateCfg && affiliateCfg.enabled !== false);
-    const commissionPercent = shouldCreditAffiliate ? Number(affiliateCfg.commissionPercent || 0) : 0;
-    const commission = Math.floor(reservation.priceVnd * commissionPercent / 100);
-    const saleRef = shouldCreditAffiliate ? db.collection("affiliateSales").doc(createHash("sha256").update("activation-key:" + keyRef.id).digest("hex")) : null;
     await db.runTransaction(async tx => {
       const keySnap = await tx.get(keyRef);
       if (!keySnap.exists || keySnap.data().status !== "processing" || keySnap.data().registrationId !== registrationId) throw new Error("KEY_RESERVATION_LOST");
-      let saleSnap = null, referrerSnap = null;
-      if (shouldCreditAffiliate) {
-        [saleSnap, referrerSnap] = await Promise.all([tx.get(saleRef), tx.get(db.collection("affiliateProfiles").doc(referrerUid))]);
-        if (saleSnap.exists) throw new Error("AFFILIATE_SALE_ALREADY_RECORDED");
-        if (!referrerSnap.exists) throw new Error("AFFILIATE_PROFILE_NOT_FOUND");
-      }
       tx.update(keyRef, { status: "used", usedBy: createdUser.uid, usedEmail: email, usedAt: FieldValue.serverTimestamp(), registrationId: FieldValue.delete() });
-      if (shouldCreditAffiliate) {
-        tx.create(saleRef, { orderId: "KEY-" + keyRef.id, activationKeyId: keyRef.id, durationDays: reservation.durationDays, buyerUid: createdUser.uid, buyerEmail: email, referrerUid, amount: reservation.priceVnd, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp(), source: "activation_key" });
-        tx.update(referrerSnap.ref, { totalEarned: FieldValue.increment(commission), availableBalance: FieldValue.increment(commission), updatedAt: FieldValue.serverTimestamp() });
-      }
     });
-    await logRegistrationAudit(createdUser.uid, email, reservation.durationDays, { accountCount: reservation.accountCount, priceVnd: reservation.priceVnd, commission, referrerUid: shouldCreditAffiliate ? referrerUid : null });
+    await logRegistrationAudit(createdUser.uid, email, reservation.durationDays, { accountCount: reservation.accountCount, priceVnd: reservation.priceVnd });
     return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.", durationDays: reservation.durationDays, deviceLimit: reservation.accountCount, expiresAt });
   } catch (error) {
     if (createdUser) {
@@ -812,7 +816,6 @@ app.post("/auth/renew", requireUser, async (req, res) => {
     const key = String(req.body?.key || "").trim().toUpperCase();
     if (!key) return res.status(400).json({ error: "Vui lòng nhập Key gia hạn." });
     const db = getFirestore(), keyRef = db.collection("renewalKeys").doc(activationKeyHash(key)), userRef = db.collection("users").doc(req.user.uid);
-    const config = await affiliateConfig();
     const renewed = await db.runTransaction(async tx => {
       const [keySnap, userSnap] = await Promise.all([tx.get(keyRef), tx.get(userRef)]);
       if (!keySnap.exists) throw new Error("RENEW_KEY_NOT_FOUND");
@@ -826,24 +829,9 @@ app.post("/auth/renew", requireUser, async (req, res) => {
       const hadPreviousSubscription = Number.isFinite(oldExpiry) && oldExpiry > 0;
       const base = Math.max(Date.now(), Number.isFinite(oldExpiry) ? oldExpiry : 0);
       const expiresAt = new Date(base + days * 86400000).toISOString();
-      const referrerUid = profile.referredByUid || null;
-      const eventType = hadPreviousSubscription ? "renewal" : "purchase";
-      const commissionPercent = config.enabled === false ? 0 : Number(config.commissionPercent || 0);
-      const commission = Math.floor(amount * commissionPercent / 100);
-      const saleRef = referrerUid ? db.collection("affiliateSales").doc(createHash("sha256").update("renewal-key:" + keyRef.id).digest("hex")) : null;
-      let referrerSnap = null, saleSnap = null;
-      if (saleRef) {
-        [referrerSnap, saleSnap] = await Promise.all([tx.get(db.collection("affiliateProfiles").doc(referrerUid)), tx.get(saleRef)]);
-        if (!referrerSnap.exists) throw new Error("AFFILIATE_PROFILE_NOT_FOUND");
-        if (saleSnap.exists) throw new Error("AFFILIATE_SALE_ALREADY_RECORDED");
-      }
       tx.update(keyRef, { status: "used", usedBy: req.user.uid, usedEmail: req.user.email || profile.email || null, usedAt: FieldValue.serverTimestamp() });
       tx.update(userRef, { status: "active", subscriptionActive: true, expiresAt, durationDays: days, deviceLimit: accountCount, packageAccountCount: accountCount, packagePriceVnd: amount, updatedAt: FieldValue.serverTimestamp() });
-      if (saleRef) {
-        tx.create(saleRef, { orderId: (eventType === "purchase" ? "PURCHASE-" : "RENEW-") + keyRef.id, renewalKeyId: keyRef.id, eventType, source: "renewal_key", durationDays: days, buyerUid: req.user.uid, buyerEmail: req.user.email || profile.email || null, referrerUid, amount, commission, commissionPercent, status: "credited", createdAt: FieldValue.serverTimestamp() });
-        tx.update(referrerSnap.ref, { totalEarned: FieldValue.increment(commission), availableBalance: FieldValue.increment(commission), updatedAt: FieldValue.serverTimestamp() });
-      }
-      return { expiresAt, durationDays: days, accountCount, commission, referrerUid };
+      return { expiresAt, durationDays: days, accountCount };
     });
     await getAuth().updateUser(req.user.uid, { disabled: false });
     await logAdminAction(req, "member_subscription_renewed", req.user.uid, renewed);
@@ -856,7 +844,6 @@ app.post("/auth/renew", requireUser, async (req, res) => {
       RENEW_KEY_INVALID: "Thông tin gói của Key không hợp lệ.",
       USER_NOT_FOUND: "Không tìm thấy tài khoản.",
       USER_INACTIVE: "Tài khoản đang bị khóa.",
-      AFFILIATE_PROFILE_NOT_FOUND: "Không tìm thấy hồ sơ người giới thiệu."
     };
     if (messages[error.message]) return res.status(400).json({ error: messages[error.message] });
     console.error("Member renewal failed:", error);
@@ -1471,158 +1458,6 @@ app.post("/admin/bootstrap", requireBootstrapSecret, async (req, res) => {
     console.error("Admin bootstrap failed:", error);
     return res.status(500).json({ error: "Admin bootstrap failed. Check server configuration." });
   }
-});
-
-
-// ===== ZyloZalo Affiliate =====
-const AFFILIATE_DEFAULTS = { commissionPercent: 10, minPayout: 50000, enabled: true };
-function affiliateCode(uid) { return "ZL" + createHash("sha256").update(String(uid)).digest("hex").slice(0, 8).toUpperCase(); }
-async function ensureAffiliateProfile(uid, email) {
-  const db=getFirestore(), ref=db.collection("affiliateProfiles").doc(uid), snap=await ref.get();
-  if(!snap.exists) await ref.create({uid,email:email||null,code:affiliateCode(uid),totalEarned:0,availableBalance:0,pendingBalance:0,createdAt:FieldValue.serverTimestamp()});
-  return (await ref.get()).data();
-}
-async function affiliateConfig() {
-  const snap=await getFirestore().collection("systemSettings").doc("affiliate").get();
-  return {...AFFILIATE_DEFAULTS,...(snap.exists?snap.data():{})};
-}
-app.get("/affiliate/me",requireUser,async(req,res)=>{
-  try {
-    initFirebase(); const profile=await ensureAffiliateProfile(req.user.uid,req.user.email),db=getFirestore();
-    const [referrals,sales,payouts,config]=await Promise.all([
-      db.collection("users").where("referredByUid","==",req.user.uid).get(),
-      db.collection("affiliateSales").where("referrerUid","==",req.user.uid).limit(100).get(),
-      db.collection("affiliatePayouts").where("uid","==",req.user.uid).limit(50).get(),affiliateConfig()
-    ]);
-    return res.json({ok:true,enabled:config.enabled!==false,profile:{code:profile.code,totalEarned:Number(profile.totalEarned||0),availableBalance:Number(profile.availableBalance||0),pendingBalance:Number(profile.pendingBalance||0),referralCount:referrals.size},sales:sales.docs.map(d=>({id:d.id,...toClientValue(d.data())})),payouts:payouts.docs.map(d=>({id:d.id,...toClientValue(d.data())})),config:{commissionPercent:Number(config.commissionPercent),minPayout:Number(config.minPayout)}});
-  } catch(e){console.error("Affiliate summary failed:",e);return res.status(500).json({error:"Không thể tải dữ liệu Affiliate."});}
-});
-app.post("/affiliate/payout",requireUser,async(req,res)=>{
-  try {
-    initFirebase();const amount=Math.floor(Number(req.body?.amount)),config=await affiliateConfig();
-    if(config.enabled===false)return res.status(403).json({error:"Affiliate đang tạm khóa."});
-    if(!Number.isSafeInteger(amount)||amount<Number(config.minPayout))return res.status(400).json({error:"Số tiền rút chưa đạt mức tối thiểu."});
-    const bankName=String(req.body?.bankName||"").trim().slice(0,80),accountNumber=String(req.body?.accountNumber||"").replace(/\s/g,"").slice(0,40),accountName=String(req.body?.accountName||"").trim().slice(0,100);
-    if(!bankName||!accountNumber||!accountName)return res.status(400).json({error:"Vui lòng nhập ngân hàng, số tài khoản và chủ tài khoản."});
-    const db=getFirestore(),profileRef=db.collection("affiliateProfiles").doc(req.user.uid),payoutRef=db.collection("affiliatePayouts").doc();
-    await db.runTransaction(async tx=>{const snap=await tx.get(profileRef),available=Number(snap.exists?snap.data().availableBalance:0);if(!snap.exists||available<amount)throw new Error("Số dư khả dụng không đủ.");tx.update(profileRef,{availableBalance:available-amount,pendingBalance:FieldValue.increment(amount),updatedAt:FieldValue.serverTimestamp()});tx.set(payoutRef,{uid:req.user.uid,email:req.user.email||null,amount,bankName,accountNumber,accountName,status:"pending",createdAt:FieldValue.serverTimestamp()});});
-    return res.status(201).json({ok:true,payoutId:payoutRef.id});
-  }catch(e){return res.status(400).json({error:e.message||"Không thể tạo yêu cầu rút tiền."});}
-});
-app.get("/admin/affiliate/config",requireUser,requireAdmin,async(_req,res)=>{try{initFirebase();return res.json({ok:true,config:await affiliateConfig()});}catch(e){return res.status(500).json({error:"Không thể tải cấu hình Affiliate."});}});
-app.patch("/admin/affiliate/config",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const commissionPercent=Number(req.body?.commissionPercent),minPayout=Number(req.body?.minPayout);
-    if(!Number.isFinite(commissionPercent)||commissionPercent<0||commissionPercent>100)return res.status(400).json({error:"Hoa hồng phải từ 0 đến 100%."});
-    if(!Number.isSafeInteger(minPayout)||minPayout<0||minPayout>100000000)return res.status(400).json({error:"Mức rút tối thiểu không hợp lệ."});
-    const config={commissionPercent,minPayout,enabled:req.body?.enabled!==false,updatedAt:FieldValue.serverTimestamp(),updatedBy:req.user.uid};
-    await getFirestore().collection("systemSettings").doc("affiliate").set(config,{merge:true});
-    await logAdminAction(req,"affiliate_config_updated","affiliate",{commissionPercent,minPayout,enabled:config.enabled});
-    return res.json({ok:true,config:{commissionPercent,minPayout,enabled:config.enabled}});
-  }catch(e){return res.status(500).json({error:"Không thể lưu cấu hình Affiliate."});}
-});
-app.post("/admin/affiliate/attribute",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const uid=String(req.body?.uid||""),code=String(req.body?.code||"").trim().toUpperCase();
-    if(!uid||!code)return res.status(400).json({error:"Thiếu tài khoản hoặc mã giới thiệu."});
-    const db=getFirestore(),targetRef=db.collection("users").doc(uid),target=await targetRef.get();
-    if(!target.exists)return res.status(404).json({error:"Không tìm thấy tài khoản."});
-    const owners=await db.collection("affiliateProfiles").where("code","==",code).limit(1).get();
-    if(owners.empty)return res.status(404).json({error:"Mã giới thiệu không tồn tại."});
-    const referrerUid=owners.docs[0].id;
-    if(referrerUid===uid)return res.status(400).json({error:"Không thể tự giới thiệu chính mình."});
-    if(target.data().referredByUid&&target.data().referredByUid!==referrerUid)return res.status(409).json({error:"Tài khoản đã có người giới thiệu."});
-    await targetRef.set({referredByUid:referrerUid,referralCode:code,referredAt:FieldValue.serverTimestamp()},{merge:true});
-    await logAdminAction(req,"affiliate_referral_attributed",uid,{referrerUid,code});
-    return res.json({ok:true,uid,referrerUid,code});
-  }catch(e){console.error("Affiliate attribution failed:",e);return res.status(500).json({error:"Không thể gắn mã giới thiệu."});}
-});
-app.post("/admin/affiliate/sale",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const uid=String(req.body?.uid||""),orderId=String(req.body?.orderId||"").trim().slice(0,120),amount=Math.floor(Number(req.body?.amount));
-    if(!uid||!orderId||!Number.isSafeInteger(amount)||amount<=0)return res.status(400).json({error:"Thiếu UID, mã đơn hoặc số tiền hợp lệ."});
-    const db=getFirestore(),userSnap=await db.collection("users").doc(uid).get();
-    if(!userSnap.exists)return res.status(404).json({error:"Không tìm thấy tài khoản mua."});
-    const referrerUid=userSnap.data().referredByUid;
-    if(!referrerUid)return res.json({ok:true,commission:0,message:"Tài khoản không có người giới thiệu."});
-    const config=await affiliateConfig(),commission=Math.floor(amount*Number(config.commissionPercent||0)/100);
-    const saleRef=db.collection("affiliateSales").doc(createHash("sha256").update(orderId).digest("hex"));
-    await db.runTransaction(async tx=>{
-      const [saleSnap,refSnap]=await Promise.all([tx.get(saleRef),tx.get(db.collection("affiliateProfiles").doc(referrerUid))]);
-      if(saleSnap.exists)throw new Error("Mã đơn hàng đã được ghi nhận.");
-      if(!refSnap.exists)throw new Error("Hồ sơ Affiliate người giới thiệu không tồn tại.");
-      tx.create(saleRef,{orderId,buyerUid:uid,buyerEmail:userSnap.data().email||null,referrerUid,amount,commission,commissionPercent:Number(config.commissionPercent||0),status:"credited",createdAt:FieldValue.serverTimestamp(),createdBy:req.user.uid});
-      tx.update(refSnap.ref,{totalEarned:FieldValue.increment(commission),availableBalance:FieldValue.increment(commission),updatedAt:FieldValue.serverTimestamp()});
-    });
-    await logAdminAction(req,"affiliate_sale_credited",uid,{orderId,amount,commission,referrerUid});
-    return res.json({ok:true,commission,referrerUid});
-  }catch(e){return res.status(400).json({error:e.message||"Không thể ghi nhận hoa hồng."});}
-});
-app.get("/admin/affiliate/overview",requireUser,requireAdmin,async(_req,res)=>{
-  try{
-    initFirebase();const db=getFirestore();
-    const [profiles,sales,payouts,config]=await Promise.all([
-      db.collection("affiliateProfiles").limit(500).get(),
-      db.collection("affiliateSales").limit(500).get(),
-      db.collection("affiliatePayouts").limit(500).get(),
-      affiliateConfig()
-    ]);
-    const salesWithPackages=await Promise.all(sales.docs.map(async d=>{const sale={id:d.id,...toClientValue(d.data())};if(!sale.durationDays&&sale.activationKeyId){try{const key=await db.collection("activationKeys").doc(String(sale.activationKeyId)).get();if(key.exists)sale.durationDays=Number(key.data().durationDays)||null;}catch{}}return sale;}));
-    return res.json({ok:true,config,profiles:profiles.docs.map(d=>({uid:d.id,...toClientValue(d.data())})),sales:salesWithPackages,payouts:payouts.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});
-  }catch(e){console.error("Affiliate admin overview failed:",e);return res.status(500).json({error:"Không thể tải tổng quan Affiliate."});}
-});
-app.get("/admin/affiliate/payouts",requireUser,requireAdmin,async(_req,res)=>{
-  try{initFirebase();const snap=await getFirestore().collection("affiliatePayouts").limit(200).get();return res.json({ok:true,items:snap.docs.map(d=>({id:d.id,...toClientValue(d.data())}))});}
-  catch(e){return res.status(500).json({error:"Không thể tải yêu cầu rút tiền."});}
-});
-app.delete("/admin/affiliate/sales/:id",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const ref=getFirestore().collection("affiliateSales").doc(String(req.params.id)),snap=await ref.get();
-    if(!snap.exists)return res.status(404).json({error:"Không tìm thấy lịch sử doanh số."});
-    await ref.delete();
-    await logAdminAction(req,"affiliate_sale_history_deleted",req.params.id,{orderId:snap.data().orderId||null,commission:snap.data().commission||0});
-    return res.json({ok:true,message:"Đã xóa lịch sử doanh số. Số dư hoa hồng không thay đổi."});
-  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử doanh số."});}
-});
-app.delete("/admin/affiliate/sales",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const db=getFirestore(),snap=await db.collection("affiliateSales").limit(500).get(),batch=db.batch();
-    snap.docs.forEach(d=>batch.delete(d.ref));if(!snap.empty)await batch.commit();
-    await logAdminAction(req,"affiliate_sale_history_cleared","affiliateSales",{deleted:snap.size});
-    return res.json({ok:true,deleted:snap.size,message:"Đã xóa lịch sử doanh số. Số dư hoa hồng không thay đổi."});
-  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử doanh số."});}
-});
-app.delete("/admin/affiliate/payouts/:id",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const ref=getFirestore().collection("affiliatePayouts").doc(String(req.params.id)),snap=await ref.get();
-    if(!snap.exists)return res.status(404).json({error:"Không tìm thấy lịch sử rút tiền."});
-    if(snap.data().status==="pending")return res.status(409).json({error:"Không thể xóa yêu cầu đang chờ duyệt. Hãy xử lý yêu cầu trước."});
-    await ref.delete();
-    await logAdminAction(req,"affiliate_payout_history_deleted",req.params.id,{status:snap.data().status,amount:snap.data().amount||0});
-    return res.json({ok:true});
-  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử rút tiền."});}
-});
-app.delete("/admin/affiliate/payouts",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const db=getFirestore(),snap=await db.collection("affiliatePayouts").limit(500).get(),resolved=snap.docs.filter(d=>d.data().status!=="pending"),batch=db.batch();
-    resolved.forEach(d=>batch.delete(d.ref));if(resolved.length)await batch.commit();
-    await logAdminAction(req,"affiliate_payout_history_cleared","affiliatePayouts",{deleted:resolved.length});
-    return res.json({ok:true,deleted:resolved.length,message:"Đã xóa lịch sử rút tiền đã xử lý. Yêu cầu đang chờ duyệt được giữ nguyên."});
-  }catch(e){return res.status(500).json({error:e.message||"Không thể xóa lịch sử rút tiền."});}
-});
-app.post("/admin/affiliate/payouts/:id/resolve",requireUser,requireAdmin,async(req,res)=>{
-  try{
-    initFirebase();const status=String(req.body?.status||""),db=getFirestore(),ref=db.collection("affiliatePayouts").doc(String(req.params.id));
-    if(!["paid","rejected","wrong_account"].includes(status))return res.status(400).json({error:"Trạng thái không hợp lệ."});
-    await db.runTransaction(async tx=>{
-      const snap=await tx.get(ref);if(!snap.exists||snap.data().status!=="pending")throw new Error("Yêu cầu không tồn tại hoặc đã xử lý.");
-      const data=snap.data(),profileRef=db.collection("affiliateProfiles").doc(data.uid);
-      tx.update(profileRef,{pendingBalance:FieldValue.increment(-Number(data.amount)),...(["rejected","wrong_account"].includes(status)?{availableBalance:FieldValue.increment(Number(data.amount))}:{}),updatedAt:FieldValue.serverTimestamp()});
-      tx.update(ref,{status,resolvedAt:FieldValue.serverTimestamp(),resolvedBy:req.user.uid,adminNote:String(req.body?.note||"").slice(0,300)});
-    });
-    await logAdminAction(req,"affiliate_payout_resolved",req.params.id,{status});
-    return res.json({ok:true});
-  }catch(e){return res.status(400).json({error:e.message||"Không thể xử lý yêu cầu."});}
 });
 
 
