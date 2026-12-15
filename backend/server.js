@@ -355,18 +355,7 @@ app.post("/auth/register", async (req, res) => {
       return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng đăng ký tài khoản mới." });
     }
     const db = getFirestore();
-    if (!key) {
-      createdUser = await getAuth().createUser({ email, password, displayName: email.split("@")[0], emailVerified: false, disabled: false });
-      await getAuth().setCustomUserClaims(createdUser.uid, { role: "member", owner: false });
-      const profile = {
-        uid: createdUser.uid, email, displayName: email.split("@")[0], role: "member",
-        status: "active", owner: false, online: false, subscriptionActive: false,
-        deviceLimit: MAX_MEMBER_DEVICES, createdAt: FieldValue.serverTimestamp()
-      };
-      await db.collection("users").doc(createdUser.uid).set(profile);
-      await logRegistrationAudit(createdUser.uid, email, 0, { noKeyRegistration: true });
-      return res.status(201).json({ ok: true, message: "Tạo tài khoản thành công. Đăng nhập được ngay; nhập Key gia hạn để mở khóa công cụ.", subscriptionActive: false });
-    }
+    if (!key) return res.status(400).json({ error: "Vui lòng nhập Key kích hoạt do Admin cấp." });
     const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
     registrationId = randomBytes(16).toString("hex");
     const reservation = await db.runTransaction(async tx => {
