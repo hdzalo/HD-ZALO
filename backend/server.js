@@ -416,15 +416,22 @@ app.post("/auth/register", async (req, res) => {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
     const key = String(req.body?.key || "").trim().toUpperCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email không hợp lệ." });
-    if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Mật khẩu phải có từ 6 đến 128 ký tự." });
-    const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
+
+    // Check the key first without reserving/consuming it.
+    if (!key) return res.status(400).json({ error: "Vui lòng nhập Key kích hoạt." });
+    const db = getFirestore();
+    const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
+    const keyCheck = await keyRef.get();
+    if (!keyCheck.exists || keyCheck.data().status !== "unused") {
+      return res.status(400).json({ error: "Key không hợp lệ." });
+    }
+
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Key hợp lệ. Vui lòng nhập Gmail hợp lệ." });
+    if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Key hợp lệ. Vui lòng nhập mật khẩu từ 6 đến 128 ký tự." });
+    const systemSettings = await db.collection("systemSettings").doc("global").get();
     if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) {
       return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng đăng ký tài khoản mới." });
     }
-    const db = getFirestore();
-    if (!key) return res.status(400).json({ error: "Vui lòng nhập Key kích hoạt do Admin cấp." });
-    const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
     registrationId = randomBytes(16).toString("hex");
     const reservation = await db.runTransaction(async tx => {
       const snap = await tx.get(keyRef);
@@ -471,9 +478,9 @@ app.post("/auth/register", async (req, res) => {
     }
     const code = error.message || "";
     const messages = {
-      KEY_NOT_FOUND: "Key kích hoạt không tồn tại.",
-      KEY_ALREADY_USED: "Key này đã được sử dụng.",
-      KEY_NOT_AVAILABLE: "Key đã bị thu hồi hoặc đang được xử lý.",
+      KEY_NOT_FOUND: "Key không hợp lệ.",
+      KEY_ALREADY_USED: "Key không hợp lệ.",
+      KEY_NOT_AVAILABLE: "Key không hợp lệ.",
       KEY_PLAN_INVALID: "Gói thời hạn của Key không hợp lệ.",
       KEY_RESERVATION_LOST: "Key không còn khả dụng. Vui lòng thử lại."
     };
