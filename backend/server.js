@@ -340,6 +340,74 @@ function makeActivationKey() {
   return "ZL-" + randomBytes(12).toString("hex").toUpperCase().match(/.{1,4}/g).join("-");
 }
 
+
+// Member self-service renewal: atomically consumes one Admin-issued renewal key
+// and extends only the authenticated member's subscription.
+app.post("/subscription/renew", requireUser, async (req, res) => {
+  try {
+    initFirebase();
+    const key = String(req.body?.key || "").trim().toUpperCase();
+    if (!key) return res.status(400).json({ error: "Vui lòng nhập Key gia hạn." });
+    if (req.user.owner === true || req.user.role === "admin" || !isMemberRole(req.user.role)) {
+      return res.status(403).json({ error: "Tài khoản này không cần gia hạn bằng Key thành viên." });
+    }
+
+    const db = getFirestore();
+    const keyRef = db.collection("renewalKeys").doc(activationKeyHash(key));
+    const userRef = db.collection("users").doc(req.user.uid);
+    const result = await db.runTransaction(async tx => {
+      const [keySnap, userSnap] = await Promise.all([tx.get(keyRef), tx.get(userRef)]);
+      if (!keySnap.exists) throw new Error("RENEW_KEY_NOT_FOUND");
+      if (!userSnap.exists) throw new Error("RENEW_USER_NOT_FOUND");
+      const keyData = keySnap.data();
+      if (keyData.status !== "unused") throw new Error(keyData.status === "used" ? "RENEW_KEY_USED" : "RENEW_KEY_UNAVAILABLE");
+      const days = Number(keyData.durationDays);
+      const accountCount = Number(keyData.accountCount);
+      if (![30, 60, 90].includes(days) || !Number.isInteger(accountCount) || accountCount < 1 || accountCount > 5) {
+        throw new Error("RENEW_KEY_PLAN_INVALID");
+      }
+      const profile = userSnap.data();
+      if (profile.owner === true || profile.role === "admin" || !isMemberRole(profile.role)) throw new Error("RENEW_USER_INVALID");
+      if (profile.planType === "lifetime") throw new Error("RENEW_LIFETIME");
+      const oldExpiry = profile.expiresAt ? new Date(profile.expiresAt).getTime() : 0;
+      const base = Math.max(Date.now(), Number.isFinite(oldExpiry) ? oldExpiry : 0);
+      const expiresAt = new Date(base + days * 86400000).toISOString();
+      tx.update(userRef, {
+        expiresAt,
+        status: "active",
+        durationDays: days,
+        deviceLimit: accountCount,
+        packageAccountCount: accountCount,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      tx.update(keyRef, {
+        status: "used",
+        usedBy: req.user.uid,
+        usedEmail: req.user.email || profile.email || null,
+        usedAt: FieldValue.serverTimestamp()
+      });
+      return { days, accountCount, expiresAt };
+    });
+
+    await getAuth().updateUser(req.user.uid, { disabled: false });
+    await logAdminAction(req, "member_self_service_renewal", req.user.uid, result);
+    return res.json({ ok: true, message: "Gia hạn thành công.", ...result });
+  } catch (error) {
+    const messages = {
+      RENEW_KEY_NOT_FOUND: "Key gia hạn không tồn tại.",
+      RENEW_USER_NOT_FOUND: "Không tìm thấy tài khoản thành viên.",
+      RENEW_KEY_USED: "Key gia hạn này đã được sử dụng.",
+      RENEW_KEY_UNAVAILABLE: "Key gia hạn đã bị thu hồi hoặc không khả dụng.",
+      RENEW_KEY_PLAN_INVALID: "Thông tin gói của Key không hợp lệ.",
+      RENEW_USER_INVALID: "Tài khoản không đủ điều kiện gia hạn.",
+      RENEW_LIFETIME: "Tài khoản Vĩnh Viễn không cần gia hạn."
+    };
+    if (messages[error.message]) return res.status(400).json({ error: messages[error.message] });
+    console.error("Member self-service renewal failed:", error?.code || error?.message || "UNKNOWN_ERROR");
+    return res.status(500).json({ error: "Không thể gia hạn lúc này. Vui lòng thử lại." });
+  }
+});
+
 // Public registration: an unused Admin-issued key is required for every account.
 app.post("/auth/register", async (req, res) => {
   let reservedRef = null, registrationId = null, createdUser = null;
