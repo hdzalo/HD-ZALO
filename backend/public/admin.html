@@ -1184,6 +1184,7 @@ function renderStats(){const users=cachedUsers,now=Date.now(),members=users.filt
  const rows=[["API quản trị","Đã xác thực","good"],["Tài khoản đang hoạt động",active+" / "+users.length,active===users.length?"good":"warn"],["Phiên Chrome đang giữ",logged+" phiên",logged?"good":""]];
  $("healthList").replaceChildren();rows.forEach(([a,b,k])=>{const row=document.createElement("div");row.className="health-row";const l=document.createElement("span");l.textContent=a;const v=document.createElement("strong");v.className=k==="good"?"health-good":k==="warn"?"health-warn":"";v.textContent=b;row.append(l,v);$("healthList").append(row);});
 }
+let dashboardRange=30;
 function moneyDash(v){return Number(v||0).toLocaleString("vi-VN")+"đ";}
 function drawDashboardChart(range=dashboardRange){
  dashboardRange=range;
