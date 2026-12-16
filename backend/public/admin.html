@@ -1030,7 +1030,25 @@ body:has(#login:not(.hidden)) #login.login-split{
   <div class="table-wrap" style="margin-top:14px"><table style="width:100%;min-width:620px"><thead><tr><th>Gói gia hạn</th><th>Trạng thái</th><th>Email sử dụng</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody id="renewalKeyRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div>
  </div>
  </section>
- <section class="panel" id="legacyUsersPanel">
+   <section class="panel" id="adminCreateMemberPanel">
+   <div class="panel-head"><div><h2>＋ Tạo tài khoản thành viên</h2><div class="sub">Owner tạo trực tiếp tài khoản Firebase, không cần tạo hoặc nhập Key đăng ký.</div></div><span class="pill info">OWNER ONLY</span></div>
+   <form id="adminCreateMemberForm" class="form-grid">
+    <div class="field"><label>EMAIL ĐĂNG NHẬP</label><input id="newMemberEmail" type="email" placeholder="thanhvien@email.com" maxlength="254" autocomplete="off" required></div>
+    <div class="field"><label>TÊN HIỂN THỊ</label><input id="newMemberName" type="text" placeholder="Tên thành viên" maxlength="80"></div>
+    <div class="field"><label>MẬT KHẨU BAN ĐẦU</label><input id="newMemberPassword" type="text" placeholder="Tối thiểu 6 ký tự" minlength="6" maxlength="128" required autocomplete="new-password"></div>
+    <div class="field"><label>LOẠI THÀNH VIÊN / TAG</label><select id="newMemberPlan"><option value="standard">Thành Viên Thường</option><option value="club">Thành Viên Club</option><option value="vip">Thành Viên VIP</option><option value="trail">Thành Viên Trail · Dùng thử</option><option value="leftime">Thành Viên Leftime · Vĩnh viễn</option></select></div>
+    <div class="field" id="newMemberDurationField"><label>THỜI HẠN</label><select id="newMemberDuration"><option value="30">30 ngày</option><option value="60">60 ngày</option><option value="90">90 ngày</option><option value="365">365 ngày</option></select></div>
+    <div class="field"><label>GIỚI HẠN CHROME</label><select id="newMemberDeviceLimit"><option value="1">1 Chrome</option><option value="2">2 Chrome</option><option value="3">3 Chrome</option><option value="4">4 Chrome</option><option value="5" selected>5 Chrome</option><option value="7">7 Chrome</option><option value="10">10 Chrome</option></select></div>
+    <div class="field" style="display:flex;align-items:end"><button id="adminCreateMemberBtn" type="submit">＋ Tạo tài khoản</button></div>
+   </form>
+   <div class="note" id="adminCreateMemberMsg">Tài khoản được tạo trực tiếp trong Firebase Authentication và Firestore.</div>
+   <div id="adminCreatedMemberResult" class="panel hidden" style="margin-top:12px;padding:14px">
+    <div class="panel-head"><div><h3 style="margin:0">Tài khoản đã tạo</h3><div class="sub">Gửi thông tin đăng nhập này cho thành viên.</div></div><button id="copyAdminCreatedMember" type="button" class="btn-ghost btn-sm">Sao chép</button></div>
+    <div id="adminCreatedMemberText" style="font:12px/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere"></div>
+   </div>
+  </section>
+
+<section class="panel" id="legacyUsersPanel">
   <div class="panel-head"><div><h2>Quản lý thành viên</h2><div class="sub">Theo dõi trạng thái, thiết bị đăng nhập và thời hạn sử dụng</div></div><div class="heading-actions"><button type="button" id="exportExcel" class="btn-ghost">↓ Xuất Excel</button><span class="pill" id="count">0 tài khoản</span></div></div>
   <div class="toolbar"><input id="search" type="search" placeholder="Tìm theo email hoặc UID…"><select id="roleFilter"><option value="all">Tất cả vai trò</option><option value="admin">Admin</option><option value="member">Thành viên</option><option value="trial">Dùng thử</option></select><select id="statusFilter"><option value="all">Mọi trạng thái</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option><option value="expired">Hết hạn</option></select><span class="count" id="filteredCount"></span></div>
   <div class="table-wrap"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Chrome</th><th>Hoạt động gần nhất</th><th>Ngày hết hạn</th><th>Thao tác</th></tr></thead><tbody id="users"><tr><td colspan="7" class="empty">Đang tải dữ liệu…</td></tr></tbody></table></div><div class="device-policy-note"><strong>🔐 Giới hạn thiết bị:</strong> Mỗi tài khoản được đăng nhập tối đa theo số lượng Chrome do Admin thiết lập (mặc định 5 Chrome). Không giới hạn IP; có thể đăng nhập từ các mạng khác nhau.</div><div id="listMsg" class="note"></div>
@@ -1151,7 +1169,7 @@ $("backupRestore").addEventListener("click",async()=>{const file=$("backupFile")
 function showLogin(message=""){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");$("loginMsg").textContent=message;}
 function hasPermission(p){return currentUser?.owner===true||(currentUser?.permissions||[]).includes(p);}
 function showApp(user){currentUser=user;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=(user.email||"Admin")+" · "+(user.owner?"Chủ sở hữu hệ thống":"Admin phụ · phân quyền giới hạn")+" · Cyber Control";
- const ownerOnly=["legacyCards","legacyOverview","legacyUsersPanel","adminSecurity","executiveNav","controlDashboard"];
+ const ownerOnly=["legacyCards","legacyOverview","legacyUsersPanel","adminCreateMemberPanel","adminSecurity","executiveNav","controlDashboard"];
  ownerOnly.forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!user.owner);});const restore=$("backupRestore"),file=$("backupFile");if(restore)restore.classList.toggle("hidden",!user.owner);if(file){file.classList.toggle("hidden",!user.owner);const fileLabel=file.closest(".cyber-file");if(fileLabel)fileLabel.classList.toggle("hidden",!user.owner);}
  document.querySelectorAll("[data-permission]").forEach(el=>el.classList.toggle("hidden",!hasPermission(el.dataset.permission)));
  document.querySelectorAll(".cyber-nav-links a").forEach(a=>{const target=$(a.getAttribute("href").slice(1));if(target)a.classList.toggle("hidden",target.classList.contains("hidden"));});const cyberLinks=$("cyberNavLinks");if(cyberLinks)cyberLinks.classList.remove("hidden");
@@ -1282,6 +1300,32 @@ function exportExcel(){
  a.href=url;a.download="ZyloZalo_BaoCao_ThanhVien_"+new Date().toISOString().slice(0,10)+".xls";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 $("exportExcel").addEventListener("click",exportExcel);
+
+$("newMemberPlan")?.addEventListener("change",()=>{
+ const plan=$("newMemberPlan").value,field=$("newMemberDurationField");
+ field.classList.toggle("hidden",plan==="leftime"||plan==="trail");
+});
+$("adminCreateMemberForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const btn=$("adminCreateMemberBtn"),plan=$("newMemberPlan").value;
+ const payload={email:$("newMemberEmail").value.trim(),displayName:$("newMemberName").value.trim(),password:$("newMemberPassword").value,planType:plan,durationDays:plan==="trail"?1:(plan==="leftime"?null:Number($("newMemberDuration").value)),deviceLimit:Number($("newMemberDeviceLimit").value)};
+ btn.disabled=true;$("adminCreateMemberMsg").textContent="Đang tạo tài khoản Firebase…";$("adminCreatedMemberResult").classList.add("hidden");
+ try{
+  const d=await request("/admin/users",{method:"POST",body:JSON.stringify(payload)});
+  const u=d.user||{},expiry=u.expiresAt?new Date(u.expiresAt).toLocaleString("vi-VN"):"Vĩnh viễn";
+  const credentials="Email: "+payload.email+"\nMật khẩu: "+payload.password+"\nGói: "+(u.planName||plan)+"\nGiới hạn: "+payload.deviceLimit+" Chrome\nHết hạn: "+expiry;
+  $("adminCreatedMemberText").textContent=credentials;$("adminCreatedMemberResult").classList.remove("hidden");
+  $("adminCreateMemberMsg").textContent="Đã tạo tài khoản thành công. UID: "+(u.uid||"—");
+  $("newMemberPassword").value="";await loadUsers();
+ }catch(error){$("adminCreateMemberMsg").textContent="Tạo tài khoản thất bại: "+error.message;}
+ finally{btn.disabled=false;}
+});
+$("copyAdminCreatedMember")?.addEventListener("click",async()=>{
+ const text=$("adminCreatedMemberText").textContent;
+ try{await navigator.clipboard.writeText(text);$("adminCreateMemberMsg").textContent="Đã sao chép thông tin tài khoản.";}
+ catch{$("adminCreateMemberMsg").textContent="Không thể sao chép tự động. Hãy chọn và sao chép nội dung bên trên.";}
+});
+
 // Listener cảnh báo thông minh đã được gỡ cùng giao diện.
 
 
