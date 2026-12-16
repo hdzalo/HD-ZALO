@@ -1031,7 +1031,7 @@ body:has(#login:not(.hidden)) #login.login-split{
  </div>
  </section>
    <section class="panel" id="adminCreateMemberPanel">
-   <div class="panel-head"><div><h2>＋ Tạo tài khoản thành viên</h2><div class="sub">Owner tạo trực tiếp tài khoản Firebase, không cần tạo hoặc nhập Key đăng ký.</div></div><span class="pill info">OWNER ONLY</span></div>
+   <div class="panel-head"><div><h2>＋ Tạo tài khoản thành viên</h2><div class="sub">Admin tạo trực tiếp tài khoản Firebase, không cần tạo hoặc nhập Key đăng ký.</div></div><span class="pill info">OWNER ONLY</span></div>
    <form id="adminCreateMemberForm" class="form-grid">
     <div class="field"><label>EMAIL ĐĂNG NHẬP</label><input id="newMemberEmail" type="email" placeholder="thanhvien@email.com" maxlength="254" autocomplete="off" required></div>
     <div class="field"><label>TÊN HIỂN THỊ</label><input id="newMemberName" type="text" placeholder="Tên thành viên" maxlength="80"></div>
@@ -1169,7 +1169,7 @@ $("backupRestore").addEventListener("click",async()=>{const file=$("backupFile")
 function showLogin(message=""){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");$("loginMsg").textContent=message;}
 function hasPermission(p){return currentUser?.owner===true||(currentUser?.permissions||[]).includes(p);}
 function showApp(user){currentUser=user;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=(user.email||"Admin")+" · "+(user.owner?"Chủ sở hữu hệ thống":"Admin phụ · phân quyền giới hạn")+" · Cyber Control";
- const ownerOnly=["legacyCards","legacyOverview","legacyUsersPanel","adminCreateMemberPanel","adminSecurity","executiveNav","controlDashboard"];
+ const ownerOnly=["legacyCards","legacyOverview","legacyUsersPanel","adminSecurity","executiveNav","controlDashboard"];
  ownerOnly.forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!user.owner);});const restore=$("backupRestore"),file=$("backupFile");if(restore)restore.classList.toggle("hidden",!user.owner);if(file){file.classList.toggle("hidden",!user.owner);const fileLabel=file.closest(".cyber-file");if(fileLabel)fileLabel.classList.toggle("hidden",!user.owner);}
  document.querySelectorAll("[data-permission]").forEach(el=>el.classList.toggle("hidden",!hasPermission(el.dataset.permission)));
  document.querySelectorAll(".cyber-nav-links a").forEach(a=>{const target=$(a.getAttribute("href").slice(1));if(target)a.classList.toggle("hidden",target.classList.contains("hidden"));});const cyberLinks=$("cyberNavLinks");if(cyberLinks)cyberLinks.classList.remove("hidden");
