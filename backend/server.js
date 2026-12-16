@@ -1051,51 +1051,52 @@ app.get("/admin/users", requireUser, requireAdmin, async (_req, res) => {
 });
 
 app.post("/admin/users", requireUser, requireAdmin, async (req, res) => {
+  let created = null;
   try {
     initFirebase();
-    const usernameBase = String(req.body?.usernameBase || "").trim();
-    const count = 1;
-    const password = String(req.body?.password || "123456");
-    const accountType = String(req.body?.accountType || "trial");
-    const planConfig = {
-      trial: { role: "trial", durationHours: 24, durationMs: 24 * 60 * 60 * 1000, label: "Thành Viên Trail" },
-      member: { role: "member", durationDays: 15, durationMs: 15 * 24 * 60 * 60 * 1000, label: "Thành Viên Club" },
-      lifetime: { role: "member", durationDays: null, durationMs: null, label: "Thành Viên Leftime" }
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    const displayName = String(req.body?.displayName || email.split("@")[0] || "").trim().slice(0, 80);
+    const planType = String(req.body?.planType || "standard").toLowerCase();
+    const deviceLimit = Number(req.body?.deviceLimit ?? 5);
+    const durationDays = req.body?.durationDays === null ? null : Number(req.body?.durationDays);
+    const plans = {
+      standard: { role: "member", planName: "Thành Viên Thường" },
+      club: { role: "member", planName: "Thành Viên Club" },
+      vip: { role: "member", planName: "Thành Viên VIP" },
+      trail: { role: "trial", planName: "Thành Viên Trail" },
+      leftime: { role: "member", planName: "Thành Viên Leftime" }
     };
-    const plan = planConfig[accountType];
-    if (!/^[A-Za-z0-9._-]{1,50}$/.test(usernameBase)) return res.status(400).json({ error: "Tên gốc chỉ được chứa chữ, số, dấu chấm, gạch dưới hoặc gạch ngang." });
-    if (req.body?.count !== undefined && Number(req.body.count) !== 1) return res.status(400).json({ error: "Mỗi lần chỉ được tạo một tài khoản." });
-    if (password.length < 6) return res.status(400).json({ error: "Mật khẩu phải có ít nhất 6 ký tự." });
-    if (!plan) return res.status(400).json({ error: "Loại tài khoản không hợp lệ." });
-    const systemSettings = await getFirestore().collection("systemSettings").doc("global").get();
-    if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) return res.status(403).json({ error: "Hệ thống hiện đang tạm dừng tạo tài khoản mới." });
+    const plan = plans[planType];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: "Email không hợp lệ." });
+    if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Mật khẩu phải có từ 6 đến 128 ký tự." });
+    if (!plan) return res.status(400).json({ error: "Loại thành viên không hợp lệ." });
+    if (!Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 20) return res.status(400).json({ error: "Giới hạn Chrome phải từ 1 đến 20." });
+    if (planType === "trail" && durationDays !== 1) return res.status(400).json({ error: "Gói Trail có thời hạn 24 giờ." });
+    if (planType === "leftime" && durationDays !== null) return res.status(400).json({ error: "Gói Leftime là vĩnh viễn." });
+    if (!["trail", "leftime"].includes(planType) && ![30, 60, 90, 365].includes(durationDays)) return res.status(400).json({ error: "Thời hạn phải là 30, 60, 90 hoặc 365 ngày." });
 
-    const expiresAt = plan.durationMs === null ? null : new Date(Date.now() + plan.durationMs).toISOString();
-    const auth = getAuth(), db = getFirestore(), users = [], errors = [];
-    for (let i = 1; i <= count; i++) {
-      const email = `${usernameBase}${i}@gmail.com`.toLowerCase();
-      try {
-        const created = await auth.createUser({ email, password, displayName: `${usernameBase}${i}`, emailVerified: false, disabled: false });
-        await auth.setCustomUserClaims(created.uid, { role: plan.role, owner: false });
-        const profile = {
-          uid: created.uid, email, displayName: `${usernameBase}${i}`,
-          role: plan.role, planType: accountType, planName: plan.label,
-          status: "active", owner: false, online: false,
-          ...(plan.durationHours ? { durationHours: plan.durationHours } : {}),
-          ...(plan.durationDays ? { durationDays: plan.durationDays } : {}),
-          expiresAt, createdAt: FieldValue.serverTimestamp()
-        };
-        await db.collection("users").doc(created.uid).set(profile);
-        users.push({ ...profile, createdAt: null });
-      } catch (error) {
-        errors.push({ email, error: error.code === "auth/email-already-exists" ? "Email đã tồn tại." : (error.message || "Không thể tạo tài khoản.") });
-      }
-    }
-    if (users.length) await logAdminAction(req, "members_created", users.map(user => user.email).join(", "), { requested: count, created: users.length, failed: errors.length, accountType, durationDays: plan.durationDays, planType: accountType });
-    return res.status(users.length ? 201 : 409).json({ ok: users.length > 0, requested: count, created: users.length, users, errors, password });
+    const auth = getAuth(), db = getFirestore();
+    created = await auth.createUser({ email, password, displayName, emailVerified: false, disabled: false });
+    await auth.setCustomUserClaims(created.uid, { role: plan.role, owner: false });
+    const expiresAt = planType === "leftime" ? null : new Date(Date.now() + (planType === "trail" ? 24 : durationDays * 24) * 60 * 60 * 1000).toISOString();
+    const profile = {
+      uid: created.uid, email, displayName, role: plan.role, planType, planName: plan.planName,
+      status: "active", owner: false, online: false, deviceLimit,
+      packageAccountCount: deviceLimit, ...(planType === "trail" ? { durationHours: 24 } : (durationDays ? { durationDays } : {})),
+      expiresAt, createdAt: FieldValue.serverTimestamp(), createdBy: req.user.uid
+    };
+    await db.collection("users").doc(created.uid).set(profile);
+    await logAdminAction(req, "member_created_by_admin", created.uid, { email, planType, durationDays, deviceLimit });
+    return res.status(201).json({ ok: true, user: { uid: created.uid, email, displayName, role: plan.role, planType, planName: plan.planName, expiresAt, deviceLimit } });
   } catch (error) {
-    console.error("Create members failed:", error);
-    return res.status(500).json({ error: "Could not create members." });
+    if (created?.uid) {
+      await getFirestore().collection("users").doc(created.uid).delete().catch(() => {});
+      await getAuth().deleteUser(created.uid).catch(() => {});
+    }
+    if (error?.code === "auth/email-already-exists") return res.status(409).json({ error: "Email này đã tồn tại trong Firebase Authentication." });
+    console.error("Create member by admin failed:", error?.code || error?.message || "UNKNOWN_ERROR");
+    return res.status(500).json({ error: "Không thể tạo tài khoản thành viên." });
   }
 });
 
