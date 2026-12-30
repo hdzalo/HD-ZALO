@@ -169,7 +169,9 @@ async function requireUser(req, res, next) {
       }
       if (deviceSnap.exists && deviceSnap.data().active !== false) await memberDeviceRef(decoded.uid, deviceId).set({ lastSeenAt: FieldValue.serverTimestamp() }, { merge: true });
     }
-    req.user = { uid: decoded.uid, deviceId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, subscriptionActive: hasActiveSubscription(profile), permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null, planType: profile.planType || null, planName: profile.planName || null };
+    const configuredDeviceLimit = Number(profile.deviceLimit);
+    const deviceLimit = isMemberRole(profile.role) && profile.owner !== true && Number.isInteger(configuredDeviceLimit) && configuredDeviceLimit >= 1 && configuredDeviceLimit <= 20 ? configuredDeviceLimit : null;
+    req.user = { uid: decoded.uid, deviceId, email: decoded.email || profile.email, displayName: profile.displayName || null, role: profile.role, status: profile.status, owner: profile.owner === true, subscriptionActive: hasActiveSubscription(profile), deviceLimit, permissions: Array.isArray(profile.permissions) ? profile.permissions : [], expiresAt: profile.expiresAt ? toClientValue(profile.expiresAt) : null, durationDays: profile.durationDays || null, planType: profile.planType || null, planName: profile.planName || null };
     next();
   } catch (error) {
     console.warn("Authentication rejected:", error.code || error.message);
