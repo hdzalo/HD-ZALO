@@ -353,7 +353,12 @@ app.post("/subscription/renew", requireUser, async (req, res) => {
     }
 
     const db = getFirestore();
-    const keyRef = db.collection("renewalKeys").doc(activationKeyHash(key));
+    const keyHash = activationKeyHash(key);
+    // Accept keys from either Admin key list; consume the original document atomically.
+    const renewalRef = db.collection("renewalKeys").doc(keyHash);
+    const activationRef = db.collection("activationKeys").doc(keyHash);
+    const [renewalCheck, activationCheck] = await Promise.all([renewalRef.get(), activationRef.get()]);
+    const keyRef = renewalCheck.exists ? renewalRef : activationRef;
     const userRef = db.collection("users").doc(req.user.uid);
     const result = await db.runTransaction(async tx => {
       const [keySnap, userSnap] = await Promise.all([tx.get(keyRef), tx.get(userRef)]);
@@ -420,8 +425,14 @@ app.post("/auth/register", async (req, res) => {
     // Check the key first without reserving/consuming it.
     if (!key) return res.status(400).json({ error: "Vui lòng nhập Key kích hoạt." });
     const db = getFirestore();
-    const keyRef = db.collection("activationKeys").doc(activationKeyHash(key));
-    const keyCheck = await keyRef.get();
+    const keyHash = activationKeyHash(key);
+    // Accept keys issued by either legacy Admin panel: activationKeys or renewalKeys.
+    // Both flows consume the original key document, so each key can only be used once.
+    const activationRef = db.collection("activationKeys").doc(keyHash);
+    const renewalRef = db.collection("renewalKeys").doc(keyHash);
+    const [activationCheck, renewalCheck] = await Promise.all([activationRef.get(), renewalRef.get()]);
+    const keyRef = activationCheck.exists ? activationRef : renewalRef;
+    const keyCheck = activationCheck.exists ? activationCheck : renewalCheck;
     if (!keyCheck.exists || keyCheck.data().status !== "unused") {
       return res.status(400).json({ error: "Key không hợp lệ." });
     }
