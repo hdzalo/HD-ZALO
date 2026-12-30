@@ -16,11 +16,42 @@ app.get("/", (_req, res) => res.sendFile(path.join(PUBLIC_DIR, "index.html")));
 
 // The API uses bearer tokens, not cookies. Allow the dashboard and Chrome extension
 // to call it from their own origins.
+// Lightweight API usage counters (process-local; reset when Render restarts/redeploys).
+const firebaseUsageCounters = {
+  startedAt: new Date().toISOString(),
+  total: 0,
+  reads: 0,
+  writes: 0,
+  deletes: 0,
+  registrations: 0,
+  logins: 0,
+  daily: Object.create(null)
+};
+
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-bootstrap-secret, x-hd-device-id");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+// Count backend API calls that typically trigger Firebase work. These are request
+// estimates, not Google's billable Firestore/Auth quota counters.
+app.use((req, res, next) => {
+  const pathName = String(req.path || "");
+  if (!/^\/(auth|admin|data|account|subscription)\//.test(pathName) ||
+      pathName === "/admin/firebase-usage" || req.method === "OPTIONS") return next();
+  const today = new Date().toISOString().slice(0, 10);
+  const day = firebaseUsageCounters.daily[today] ||= { total: 0, reads: 0, writes: 0, deletes: 0, registrations: 0, logins: 0 };
+  const method = String(req.method || "GET").toUpperCase();
+  const kind = method === "GET" ? "reads" : method === "DELETE" ? "deletes" : "writes";
+  firebaseUsageCounters.total++;
+  firebaseUsageCounters[kind]++;
+  day.total++;
+  day[kind]++;
+  if (method === "POST" && /\/auth\/register\/?$/.test(pathName)) { firebaseUsageCounters.registrations++; day.registrations++; }
+  if (method === "POST" && /\/auth\/(login|signin)\/?$/.test(pathName)) { firebaseUsageCounters.logins++; day.logins++; }
   next();
 });
 
@@ -1416,6 +1447,10 @@ app.delete("/admin/admins/:uid",requireUser,requireOwner,async(req,res)=>{
 app.get("/admin/analytics",requireUser,requirePermission("analytics"),async(_req,res)=>{
  try{initFirebase();const db=getFirestore(),[users,tickets]=await Promise.all([db.collection("users").get(),db.collection("supportTickets").get()]);const all=users.docs.map(d=>d.data()),members=all.filter(u=>["member","trial"].includes(u.role)),now=Date.now();const days=Array.from({length:30},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-29+i);return {date:d.toISOString().slice(0,10),created:0};});for(const u of all){const v=u.createdAt?.toDate?u.createdAt.toDate():new Date(u.createdAt||0);const k=days.find(x=>x.date===v.toISOString?.().slice(0,10));if(k)k.created++;}return res.json({ok:true,summary:{total:all.length,members:members.length,active:members.filter(x=>x.status==="active").length,disabled:members.filter(x=>x.status==="disabled").length,expired:members.filter(x=>x.status==="expired"||(x.expiresAt&&new Date(x.expiresAt).getTime()<=now)).length,admins:all.filter(x=>x.role==="admin").length,openTickets:tickets.docs.filter(x=>x.data().status!=="closed").length,auditEvents:0},daily:days});}
  catch(e){console.error("Analytics failed:",e);return res.status(500).json({error:"Không thể tạo thống kê."});}
+});
+app.get("/admin/firebase-usage",requireUser,requirePermission("monitor"),async(_req,res)=>{
+  const days=Object.entries(firebaseUsageCounters.daily).sort(([a],[b])=>a.localeCompare(b)).slice(-30).map(([date,counts])=>({date,...counts}));
+  return res.json({ok:true,source:"backend_api_estimate",startedAt:firebaseUsageCounters.startedAt,total:firebaseUsageCounters.total,reads:firebaseUsageCounters.reads,writes:firebaseUsageCounters.writes,deletes:firebaseUsageCounters.deletes,registrations:firebaseUsageCounters.registrations,logins:firebaseUsageCounters.logins,daily:days,checkedAt:new Date().toISOString()});
 });
 app.get("/admin/monitor",requireUser,requirePermission("monitor"),async(_req,res)=>{
  const started=Date.now();try{initFirebase();const db=getFirestore();await db.collection("users").limit(1).get();let auth="ok";try{await getAuth().listUsers(1);}catch{auth="error";}return res.json({ok:true,api:"ok",firebase:"ok",auth,uptimeSeconds:Math.floor(process.uptime()),memory:process.memoryUsage().rss,latencyMs:Date.now()-started,node:process.version,checkedAt:new Date().toISOString()});}
