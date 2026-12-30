@@ -437,7 +437,7 @@ app.post("/auth/register", async (req, res) => {
       return res.status(400).json({ error: "Key không hợp lệ." });
     }
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Key hợp lệ. Vui lòng nhập Gmail hợp lệ." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Key hợp lệ. Vui lòng nhập Gmail hợp lệ." });
     if (password.length < 6 || password.length > 128) return res.status(400).json({ error: "Key hợp lệ. Vui lòng nhập mật khẩu từ 6 đến 128 ký tự." });
     const systemSettings = await db.collection("systemSettings").doc("global").get();
     if (systemSettings.exists && systemSettings.data().allowNewAccounts === false) {
