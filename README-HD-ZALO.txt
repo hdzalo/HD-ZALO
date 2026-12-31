@@ -1,8 +1,8 @@
-HD ZALO — Chrome Extension
+AutoZaloSMS — Chrome Extension
 ==========================
 
 Branding changes in this package:
-- Extension name: HD ZALO
+- Extension name: AutoZaloSMS
 - Icon: white “HD” on black background (16/48/128 px)
 - New local cache namespace: hdzalo-store
 - Legacy Firebase project configuration removed.
