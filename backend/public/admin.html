@@ -1122,6 +1122,49 @@ html,body,.shell,#app,#adminWorkspace,#adminContent{background-color:#080f20!imp
 #adminContent #renewalKeyPanel .empty{background:#101d33!important;color:#a9bfdc!important}
 #adminContent .device-policy-note{background:#10213b!important;border:1px solid #294a73!important;color:#c4d7f0!important}
 
+
+/* ===== Enterprise Cloud Monitor ===== */
+#cyberMonitor.cloud-monitor{padding:24px;background:radial-gradient(ellipse at 88% 0%,#15386a55,transparent 38%),linear-gradient(145deg,#0c172b,#0a1427)!important;border:1px solid #294a73!important;color:#eaf3ff!important}
+#cyberMonitor .cloud-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+#cyberMonitor .cloud-eyebrow{font-size:10px;letter-spacing:.16em;font-weight:900;color:#54baff;margin-bottom:7px}
+#cyberMonitor .cloud-head h2{margin:0;color:#f4f8ff;font-size:23px}
+#cyberMonitor .cloud-head p{margin:7px 0 0;color:#9fb5d2;font-size:12px}
+#cyberMonitor .cloud-live{display:flex;align-items:center;gap:9px;padding:10px 13px;margin:0 0 23px;border:1px solid #1b685a;border-radius:10px;background:#0d302d;color:#71e8c2;font-size:10px}
+#cyberMonitor .cloud-live i{width:8px;height:8px;border-radius:50%;background:#28e0a5;box-shadow:0 0 12px #28e0a5}
+#cyberMonitor .cloud-live span{margin-left:auto;color:#9bb7b9}
+#cyberMonitor .cloud-section-title{display:flex;align-items:center;gap:12px;margin:23px 0 12px}
+#cyberMonitor .cloud-section-title>span{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#123b68;color:#65c2ff;font-size:11px;font-weight:900}
+#cyberMonitor .cloud-section-title b{display:block;color:#eff6ff;font-size:14px}
+#cyberMonitor .cloud-section-title small{display:block;color:#8fa7c7;font-size:10px;margin-top:3px}
+#cyberMonitor .cloud-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#cyberMonitor .cloud-card{min-width:0;padding:17px;border-radius:14px;border:1px solid #29466e;background:linear-gradient(145deg,#142744,#0e1b31);box-shadow:inset 0 1px #ffffff0a,0 12px 25px #0002}
+#cyberMonitor .cloud-render{background:linear-gradient(145deg,#122f54,#0e1d37);border-color:#28639a}
+#cyberMonitor .cloud-firebase{background:linear-gradient(145deg,#10344a,#10233a);border-color:#246987}
+#cyberMonitor .cloud-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+#cyberMonitor .cloud-icon{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:#168de52b;color:#64c5ff;font-size:21px}
+#cyberMonitor .cloud-tag{padding:5px 8px;border-radius:20px;background:#1b4165;color:#a9d9ff;font-size:9px;font-weight:900;letter-spacing:.07em}
+#cyberMonitor .cloud-tag-green{background:#104438;color:#6be9c2}
+#cyberMonitor .cloud-tag-blue{background:#123e59;color:#7edaff}
+#cyberMonitor .cloud-card label{display:block;color:#a9bedb;font-size:11px}
+#cyberMonitor .cloud-number{display:block;margin:5px 0 14px;color:#f4f8ff;font-size:30px;letter-spacing:-.04em}
+#cyberMonitor .cloud-number small{font-size:12px;letter-spacing:0;color:#a9bfdc;font-weight:600}
+#cyberMonitor .cloud-track{height:8px;border-radius:20px;background:#263b57;overflow:hidden}
+#cyberMonitor .cloud-track>i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#168ce8,#27d4c0)}
+#cyberMonitor .cloud-between{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#91a9c8;font-size:10px}
+#cyberMonitor .cloud-between b{color:#c8dcf5;text-align:right}
+#cyberMonitor .cloud-meta{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid #ffffff12;color:#829cbd;font-size:10px}
+#cyberMonitor .cloud-meta b{color:#d8e8fa}
+#cyberMonitor .cloud-note{margin-top:11px;padding:11px 13px;border:1px solid #294567;border-radius:10px;background:#0b1a30;color:#9fb7d5;font-size:10px;line-height:1.6}
+#cyberMonitor .cloud-progress{margin-top:8px}
+#cyberMonitor .cloud-progress-head{display:flex;justify-content:space-between;gap:10px;margin:8px 0;color:#b9cce3;font-size:10px}
+#cyberMonitor .cloud-progress-head b{color:#77d8ff}
+#cyberMonitor .cloud-countdown{font-size:27px;color:#65d9c0!important;font-variant-numeric:tabular-nums}
+#cyberMonitor .cloud-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+#cyberMonitor .cloud-kpis .cyber-kpi{background:linear-gradient(145deg,#132744,#0e1b30)!important;border:1px solid #29466d!important}
+#cyberMonitor .cloud-kpis .cyber-kpi strong{color:#6bc7ff!important}
+#cyberMonitor .cloud-kpis .cyber-kpi span{color:#a9bfd9!important}
+@media(max-width:760px){#cyberMonitor .cloud-grid{grid-template-columns:1fr}#cyberMonitor .cloud-head{align-items:flex-start;flex-direction:column}#cyberMonitor .cloud-live{flex-wrap:wrap}#cyberMonitor .cloud-live span{width:100%;margin-left:17px}#cyberMonitor .cloud-between,#cyberMonitor .cloud-meta{flex-wrap:wrap}}
+
 </style>
 </head>
 <body><div class="shell">
@@ -1217,7 +1260,25 @@ html,body,.shell,#app,#adminWorkspace,#adminContent{background-color:#080f20!imp
 
 <section class="panel cyber-panel" id="cyberBroadcast" data-permission="announcements"><div class="panel-head"><div><h2>📣 Thông báo toàn bộ thành viên</h2><div class="sub">Thông báo được lưu trên hệ thống và có API để ứng dụng thành viên đọc.</div></div></div><form id="broadcastForm" class="cyber-form"><input id="broadcastTitle" placeholder="Tiêu đề thông báo" maxlength="120" required><select id="broadcastLevel"><option value="info">Thông tin</option><option value="warning">Cảnh báo</option><option value="maintenance">Bảo trì</option></select><textarea id="broadcastMessage" rows="3" placeholder="Nội dung thông báo..." required></textarea><input id="broadcastVersion" placeholder="Phiên bản mới (ví dụ: 1.4.0)"><input id="broadcastUpdateUrl" type="url" placeholder="Đường link cập nhật (https://...)" autocomplete="url"><div class="sub">Nhập phiên bản và đường link HTTPS. Thành viên nhấn CẬP NHẬT NGAY sẽ được chuyển đến đường link này. Để trống cả hai nếu chỉ gửi thông báo thường.</div><button type="submit">Gửi thông báo</button></form><div class="note" id="broadcastMsg"></div><div id="broadcastList" class="cyber-list"></div></section>
 <section class="panel cyber-panel" id="cyberBackup" data-permission="backup"><div class="panel-head"><div><h2>💾 Sao lưu & khôi phục dữ liệu</h2><div class="sub">Tải bản JSON. Khôi phục chỉ ghi cấu hình, gói, thông báo và ticket; không ghi đè hồ sơ tài khoản hay nhật ký.</div></div><span class="pill warn">OWNER RESTORE</span></div><div class="cyber-actions"><button id="backupDownload" type="button">↓ Tải bản sao lưu</button><label class="cyber-file">Chọn tệp JSON<input id="backupFile" type="file" accept="application/json,.json"></label><button id="backupRestore" type="button" class="btn-danger">Khôi phục dữ liệu</button></div><div class="note" id="backupMsg"></div></section>
-<section class="panel cyber-panel" id="cyberMonitor" data-permission="monitor"><div class="panel-head"><div><h2>🛰️ Giám sát API / Firebase / máy chủ</h2><div class="sub">Kiểm tra trực tiếp kết nối Firestore, Firebase Auth, độ trễ và tài nguyên tiến trình.</div></div><button class="btn-ghost btn-sm" id="monitorRefresh" type="button">↻ Kiểm tra ngay</button></div><div class="cyber-kpis" id="monitorKpis"></div><div class="note" id="monitorMsg"></div><h3 style="margin-top:18px">📊 Bộ đếm lượt dùng Firebase (ước tính)</h3><div class="sub">Đếm lượt gọi API có khả năng phát sinh thao tác Firebase kể từ lần Backend khởi động gần nhất; không phải quota chính thức của Google.</div><div class="cyber-kpis" id="firebaseUsageKpis"></div><div class="note" id="firebaseUsageMsg"></div></section>
+<section class="panel cyber-panel cloud-monitor" id="cyberMonitor" data-permission="monitor">
+ <div class="cloud-head"><div><div class="cloud-eyebrow">AUTOZALOSMS · INFRASTRUCTURE CONTROL</div><h2>🛰️ Trung tâm giám sát hạ tầng</h2><p>Trạng thái máy chủ, kết nối Firebase và theo dõi mức sử dụng gói miễn phí.</p></div><button class="btn-ghost btn-sm" id="monitorRefresh" type="button">↻ Làm mới dữ liệu</button></div>
+ <div class="cloud-live"><i></i><strong>LIVE MONITORING</strong><span id="cloudCheckedAt">Đang chờ dữ liệu...</span></div>
+ <div class="cloud-section-title"><span>01</span><div><b>Render · Free Instance</b><small>Hạn mức workspace theo tháng</small></div></div>
+ <div class="cloud-grid render-grid">
+  <article class="cloud-card cloud-render"><div class="cloud-card-top"><span class="cloud-icon">◈</span><span class="cloud-tag">FREE PLAN</span></div><label>Hạn mức Free Instance Hours</label><strong class="cloud-number">750 <small>giờ / tháng</small></strong><div class="cloud-track"><i style="width:100%"></i></div><div class="cloud-between"><span>Hạn mức tham chiếu</span><b id="renderRemaining">Số giờ còn lại: chưa có dữ liệu Billing</b></div><div class="cloud-meta"><span>Chu kỳ <b>Hàng tháng</b></span><span>Reset <b id="renderResetAt">—</b></span></div></article>
+  <article class="cloud-card"><div class="cloud-card-top"><span class="cloud-icon">⌁</span><span class="cloud-tag cloud-tag-green">PROCESS HEALTH</span></div><label>Tiến trình backend hiện tại</label><strong class="cloud-number" id="renderUptime">—</strong><div class="cloud-track"><i id="renderUptimeBar" style="width:0%"></i></div><div class="cloud-between"><span>Uptime từ lần khởi động</span><b id="renderUptimeDetail">Đang kiểm tra</b></div><div class="cloud-meta"><span>RAM <b id="renderRam">—</b></span><span>Node <b id="renderNode">—</b></span></div></article>
+ </div>
+ <div class="cloud-note">ⓘ Render không cung cấp số giờ Billing còn lại qua API giám sát đang kết nối. Không lấy uptime tiến trình thay cho số giờ Billing; số giờ còn lại chỉ được điền khi có dữ liệu Usage chính thức.</div>
+ <div class="cloud-section-title"><span>02</span><div><b>Firebase · Daily Usage</b><small>Theo dõi request backend và mốc quota Firestore</small></div></div>
+ <div class="cloud-grid firebase-grid">
+  <article class="cloud-card cloud-firebase"><div class="cloud-card-top"><span class="cloud-icon">◉</span><span class="cloud-tag cloud-tag-blue">SPARK · DAILY</span></div><label>Firestore document reads miễn phí</label><strong class="cloud-number">50.000 <small>lượt đọc / ngày</small></strong><div class="cloud-progress"><div class="cloud-progress-head"><span>API GET backend hôm nay (ước tính)</span><b id="firebaseReadEstimate">0</b></div><div class="cloud-track"><i id="firebaseReadBar" style="width:0%"></i></div><div class="cloud-between"><span id="firebaseReadPercent">0% mốc tham chiếu</span><b>Không phải số đọc Firestore thực tế</b></div></div><div class="cloud-meta"><span>Ngày thống kê (PT) <b id="firebaseDay">—</b></span><span>Đã reset backend? <b id="firebaseResetStatus">Không rõ</b></span></div></article>
+  <article class="cloud-card"><div class="cloud-card-top"><span class="cloud-icon">◷</span><span class="cloud-tag cloud-tag-green">NEXT RESET</span></div><label>Đếm ngược đến ngày quota mới</label><strong class="cloud-number cloud-countdown" id="firebaseCountdown">--:--:--</strong><div class="cloud-between"><span>Múi giờ reset</span><b>00:00 Pacific Time</b></div><div class="cloud-meta"><span>Giờ Việt Nam <b id="firebaseResetVietnam">—</b></span><span>Chu kỳ <b>Hàng ngày</b></span></div></article>
+ </div>
+ <div class="cloud-section-title"><span>03</span><div><b>Live Service Diagnostics</b><small>Kiểm tra trực tiếp API, Firestore và Firebase Authentication</small></div></div>
+ <div class="cloud-kpis" id="monitorKpis"></div><div class="cloud-note" id="monitorMsg">Đang kết nối tới backend...</div>
+ <div class="cloud-section-title"><span>04</span><div><b>Request Analytics</b><small>Số request API backend kể từ lần khởi động gần nhất và thống kê theo ngày</small></div></div>
+ <div class="cloud-kpis" id="firebaseUsageKpis"></div><div class="cloud-note" id="firebaseUsageMsg">Đang tải bộ đếm...</div>
+</section>
 <section class="panel cyber-panel" id="cyberSettings" data-permission="settings"><div class="panel-head"><div><h2>⚙️ Thiết lập hệ thống</h2><div class="sub">Cấu hình bảo trì và quyền tạo tài khoản mới.</div></div></div><form id="systemSettingsForm" class="cyber-form"><label class="cyber-toggle"><input id="maintenanceMode" type="checkbox"> Bật chế độ bảo trì</label><textarea id="maintenanceMessage" rows="2" placeholder="Thông báo bảo trì"></textarea><label class="cyber-toggle"><input id="allowNewAccounts" type="checkbox" checked> Cho phép tạo tài khoản mới</label><button type="submit">Lưu thiết lập</button></form><div class="note" id="settingsMsg"></div></section>
 
 
@@ -1265,7 +1326,33 @@ async function cyberLoadBroadcast(){
   });
  }catch(e){$("broadcastMsg").textContent=e.message;}
 }
-async function cyberLoadMonitor(){if(!hasPermission("monitor"))return;try{const d=await request("/admin/monitor");kpis("monitorKpis",[["API",d.api],["Firestore",d.firebase],["Firebase Auth",d.auth],["Độ trễ",d.latencyMs+" ms"],["Uptime",Math.floor((d.uptimeSeconds||0)/3600)+" giờ"],["RAM",Math.round((d.memory||0)/1048576)+" MB"],["Node.js",d.node]]);$("monitorMsg").textContent="Kiểm tra lúc "+fmtDate(d.checkedAt);try{const u=await request("/admin/firebase-usage");kpis("firebaseUsageKpis",[["Tổng lượt API",u.total],["Đọc (GET)",u.reads],["Ghi (POST/PATCH)",u.writes],["Xóa (DELETE)",u.deletes],["Đăng ký",u.registrations],["Đăng nhập",u.logins]]);$("firebaseUsageMsg").textContent="Đếm từ "+fmtDate(u.startedAt)+" · Cập nhật "+fmtDate(u.checkedAt)+" · Bộ đếm đặt lại khi Backend khởi động lại.";}catch(usageError){$("firebaseUsageMsg").textContent="Không tải được bộ đếm: "+usageError.message;}}catch(e){$("monitorMsg").textContent="Giám sát lỗi: "+e.message;kpis("monitorKpis",[["API","Đang chạy"],["Firebase","Không kết nối"]]);}}
+function formatDuration(seconds){seconds=Math.max(0,Math.floor(Number(seconds)||0));const d=Math.floor(seconds/86400),h=Math.floor(seconds%86400/3600),m=Math.floor(seconds%3600/60);return d+" ngày "+h+" giờ "+m+" phút";}
+function pacificDate(ms){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms));}
+function nextPacificMidnight(now){const today=pacificDate(now);let lo=now,hi=now+36*3600000;while(hi-lo>1000){const mid=Math.floor((lo+hi)/2);if(pacificDate(mid)===today)lo=mid;else hi=mid;}return hi;}
+let cloudResetTimer=null,cloudResetTarget=0;
+function updateCloudReset(){if(!cloudResetTarget)return;const left=Math.max(0,cloudResetTarget-Date.now()),sec=Math.floor(left/1000),hh=Math.floor(sec/3600),mm=Math.floor(sec%3600/60),ss=sec%60;$("firebaseCountdown").textContent=[hh,mm,ss].map(v=>String(v).padStart(2,"0")).join(":");$("firebaseResetVietnam").textContent=new Date(cloudResetTarget).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour12:false});if(left<=0)cloudResetTarget=nextPacificMidnight(Date.now()+1000);}
+async function cyberLoadMonitor(){if(!hasPermission("monitor"))return;try{
+ const d=await request("/admin/monitor"),u=await request("/admin/firebase-usage");
+ kpis("monitorKpis",[["API",d.api==="ok"?"Online":"Lỗi"],["Firestore",d.firebase==="ok"?"Connected":"Lỗi"],["Firebase Auth",d.auth==="ok"?"Connected":"Lỗi"],["Độ trễ",d.latencyMs+" ms"],["Uptime",formatDuration(d.uptimeSeconds)],["RAM",Math.round((d.memory||0)/1048576)+" MB"],["Node.js",d.node]]);
+ $("monitorMsg").textContent="API / Firestore / Auth đã được kiểm tra trực tiếp · Lần kiểm tra: "+fmtDate(d.checkedAt);
+ $("cloudCheckedAt").textContent="Cập nhật "+fmtDate(d.checkedAt);
+ $("renderUptime").textContent=formatDuration(d.uptimeSeconds);
+ $("renderUptimeDetail").textContent=formatDuration(d.uptimeSeconds);
+ $("renderUptimeBar").style.width=Math.min(100,(Number(d.uptimeSeconds||0)/ (30*86400))*100)+"%";
+ $("renderRam").textContent=Math.round((d.memory||0)/1048576)+" MB";
+ $("renderNode").textContent=d.node||"—";
+ const count=Number(u.todayCounts?.reads||0),pct=count/50000*100;
+ $("firebaseReadEstimate").textContent=count.toLocaleString("en-US")+" GET";
+ $("firebaseReadBar").style.width=Math.min(100,pct)+"%";
+ $("firebaseReadPercent").textContent=pct.toFixed(2)+"% so với mốc 50.000";
+ $("firebaseDay").textContent=u.todayPacific||"—";
+ $("firebaseResetStatus").textContent="Bộ đếm RAM từ lần khởi động";
+ $("renderResetAt").textContent=new Date(new Date().getFullYear(),new Date().getMonth()+1,1).toLocaleDateString("vi-VN");
+ cloudResetTarget=nextPacificMidnight(Date.now());updateCloudReset();if(!cloudResetTimer)cloudResetTimer=setInterval(updateCloudReset,1000);
+ kpis("firebaseUsageKpis",[["API requests hôm nay",u.todayCounts?.total??0],["GET ước tính",u.todayCounts?.reads??0],["POST/PATCH",u.todayCounts?.writes??0],["DELETE",u.todayCounts?.deletes??0],["Đăng ký",u.todayCounts?.registrations??0],["Đăng nhập",u.todayCounts?.logins??0]]);
+ $("firebaseUsageMsg").textContent="Bộ đếm request API từ "+fmtDate(u.startedAt)+" · Ngày thống kê theo Pacific Time · Cập nhật "+fmtDate(u.checkedAt)+". Đây không phải số document reads/writes thực tế Google ghi nhận; bộ đếm hiện tại lưu trong RAM và reset khi Render restart/deploy.";
+ }catch(e){$("monitorMsg").textContent="Không thể tải dữ liệu giám sát: "+e.message;kpis("monitorKpis",[["API","Không rõ"],["Firebase","Không kết nối"]]);$("cloudCheckedAt").textContent="Lỗi cập nhật";}}
+
 async function cyberLoadSettings(){if(!hasPermission("settings"))return;try{const d=await request("/admin/settings"),s=d.settings||{};$("maintenanceMode").checked=!!s.maintenanceMode;$("maintenanceMessage").value=s.maintenanceMessage||"";$("allowNewAccounts").checked=s.allowNewAccounts!==false;}catch(e){$("settingsMsg").textContent=e.message;}}
 async function loadCyberModules(){const tasks=[cyberLoadBroadcast,cyberLoadMonitor,cyberLoadSettings];await Promise.allSettled(tasks.map(fn=>fn()));}
 $("broadcastForm").addEventListener("submit",async e=>{
