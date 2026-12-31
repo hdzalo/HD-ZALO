@@ -1,4 +1,4 @@
-# HD ZALO backend
+# AutoZaloSMS backend
 
 Deploy this folder as a Render Web Service.
 
