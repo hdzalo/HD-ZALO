@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p dist/AutoZaloSMS
           cp manifest.json popup.html dashboard.html license-gate.js firebase-config.js background.js content.js native-host.ps1 install-native-host.ps1 dist/AutoZaloSMS/
-          cp -r assets icons dist/HD-ZALO/
+          cp -r assets icons dist/AutoZaloSMS/
           cd dist
           zip -qr AutoZaloSMS-Chrome-Extension.zip AutoZaloSMS
       - name: Upload installable ZIP
