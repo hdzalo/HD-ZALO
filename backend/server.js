@@ -188,7 +188,24 @@ async function requireUser(req, res, next) {
     if (!snap.exists) return res.status(403).json({ error: "User profile not found." });
     const profile = snap.data();
     if (profile.status !== "active" && !(isMemberRole(profile.role) && profile.status === "expired")) return res.status(403).json({ error: "Account is not active." });
-    if (profile.owner !== true && profile.role !== "admin") { const maintenance = await getFirestore().collection("systemSettings").doc("global").get(); if (maintenance.exists && maintenance.data().maintenanceMode === true) return res.status(503).json({ error: maintenance.data().maintenanceMessage || "Hệ thống đang bảo trì. Vui lòng quay lại sau." }); }
+    if (profile.owner !== true && profile.role !== "admin") {
+      const settingsRef = getFirestore().collection("systemSettings").doc("global");
+      const maintenanceSnap = await settingsRef.get();
+      if (maintenanceSnap.exists) {
+        const maintenance = maintenanceSnap.data() || {};
+        const endAt = Number(maintenance.maintenanceEndAt || 0);
+        if (maintenance.maintenanceMode === true && endAt > 0 && Date.now() >= endAt) {
+          await settingsRef.set({ maintenanceMode: false, maintenanceAutoEndedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        } else if (maintenance.maintenanceMode === true) {
+          return res.status(503).json({
+            error: maintenance.maintenanceMessage || "Hệ thống đang bảo trì. Vui lòng quay lại sau.",
+            code: "SYSTEM_MAINTENANCE",
+            maintenance: true,
+            maintenanceEndAt: endAt || null
+          });
+        }
+      }
+    }
     let deviceId = "";
     if (isMemberRole(profile.role) && profile.owner !== true) {
       deviceId = String(req.get("x-hd-device-id") || "");
@@ -1517,12 +1534,29 @@ app.post("/admin/users/:uid/extend",requireUser,requirePermission("plans"),async
  catch(e){console.error("Extend member failed:",e);return res.status(500).json({error:"Không gia hạn được thành viên."});}
 });
 app.get("/admin/settings",requireUser,requirePermission("settings"),async(_req,res)=>{
- try{initFirebase();const snap=await getFirestore().collection("systemSettings").doc("global").get();return res.json({ok:true,settings:snap.exists?toClientValue(snap.data()):{maintenanceMode:false,maintenanceMessage:""}});}
- catch(e){console.error("Settings read failed:",e);return res.status(500).json({error:"Không tải được thiết lập."});}
+ try{
+  initFirebase();const ref=getFirestore().collection("systemSettings").doc("global"),snap=await ref.get();
+  const settings=snap.exists?toClientValue(snap.data()):{maintenanceMode:false,maintenanceMessage:""};
+  const endAt=Number(settings.maintenanceEndAt||0);
+  if(settings.maintenanceMode===true&&endAt>0&&Date.now()>=endAt){await ref.set({maintenanceMode:false,maintenanceAutoEndedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});settings.maintenanceMode=false;settings.autoEnded=true;}
+  return res.json({ok:true,settings});
+ }catch(e){console.error("Settings read failed:",e);return res.status(500).json({error:"Không tải được thiết lập."});}
 });
 app.patch("/admin/settings",requireUser,requirePermission("settings"),async(req,res)=>{
- try{initFirebase();const patch={};if(typeof req.body?.maintenanceMode==="boolean")patch.maintenanceMode=req.body.maintenanceMode;if(typeof req.body?.maintenanceMessage==="string")patch.maintenanceMessage=req.body.maintenanceMessage.slice(0,500);if(typeof req.body?.allowNewAccounts==="boolean")patch.allowNewAccounts=req.body.allowNewAccounts;if(!Object.keys(patch).length)return res.status(400).json({error:"Không có thiết lập hợp lệ."});patch.updatedAt=FieldValue.serverTimestamp();patch.updatedBy=req.user.uid;await getFirestore().collection("systemSettings").doc("global").set(patch,{merge:true});await logAdminAction(req,"system_settings_updated", "global",{fields:Object.keys(patch)});return res.json({ok:true,settings:toClientValue(patch)});}
- catch(e){console.error("Settings update failed:",e);return res.status(500).json({error:"Không lưu được thiết lập."});}
+ try{
+  initFirebase();const patch={};
+  if(typeof req.body?.maintenanceMode==="boolean")patch.maintenanceMode=req.body.maintenanceMode;
+  if(typeof req.body?.maintenanceMessage==="string")patch.maintenanceMessage=req.body.maintenanceMessage.slice(0,500);
+  if(req.body?.maintenanceEndAt===null||req.body?.maintenanceEndAt==="")patch.maintenanceEndAt=null;
+  else if(req.body?.maintenanceEndAt!==undefined){const endAt=Number(req.body.maintenanceEndAt);if(!Number.isFinite(endAt)||endAt<=Date.now())return res.status(400).json({error:"Giờ kết thúc bảo trì phải lớn hơn thời điểm hiện tại."});patch.maintenanceEndAt=endAt;}
+  if(patch.maintenanceMode===true&&patch.maintenanceEndAt===undefined){const current=await getFirestore().collection("systemSettings").doc("global").get();const existing=Number(current.data()?.maintenanceEndAt||0);if(!existing||existing<=Date.now())return res.status(400).json({error:"Hãy chọn thời gian kết thúc bảo trì."});}
+  if(typeof req.body?.allowNewAccounts==="boolean")patch.allowNewAccounts=req.body.allowNewAccounts;
+  if(!Object.keys(patch).length)return res.status(400).json({error:"Không có thiết lập hợp lệ."});
+  patch.updatedAt=FieldValue.serverTimestamp();patch.updatedBy=req.user.uid;
+  await getFirestore().collection("systemSettings").doc("global").set(patch,{merge:true});
+  await logAdminAction(req,"system_settings_updated","global",{fields:Object.keys(patch)});
+  return res.json({ok:true,settings:toClientValue(patch)});
+ }catch(e){console.error("Settings update failed:",e);return res.status(500).json({error:"Không lưu được thiết lập."});}
 });
 app.get("/admin/backup",requireUser,requirePermission("backup"),async(_req,res)=>{
  try{initFirebase();const db=getFirestore(),names=["users","servicePlans","systemSettings","announcements","supportTickets"],data={format:"AutoZaloSMS-backup-v1",createdAt:new Date().toISOString(),collections:{}};for(const name of names){const snap=await db.collection(name).get();data.collections[name]=snap.docs.map(d=>({id:d.id,data:toClientValue(d.data())}));}return res.json({ok:true,backup:data});}
