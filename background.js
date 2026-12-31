@@ -8,10 +8,10 @@ async function V(){
     let deviceId=saved.zalo_device_id;
     if(!deviceId){deviceId="hdz-"+crypto.randomUUID();await chrome.storage.local.set({zalo_device_id:deviceId});}
     if(!token){hdzLicenseCheckedAt=Date.now();hdzLicenseValid=false;return false;}
-    let response=await fetch("https://hd-zalo.onrender.com/auth/me",{headers:{Authorization:"Bearer "+token,"X-HD-Device-ID":deviceId}});
+    let response=await fetch("https://autozalosms.onrender.com/auth/me",{headers:{Authorization:"Bearer "+token,"X-HD-Device-ID":deviceId}});
     if(response.ok){hdzLicenseCheckedAt=Date.now();hdzLicenseValid=true;return true;}
     if(saved.hdz_license_refresh){
-      response=await fetch("https://hd-zalo.onrender.com/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved.hdz_license_refresh,deviceId})});
+      response=await fetch("https://autozalosms.onrender.com/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved.hdz_license_refresh,deviceId})});
       const data=await response.json().catch(()=>({}));
       if(response.ok&&data.token){
         await chrome.storage.local.set({hdz_license_token:data.token,hdz_license_refresh:data.refreshToken||saved.hdz_license_refresh});
