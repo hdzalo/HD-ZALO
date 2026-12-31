@@ -1055,6 +1055,73 @@ body{background:radial-gradient(ellipse at 76% -20%,#142c59 0,transparent 42%),l
 @media(max-width:900px){#adminWorkspace{grid-template-columns:1fr!important}#adminSidebar{position:relative!important;width:100%!important;height:auto!important;max-height:none!important;padding:12px!important}#adminSidebar>.brand{padding-bottom:10px!important}#adminContent{padding:0 14px 30px!important}#adminContent>.topbar{margin:0 -14px 18px!important;padding:0 14px!important}#adminContent .control-middle,#adminContent .control-bottom{grid-template-columns:1fr!important}}
 @media(max-width:560px){#adminContent .control-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#adminContent .control-kpi{padding:12px!important;min-height:112px!important}#adminContent .control-kpi strong{font-size:21px!important}#adminSidebar #executiveNav{grid-template-columns:1fr 1fr!important}}
 
+
+/* ===== FINAL PALETTE OVERRIDE: remove legacy purple/black surfaces ===== */
+html,body,.shell,#app,#adminWorkspace,#adminContent{background-color:#080f20!important}
+#adminContent{background:linear-gradient(135deg,#080f20,#0b1428)!important}
+#adminContent #legacyUsersPanel,
+#adminContent #renewalKeyPanel,
+#adminContent #adminSecurity,
+#adminContent #smartAlerts,
+#adminContent #auditLog,
+#adminContent .executive-panel,
+#adminContent .cyber-panel,
+#adminContent .panel{
+ background:linear-gradient(145deg,#101c33 0%,#0d172b 100%)!important;
+ border:1px solid #263e65!important;color:#edf4ff!important
+}
+#adminContent #legacyUsersPanel .table-wrap,
+#adminContent #renewalKeyPanel .table-wrap,
+#adminContent .table-wrap{
+ background:#0b162a!important;border:1px solid #29456e!important;border-radius:12px!important;overflow:auto!important
+}
+#adminContent #legacyUsersPanel table,
+#adminContent #renewalKeyPanel table,
+#adminContent .panel table{
+ background:transparent!important;border-collapse:separate!important;border-spacing:0!important
+}
+#adminContent #legacyUsersPanel thead th,
+#adminContent #renewalKeyPanel thead th,
+#adminContent .panel thead th,
+#adminContent table thead th{
+ background:linear-gradient(180deg,#1a2b49,#14233d)!important;
+ color:#c8dcf7!important;border:0!important;border-bottom:1px solid #31527d!important
+}
+#adminContent #legacyUsersPanel tbody td,
+#adminContent #renewalKeyPanel tbody td,
+#adminContent .panel tbody td,
+#adminContent table tbody td{
+ background:#101d33!important;color:#e6f0ff!important;
+ border:0!important;border-top:1px solid #223a5c!important
+}
+#adminContent #legacyUsersPanel tbody tr:nth-child(even) td,
+#adminContent #renewalKeyPanel tbody tr:nth-child(even) td,
+#adminContent .panel tbody tr:nth-child(even) td,
+#adminContent table tbody tr:nth-child(even) td{background:#132440!important}
+#adminContent #legacyUsersPanel tbody tr:hover td,
+#adminContent #renewalKeyPanel tbody tr:hover td,
+#adminContent .panel tbody tr:hover td,
+#adminContent table tbody tr:hover td{background:#1a3558!important;color:#fff!important}
+#adminContent #legacyUsersPanel .email-main,
+#adminContent #legacyUsersPanel td strong{color:#f2f7ff!important}
+#adminContent #legacyUsersPanel .email-sub,
+#adminContent #legacyUsersPanel td .small{color:#a9bfdc!important}
+#adminContent #legacyUsersPanel .toolbar input,
+#adminContent #legacyUsersPanel .toolbar select,
+#adminContent input,#adminContent select,#adminContent textarea{
+ background:#0a162b!important;color:#f3f8ff!important;border:1px solid #2b4a73!important
+}
+#adminContent #legacyUsersPanel .pill.good{background:#10382f!important;border-color:#21866d!important;color:#69e9bd!important}
+#adminContent #legacyUsersPanel .pill.bad{background:#3b1d2a!important;border-color:#884056!important;color:#ffb6c5!important}
+#adminContent #legacyUsersPanel .pill.warn{background:#3b3018!important;border-color:#8b6a2c!important;color:#ffdb8b!important}
+#adminContent #legacyUsersPanel .pill.info{background:#192e50!important;border-color:#3c6eaa!important;color:#b9d9ff!important}
+#adminContent #legacyUsersPanel .btn-ghost,
+#adminContent #renewalKeyPanel .btn-ghost{background:#173354!important;border:1px solid #37618d!important;color:#e4f2ff!important}
+#adminContent #legacyUsersPanel .btn-danger{background:#432333!important;border:1px solid #87445b!important;color:#ffc0ce!important}
+#adminContent #legacyUsersPanel .empty,
+#adminContent #renewalKeyPanel .empty{background:#101d33!important;color:#a9bfdc!important}
+#adminContent .device-policy-note{background:#10213b!important;border:1px solid #294a73!important;color:#c4d7f0!important}
+
 </style>
 </head>
 <body><div class="shell">
