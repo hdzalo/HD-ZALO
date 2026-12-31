@@ -1,5 +1,5 @@
 (() => {
-  const API = "https://hd-zalo.onrender.com";
+  const API = "https://autozalosms.onrender.com";
   const TOKEN_KEY = "hdz_license_token";
   const REFRESH_KEY = "hdz_license_refresh";
   const DEVICE_KEY = "zalo_device_id";
