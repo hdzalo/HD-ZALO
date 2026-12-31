@@ -1,4 +1,4 @@
-name: Package HD-ZALO Chrome Extension
+name: Package AutoZaloSMS Chrome Extension
 
 on:
   push:
@@ -13,8 +13,6 @@ on:
       - 'firebase-config.js'
       - 'background.js'
       - 'content.js'
-      - 'bhyt-tool.js'
-      - 'bhyt.html'
       - 'assets/**'
       - 'icons/**'
       - '.github/workflows/package-extension.yml'
@@ -35,14 +33,14 @@ jobs:
           node --check backend/server.js
       - name: Build extension ZIP
         run: |
-          mkdir -p dist/HD-ZALO
-          cp manifest.json popup.html dashboard.html license-gate.js firebase-config.js background.js content.js bhyt-tool.js bhyt.html native-host.ps1 install-native-host.ps1 dist/HD-ZALO/
+          mkdir -p dist/AutoZaloSMS
+          cp manifest.json popup.html dashboard.html license-gate.js firebase-config.js background.js content.js native-host.ps1 install-native-host.ps1 dist/AutoZaloSMS/
           cp -r assets icons dist/HD-ZALO/
           cd dist
-          zip -qr HD-ZALO-Chrome-Extension.zip HD-ZALO
+          zip -qr AutoZaloSMS-Chrome-Extension.zip AutoZaloSMS
       - name: Upload installable ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: HD-ZALO-Chrome-Extension
-          path: dist/HD-ZALO-Chrome-Extension.zip
+          name: AutoZaloSMS-Chrome-Extension
+          path: dist/AutoZaloSMS-Chrome-Extension.zip
           retention-days: 14
