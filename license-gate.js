@@ -3,6 +3,7 @@
   const TOKEN_KEY = "hdz_license_token";
   const REFRESH_KEY = "hdz_license_refresh";
   const DEVICE_KEY = "zalo_device_id";
+  // Scheduled maintenance UI uses a local countdown; no polling is required.
   let maintenanceClock = null;
   function showMaintenanceModal(payload = {}) {
     let root = document.getElementById("hdz-maintenance-overlay");
