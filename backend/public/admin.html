@@ -971,6 +971,90 @@ body:has(#login:not(.hidden)) #login.login-split{
 
  .brand-logo{width:42px;height:42px;object-fit:contain;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:12px!important;padding:0!important}.login-brandmark.brand-logo{width:56px;height:56px}
 #renewalKeyPanel.is-collapsed > :not(.panel-head){display:none!important;}
+
+/* ===== AutoZaloSMS dashboard recreation: navy / electric blue ===== */
+:root{color-scheme:dark;--bg:#070d1c;--panel:#101a30;--panel2:#15213b;--line:#263b61;--text:#f4f8ff;--muted:#a6b6d0;--blue:#2599ff;--green:#16d6a0;--red:#f26b82;--amber:#f6bd4d}
+body{background:radial-gradient(ellipse at 76% -20%,#142c59 0,transparent 42%),linear-gradient(135deg,#070d1b,#080f20 55%,#090d1c)!important;color:#f4f8ff!important}
+#adminWorkspace{display:grid!important;grid-template-columns:270px minmax(0,1fr)!important;gap:0!important;max-width:none!important;min-height:100vh!important;margin:0!important;padding:0!important}
+#adminSidebar{position:sticky!important;top:0!important;align-self:start!important;width:270px!important;height:100vh!important;max-height:100vh!important;overflow-y:auto!important;padding:20px 14px 18px!important;background:linear-gradient(180deg,#101c35,#0c172d 70%,#0a1428)!important;border-right:1px solid #22395f!important;box-shadow:8px 0 35px #0003!important}
+#adminSidebar>.brand{display:flex!important;gap:12px!important;padding:4px 8px 26px!important;margin:0 0 8px!important}
+#adminSidebar .brandmark{width:52px!important;height:52px!important;border:0!important;border-radius:16px!important;background:linear-gradient(145deg,#1da9ff,#0871dc)!important;color:#fff!important;font-size:27px!important;box-shadow:0 8px 24px #168bff55!important}
+#adminSidebar .brandname{font-size:19px!important;letter-spacing:-.5px!important;color:#f8fbff!important}
+#adminSidebar .brandname small{font-size:10px!important;letter-spacing:.04em!important;color:#9cb4d5!important}
+#adminSidebar #executiveNav{display:grid!important;gap:8px!important;margin:0!important;padding:0!important}
+#adminSidebar .sidebar-label{padding:12px 10px 8px!important;color:#9eb1d0!important;font-size:11px!important;letter-spacing:.1em!important;font-weight:900!important}
+#adminSidebar #executiveNav>a,#adminSidebar .nav-group{min-height:43px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#dce8fa!important;text-decoration:none!important}
+#adminSidebar #executiveNav>a{display:flex!important;align-items:center!important;gap:12px!important;padding:11px 13px!important;font-size:13px!important;font-weight:650!important}
+#adminSidebar #executiveNav>a:hover,#adminSidebar .nav-group>summary:hover{background:#1a2b4b!important;border-color:#2c4a77!important}
+#adminSidebar #executiveNav>a.active{background:linear-gradient(100deg,#123e72,#142b50)!important;border-color:#2368a8!important;color:#fff!important;box-shadow:inset 3px 0 #27a4ff!important}
+#adminSidebar .nav-group{overflow:hidden!important;border-radius:11px!important}
+#adminSidebar .nav-group>summary{display:flex!important;align-items:center!important;gap:10px!important;min-height:43px!important;padding:11px 13px!important;color:#e2ecfb!important;font-size:12px!important;font-weight:850!important;list-style:none!important;cursor:pointer!important}
+#adminSidebar .nav-group>summary::-webkit-details-marker{display:none!important}
+#adminSidebar .nav-group-links{display:grid!important;gap:4px!important;padding:3px 7px 8px 14px!important}
+#adminSidebar .nav-group-links a{display:flex!important;align-items:center!important;gap:9px!important;min-height:37px!important;padding:8px 10px!important;border-radius:9px!important;background:transparent!important;color:#b9c9e1!important;text-decoration:none!important;font-size:12px!important}
+#adminSidebar .nav-group-links a.active{background:#173b66!important;color:#fff!important;border:1px solid #286ba9!important}
+#adminContent{min-width:0!important;padding:0 26px 36px!important;background:transparent!important}
+#adminContent>.topbar{position:sticky!important;top:0!important;z-index:20!important;min-height:68px!important;margin:0 -26px 25px!important;padding:0 28px!important;border:0!important;border-bottom:1px solid #1e3153!important;background:#080f20ed!important;backdrop-filter:blur(18px)!important}
+.topbar-crumb{color:#9eb1ce!important;font-size:12px!important}
+.topbar-crumb strong{color:#f5f8ff!important}
+#adminContent .topright{gap:12px!important}
+#adminContent #logout{padding:10px 16px!important;border-radius:10px!important;background:linear-gradient(135deg,#d34b65,#a52d4a)!important;color:#fff!important;border:1px solid #e26b7e!important}
+#adminContent .control-dashboard{gap:18px!important;margin:0 0 24px!important}
+#adminContent .control-kpis{gap:16px!important}
+#adminContent .control-kpi{min-height:132px!important;padding:19px 20px!important;border-radius:16px!important;border:1px solid #244777!important;background:linear-gradient(145deg,#102a51,#0d1b35)!important;box-shadow:0 12px 30px #0003!important}
+#adminContent .control-kpi:nth-child(2){background:linear-gradient(145deg,#073d3b,#0d292f)!important;border-color:#17675c!important}
+#adminContent .control-kpi:nth-child(3){background:linear-gradient(145deg,#32165f,#1b1742)!important;border-color:#6540a2!important}
+#adminContent .control-kpi:nth-child(4){background:linear-gradient(145deg,#49301a,#282034)!important;border-color:#80602f!important}
+#adminContent .control-kpi-icon{display:grid!important;place-items:center!important;width:48px!important;height:48px!important;margin:0 0 12px!important;border-radius:13px!important;background:#168ce933!important;color:#6ccaff!important;font-size:25px!important}
+#adminContent .control-kpi:nth-child(2) .control-kpi-icon{background:#10c89a33!important;color:#55e9c0!important}
+#adminContent .control-kpi:nth-child(3) .control-kpi-icon{background:#a05bff33!important;color:#c49aff!important}
+#adminContent .control-kpi:nth-child(4) .control-kpi-icon{background:#ffc04a2e!important;color:#ffd16b!important}
+#adminContent .control-kpi strong{color:#f7faff!important;font-size:27px!important}
+#adminContent .control-kpi>span{color:#d0def2!important;font-size:12px!important}
+#adminContent .control-kpi-trend{color:#55e6b7!important}
+#adminContent .kpi-spark{opacity:.8!important}
+#adminContent .kpi-spark path{stroke:#35aaff!important;stroke-width:2.3!important}
+#adminContent .control-kpi:nth-child(2) .kpi-spark path{stroke:#19d6a2!important}
+#adminContent .control-kpi:nth-child(3) .kpi-spark path{stroke:#a56bff!important}
+#adminContent .control-kpi:nth-child(4) .kpi-spark path{stroke:#f3a83c!important}
+#adminContent .control-middle{grid-template-columns:minmax(300px,.78fr) minmax(0,1.25fr)!important;gap:18px!important}
+#adminContent .control-health{order:0!important}
+#adminContent .control-chart-panel{order:1!important}
+#adminContent .control-panel{background:linear-gradient(145deg,#101c33,#0d172b)!important;border:1px solid #263e65!important;border-radius:16px!important;padding:19px!important;box-shadow:0 12px 34px #0003!important}
+#adminContent .control-panel-head h2{color:#f5f8ff!important;font-size:16px!important}
+#adminContent .control-panel-head small{color:#a9bad4!important}
+#adminContent .chart-range{background:#0a1428!important;border-color:#263d62!important}
+#adminContent .chart-range button{color:#b9c9e2!important}
+#adminContent .chart-range button.selected{background:#1689e7!important;color:#fff!important}
+#adminContent .control-chart{height:260px!important}
+#adminContent .control-chart .chart-grid{stroke:#263a5b!important}
+#adminContent .control-chart .chart-axis{fill:#b6c7e1!important}
+#adminContent .control-chart .chart-line{stroke:#28a3ff!important;stroke-width:3!important}
+#adminContent .control-chart .chart-area{fill:url(#dashArea)!important}
+#adminContent .control-chart .chart-point{fill:#eaf7ff!important;stroke:#1595f5!important}
+#adminContent .health-modern-row{border-bottom:1px solid #233653!important;color:#e5efff!important;padding:13px 2px!important}
+#adminContent .health-modern-row b{background:#102c31!important;color:#5be5b6!important}
+#adminContent .health-modern-node{color:#b8c9e2!important}
+#adminContent .control-bottom{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)!important;gap:18px!important}
+#adminContent .control-table thead th{background:#172744!important;color:#a9c0df!important;border-color:#2a4166!important}
+#adminContent .control-table tbody td{color:#e7effb!important;border-color:#233653!important}
+#adminContent .control-table tbody tr:hover td{background:#142744!important}
+#adminContent .control-bottom:after{content:"AutoZaloSMS  |  Nâng tầm trải nghiệm Zalo của bạn!\A\A✓ Gửi tin nhắn hàng loạt\A✓ Quản lý tài khoản chuyên nghiệp\A✓ Bảo mật tuyệt đối";white-space:pre-line;display:flex;align-items:center;min-height:190px;padding:28px;border:1px solid #23518a;border-radius:16px;background:radial-gradient(circle at 80% 50%,#154b91 0,transparent 35%),linear-gradient(120deg,#0c2850,#10123c 70%,#29115a);color:#e9f4ff;font-size:16px;font-weight:750;line-height:1.9;box-shadow:inset 0 1px #ffffff18,0 12px 32px #0003}
+#adminContent .control-bottom:after:first-line{font-size:23px}
+#adminContent .panel,#adminContent .executive-panel,#adminContent .cyber-panel{background:linear-gradient(145deg,#101c33,#0d172b)!important;border:1px solid #263e65!important;border-radius:15px!important;color:#edf4ff!important}
+#adminContent .panel-head{border-color:#263b5e!important}
+#adminContent .panel h2,#adminContent .panel h3,#adminContent .panel label{color:#f1f6ff!important}
+#adminContent .sub,#adminContent .note{color:#a8bad4!important}
+#adminContent input,#adminContent select,#adminContent textarea{background:#0a1427!important;color:#f4f8ff!important;border:1px solid #2a4269!important}
+#adminContent button:not(.btn-ghost):not(.btn-danger){background:linear-gradient(135deg,#239ef5,#0871d2)!important;color:white!important;border:1px solid #258fe0!important}
+#adminContent .btn-ghost{background:#172947!important;color:#d9eaff!important;border:1px solid #34557f!important}
+#adminContent .btn-danger{background:#3b1d2a!important;color:#ffb9c7!important;border:1px solid #79364c!important}
+#adminContent .table-wrap{border-color:#263e65!important}
+#adminContent th{background:#172744!important;color:#a9c0df!important}
+#adminContent td{background:#101c33!important;color:#e7effb!important;border-color:#263a5b!important}
+@media(max-width:900px){#adminWorkspace{grid-template-columns:1fr!important}#adminSidebar{position:relative!important;width:100%!important;height:auto!important;max-height:none!important;padding:12px!important}#adminSidebar>.brand{padding-bottom:10px!important}#adminContent{padding:0 14px 30px!important}#adminContent>.topbar{margin:0 -14px 18px!important;padding:0 14px!important}#adminContent .control-middle,#adminContent .control-bottom{grid-template-columns:1fr!important}}
+@media(max-width:560px){#adminContent .control-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#adminContent .control-kpi{padding:12px!important;min-height:112px!important}#adminContent .control-kpi strong{font-size:21px!important}#adminSidebar #executiveNav{grid-template-columns:1fr 1fr!important}}
+
 </style>
 </head>
 <body><div class="shell">
