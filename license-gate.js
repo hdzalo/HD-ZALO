@@ -3,6 +3,25 @@
   const TOKEN_KEY = "hdz_license_token";
   const REFRESH_KEY = "hdz_license_refresh";
   const DEVICE_KEY = "zalo_device_id";
+  let maintenanceClock = null;
+  function showMaintenanceModal(payload = {}) {
+    let root = document.getElementById("hdz-maintenance-overlay");
+    if (!root) {
+      const style = document.createElement("style");
+      style.id = "hdz-maintenance-style";
+      style.textContent = "#hdz-maintenance-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,19,.84);backdrop-filter:blur(12px);font-family:Inter,Segoe UI,Arial,sans-serif;color:#edf5ff}#hdz-maintenance-card{width:min(100%,460px);padding:30px 26px 24px;border:1px solid #31547e;border-radius:20px;background:linear-gradient(145deg,#142743,#0a1426);box-shadow:0 28px 90px #000b;text-align:center}#hdz-maintenance-card h2{color:#f3f8ff;font-size:20px}#hdz-maintenance-message{color:#b1c4dc;font-size:13px;line-height:1.7;white-space:pre-wrap}#hdz-maintenance-clock{margin:20px 0;padding:15px;border:1px solid #245477;border-radius:13px;background:#0c2639}#hdz-maintenance-clock span{display:block;color:#7fc8f5;font-size:9px;font-weight:900;letter-spacing:.12em}#hdz-maintenance-countdown{display:block;margin-top:8px;color:#8af1d2;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}#hdz-maintenance-end{margin-top:7px;color:#91aaca;font-size:10px}#hdz-maintenance-back{width:100%;min-height:44px;border:1px solid #347bc0;border-radius:10px;background:linear-gradient(105deg,#1769bd,#238cda);color:#fff;font-size:13px;font-weight:850;cursor:pointer}";
+      document.documentElement.append(style);
+      root = document.createElement("div"); root.id = "hdz-maintenance-overlay"; root.setAttribute("role","dialog"); root.setAttribute("aria-modal","true");
+      root.innerHTML = '<section id="hdz-maintenance-card"><div style="font-size:34px;margin-bottom:12px">⚙️</div><h2>HỆ THỐNG ĐANG BẢO TRÌ</h2><p id="hdz-maintenance-message"></p><div id="hdz-maintenance-clock"><span>THỜI GIAN DỰ KIẾN MỞ LẠI</span><strong id="hdz-maintenance-countdown">Đang cập nhật</strong><div id="hdz-maintenance-end"></div></div><button id="hdz-maintenance-back" type="button">Quay Lại</button></section>';
+      document.documentElement.append(root);
+      root.querySelector("#hdz-maintenance-back").addEventListener("click", () => { if (history.length > 1) history.back(); else location.href = "https://chat.zalo.me/"; });
+    }
+    root.querySelector("#hdz-maintenance-message").textContent = String(payload.error || payload.message || "Hệ thống đang bảo trì. Vui lòng quay lại sau.");
+    const endAt = Number(payload.maintenanceEndAt || 0), count = root.querySelector("#hdz-maintenance-countdown"), end = root.querySelector("#hdz-maintenance-end");
+    if (maintenanceClock) clearInterval(maintenanceClock);
+    const tick = () => { if (!endAt || !Number.isFinite(endAt)) { count.textContent = "Chưa xác định"; end.textContent = "Thời gian mở lại sẽ được thông báo sau."; return; } const left = Math.max(0, Math.floor((endAt-Date.now())/1000)), days=Math.floor(left/86400), hours=Math.floor(left%86400/3600), mins=Math.floor(left%3600/60), secs=left%60; count.textContent=(days?days+" ngày ":"")+[hours,mins,secs].map(v=>String(v).padStart(2,"0")).join(":"); end.textContent="Mở lại lúc "+new Date(endAt).toLocaleString("vi-VN",{hour12:false}); if (!left) count.textContent="Đã đến giờ mở lại"; };
+    tick(); if (endAt>Date.now()) maintenanceClock=setInterval(tick,1000);
+  }
   async function getDeviceId() {
     const saved = await chrome.storage.local.get(DEVICE_KEY);
     if (saved[DEVICE_KEY]) return saved[DEVICE_KEY];
@@ -33,7 +52,7 @@
       }
     }
     const data = await response.json().catch(()=>({}));
-    if (!response.ok) throw new Error(data.error || "Yêu cầu máy chủ thất bại.");
+    if (!response.ok) { if (response.status === 503 && (data.maintenance || data.code === "SYSTEM_MAINTENANCE")) showMaintenanceModal(data); const error = new Error(data.error || "Yêu cầu máy chủ thất bại."); error.status=response.status; error.maintenance=!!(data.maintenance || data.code === "SYSTEM_MAINTENANCE"); error.maintenanceEndAt=data.maintenanceEndAt || null; throw error; }
     return data;
   };
   const style = document.createElement("style");
@@ -129,7 +148,7 @@
     const deviceId = await getDeviceId();
     const r = await fetch(API + "/auth/me", {headers:{Authorization:"Bearer " + token,"X-HD-Device-ID":deviceId}});
     const d = await r.json().catch(()=>({}));
-    if (!r.ok) throw new Error(d.error || "Phiên đăng nhập không hợp lệ.");
+    if (!r.ok) { if (r.status === 503 && (d.maintenance || d.code === "SYSTEM_MAINTENANCE")) showMaintenanceModal(d); const error = new Error(d.error || "Phiên đăng nhập không hợp lệ."); error.status=r.status; error.maintenance=!!(d.maintenance || d.code === "SYSTEM_MAINTENANCE"); error.maintenanceEndAt=d.maintenanceEndAt || null; throw error; }
     return d.user;
   }
   function showLogoutControl() {
@@ -246,6 +265,7 @@
       document.documentElement.append(successToast);
       setTimeout(() => successToast.remove(), 6500); return true;
     } catch (first) {
+      if (first && first.status === 503 && first.maintenance) { showMaintenanceModal({error:first.message,maintenanceEndAt:first.maintenanceEndAt}); return false; }
       if (saved[REFRESH_KEY]) {
         try {
           const r = await fetch(API + "/auth/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:saved[REFRESH_KEY],deviceId:await getDeviceId()})});
@@ -255,7 +275,7 @@
             const user = await getMe(d.token); meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn); return true;
           }
           throw new Error(d.error || "Tài khoản đã hết hạn hoặc bị khóa.");
-        } catch (e) { await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]); say(e.message); return false; }
+        } catch (e) { if (e && e.status === 503 && e.maintenance) { showMaintenanceModal({error:e.message,maintenanceEndAt:e.maintenanceEndAt}); return false; } await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]); say(e.message); return false; }
       }
       await chrome.storage.local.remove([TOKEN_KEY,REFRESH_KEY]);
       say(first.message); return false;
