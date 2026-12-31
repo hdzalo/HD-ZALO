@@ -1024,7 +1024,7 @@ body:has(#login:not(.hidden)) #login.login-split{
   <div class="panel"><div class="panel-head"><div><h2>Hoạt động tạo tài khoản</h2><div class="sub">Số tài khoản tạo mới trong 7 ngày gần nhất</div></div><span class="pill info">7 NGÀY</span></div><div class="chart" id="activityChart"></div><div class="legend"><span><i></i>Tài khoản mới</span></div></div>
   <div class="panel"><div class="panel-head"><div><h2>Tình trạng hệ thống</h2><div class="sub">Tổng hợp từ dữ liệu API hiện tại</div></div></div><div class="health-list" id="healthList"></div></div>
  </section>
- <div class="panel" id="renewalKeyPanel" style="margin-top:18px">
+ <section class="panel" id="renewalKeyPanel" style="margin-top:18px">
   <div class="panel-head"><div><h2>♻️ Tạo Key gia hạn</h2><div class="sub">Key dành cho thành viên đã có tài khoản. Mỗi Key chỉ gia hạn được một lần.</div></div><div class="heading-actions"><button id="renewalRevokeAll" class="btn-danger btn-sm" type="button">Thu hồi hàng loạt Key chưa dùng</button><button id="renewalClearUsed" class="btn-danger btn-sm" type="button">Xóa lịch sử đã sử dụng</button><button id="renewalClearRevoked" class="btn-danger btn-sm" type="button">Xóa lịch sử đã thu hồi</button><button id="renewalRefresh" class="btn-ghost btn-sm" type="button">↻ Làm mới</button><button id="renewalCollapseToggle" class="btn-ghost btn-sm" type="button" aria-expanded="true">Ẩn ▲</button></div></div>
   <form id="renewalKeyCreateForm" class="cyber-form">
    <div class="field"><label>THỜI HẠN GIA HẠN</label><select id="renewalDuration"><option value="30">1 tháng</option><option value="60">2 tháng</option><option value="90">3 tháng</option></select></div>
@@ -1036,7 +1036,7 @@ body:has(#login:not(.hidden)) #login.login-split{
   <div class="note" id="renewalMsg"></div>
   <div id="renewalCreated" class="panel hidden" style="margin-top:12px;padding:14px"><div class="panel-head"><div><h3 style="margin:0">Key gia hạn vừa tạo</h3><div class="sub">Sao chép và gửi cho thành viên.</div></div><button id="renewalCopy" type="button" class="btn-ghost btn-sm">Sao chép tất cả</button></div><textarea id="renewalCreatedText" rows="4" readonly style="width:100%;font:12px ui-monospace,monospace"></textarea></div>
   <div class="table-wrap" style="margin-top:14px"><table style="width:100%;min-width:620px"><thead><tr><th>Gói gia hạn</th><th>Trạng thái</th><th>Email sử dụng</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody id="renewalKeyRows"><tr><td colspan="5" class="empty">Đang tải…</td></tr></tbody></table></div>
- </div>
+ </section>
  </section>
    <section class="panel" id="adminCreateMemberPanel">
    <div class="panel-head"><div><h2>＋ Tạo tài khoản thành viên</h2><div class="sub">Admin tạo trực tiếp tài khoản Firebase, không cần tạo hoặc nhập Key đăng ký.</div></div><span class="pill info">OWNER ONLY</span></div>
