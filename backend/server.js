@@ -42,7 +42,7 @@ app.use((req, res, next) => {
   const pathName = String(req.path || "");
   if (!/^\/(auth|admin|data|account|subscription)\//.test(pathName) ||
       pathName === "/admin/firebase-usage" || req.method === "OPTIONS") return next();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const day = firebaseUsageCounters.daily[today] ||= { total: 0, reads: 0, writes: 0, deletes: 0, registrations: 0, logins: 0 };
   const method = String(req.method || "GET").toUpperCase();
   const kind = method === "GET" ? "reads" : method === "DELETE" ? "deletes" : "writes";
@@ -1450,7 +1450,9 @@ app.get("/admin/analytics",requireUser,requirePermission("analytics"),async(_req
 });
 app.get("/admin/firebase-usage",requireUser,requirePermission("monitor"),async(_req,res)=>{
   const days=Object.entries(firebaseUsageCounters.daily).sort(([a],[b])=>a.localeCompare(b)).slice(-30).map(([date,counts])=>({date,...counts}));
-  return res.json({ok:true,source:"backend_api_estimate",startedAt:firebaseUsageCounters.startedAt,total:firebaseUsageCounters.total,reads:firebaseUsageCounters.reads,writes:firebaseUsageCounters.writes,deletes:firebaseUsageCounters.deletes,registrations:firebaseUsageCounters.registrations,logins:firebaseUsageCounters.logins,daily:days,checkedAt:new Date().toISOString()});
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const todayCounts=firebaseUsageCounters.daily[today]||{total:0,reads:0,writes:0,deletes:0,registrations:0,logins:0};
+  return res.json({ok:true,source:"backend_api_estimate",sourceNote:"Backend API request estimate; not Google billable Firestore document operations.",startedAt:firebaseUsageCounters.startedAt,total:firebaseUsageCounters.total,reads:firebaseUsageCounters.reads,writes:firebaseUsageCounters.writes,deletes:firebaseUsageCounters.deletes,registrations:firebaseUsageCounters.registrations,logins:firebaseUsageCounters.logins,todayPacific:today,todayCounts,daily:days,checkedAt:new Date().toISOString()});
 });
 app.get("/admin/monitor",requireUser,requirePermission("monitor"),async(_req,res)=>{
  const started=Date.now();try{initFirebase();const db=getFirestore();await db.collection("users").limit(1).get();let auth="ok";try{await getAuth().listUsers(1);}catch{auth="error";}return res.json({ok:true,api:"ok",firebase:"ok",auth,uptimeSeconds:Math.floor(process.uptime()),memory:process.memoryUsage().rss,latencyMs:Date.now()-started,node:process.version,checkedAt:new Date().toISOString()});}
