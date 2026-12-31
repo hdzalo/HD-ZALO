@@ -15,7 +15,7 @@
     const saved = await chrome.storage.local.get([TOKEN_KEY, REFRESH_KEY]);
     const deviceId = await getDeviceId();
     let token = saved[TOKEN_KEY];
-    if (!token) throw new Error("Phiên HD ZALO đã hết hạn. Vui lòng đăng nhập lại.");
+    if (!token) throw new Error("Phiên AutoZaloSMS đã hết hạn. Vui lòng đăng nhập lại.");
     const send = async current => fetch(API + path, {
       ...options,
       headers: { ...(options.headers || {}), Authorization: "Bearer " + current, "X-HD-Device-ID": deviceId,
@@ -61,7 +61,7 @@
   document.documentElement.append(style);
 
   style.textContent += `
-    /* HD ZALO Admin – compact Black Glass table polish */
+    /* AutoZaloSMS Admin – compact Black Glass table polish */
     body:has(table thead th:nth-child(7)) table{border-collapse:separate;border-spacing:0;min-width:900px}
     body:has(table thead th:nth-child(7)) table thead{background:rgba(255,255,255,.035)}
     body:has(table thead th:nth-child(7)) table thead th{padding:15px 16px;color:#9ca9ba;font-size:10px;font-weight:800;letter-spacing:.09em;white-space:nowrap}
@@ -98,7 +98,7 @@
     #hdz-license-logout{background:rgba(23,35,52,.96)!important;border-color:#2b4058!important;color:#d9e7f8!important;box-shadow:0 8px 24px #0008!important}
     #hdz-license-logout:hover{background:#20334a!important;border-color:#527ca7!important;color:#fff!important}
     @media(max-width:480px){#hdz-license-card{max-width:430px!important;padding:21px!important}}
-    /* HD ZALO v1.2.4 — Light login screen */
+    /* AutoZaloSMS v1.2.4 — Light login screen */
     #hdz-license-shield{background:linear-gradient(145deg,#f4f9fd,#eaf4fb)!important;color:#26384a!important}
     #hdz-license-card{background:#fff!important;border:1px solid #dce8f3!important;border-radius:17px!important;box-shadow:0 18px 50px rgba(43,91,132,.14)!important}
     #hdz-license-card:before{background:linear-gradient(90deg,transparent,#83c5ee,transparent)!important;box-shadow:0 0 10px rgba(112,183,229,.25)!important}
@@ -117,7 +117,7 @@
   `;
   const shield = document.createElement("div");
   shield.id = "hdz-license-shield";
-  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2 class="hd-brand-glow">HD ZALO</h2></div></div><section id="hdz-login-view"><p>ĐĂNG NHẬP HỆ THỐNG</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><button id="hdz-show-register" type="button" class="hdz-link-button">Chưa có tài khoản? Đăng ký ngay</button></section><section id="hdz-register-view" hidden><p>ĐĂNG KÝ TÀI KHOẢN</p><form id="hdz-register-form"><input id="hdz-register-email" type="email" placeholder="Email tài khoản" autocomplete="email" required><input id="hdz-register-password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="new-password" minlength="6" required><input id="hdz-register-confirm" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6" required><input id="hdz-register-key" type="text" placeholder="Key kích hoạt do Admin cấp" autocomplete="off" required><input id="hdz-register-referral" type="text" placeholder="Mã giới thiệu (không bắt buộc)" autocomplete="off"><button id="hdz-register-submit" type="submit">Tạo tài khoản</button></form><button id="hdz-show-login" type="button" class="hdz-link-button">Đã có tài khoản? Đăng nhập</button></section><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
+  shield.innerHTML = '<div id="hdz-license-card"><div id="hdz-license-brand"><div id="hdz-license-logo">HD</div><div><h2 class="hd-brand-glow">AutoZaloSMS</h2></div></div><section id="hdz-login-view"><p>ĐĂNG NHẬP HỆ THỐNG</p><form id="hdz-license-form"><input id="hdz-license-email" type="email" placeholder="Email tài khoản" autocomplete="username" required><input id="hdz-license-password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="submit">Đăng nhập và kiểm tra hạn</button></form><button id="hdz-show-register" type="button" class="hdz-link-button">Chưa có tài khoản? Đăng ký ngay</button></section><section id="hdz-register-view" hidden><p>ĐĂNG KÝ TÀI KHOẢN</p><form id="hdz-register-form"><input id="hdz-register-email" type="email" placeholder="Email tài khoản" autocomplete="email" required><input id="hdz-register-password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="new-password" minlength="6" required><input id="hdz-register-confirm" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6" required><input id="hdz-register-key" type="text" placeholder="Key kích hoạt do Admin cấp" autocomplete="off" required><input id="hdz-register-referral" type="text" placeholder="Mã giới thiệu (không bắt buộc)" autocomplete="off"><button id="hdz-register-submit" type="submit">Tạo tài khoản</button></form><button id="hdz-show-login" type="button" class="hdz-link-button">Đã có tài khoản? Đăng nhập</button></section><div id="hdz-license-msg" role="status"></div><div id="hdz-license-meta"></div></div>';
   document.documentElement.append(shield);
   const $ = id => document.getElementById(id);
   const say = value => { $("hdz-license-msg").textContent = value || ""; };
@@ -138,12 +138,12 @@
     button.id = "hdz-license-logout"; button.type = "button"; button.textContent = "Đăng Xuất";
     button.style.cssText = "position:fixed;right:18px;bottom:18px;top:auto;z-index:2147483646;padding:8px 13px;border:1px solid #596579;border-radius:10px;background:rgba(15,20,29,.94);color:#e8edf5;font:700 11px Inter,Segoe UI,Arial,sans-serif;letter-spacing:.2px;cursor:pointer;box-shadow:0 6px 22px #0009;backdrop-filter:blur(12px);transition:background .18s,border-color .18s,transform .18s";
     button.addEventListener("click", async () => {
-      if (!window.confirm("Đăng xuất tài khoản HD ZALO khỏi Chrome này?")) return;
+      if (!window.confirm("Đăng xuất tài khoản AutoZaloSMS khỏi Chrome này?")) return;
       button.disabled = true;
       try {
         const saved = await chrome.storage.local.get([TOKEN_KEY]);
         if (saved[TOKEN_KEY]) await fetch(API + "/auth/logout", {method:"POST",headers:{Authorization:"Bearer "+saved[TOKEN_KEY],"X-HD-Device-ID":await getDeviceId()}});
-      } catch (error) { console.warn("[HD ZALO] Logout request failed:", error); }
+      } catch (error) { console.warn("[AutoZaloSMS] Logout request failed:", error); }
       await chrome.storage.local.remove([TOKEN_KEY, REFRESH_KEY]);
       location.reload();
     });
@@ -226,7 +226,7 @@
           toast.hidden=false;
           window.clearTimeout(toast._hideTimer);toast._hideTimer=window.setTimeout(()=>{toast.hidden=true},9000);
         }
-      } catch(error) { console.debug("[ZyloZalo] Không tải được thông báo:",error); }
+      } catch(error) { console.debug("[AutoZaloSMS] Không tải được thông báo:",error); }
     };
     await refresh();
     if(announcementTimer) window.clearInterval(announcementTimer);
@@ -241,7 +241,7 @@
       meta(user); shield.remove(); showLogoutControl(); initMemberAnnouncements().catch(console.warn);
       const successToast = document.createElement("div");
       successToast.id = "hdz-login-success-toast";
-      successToast.textContent = "HD ZALO đã xác thực phiên đăng nhập.";
+      successToast.textContent = "AutoZaloSMS đã xác thực phiên đăng nhập.";
       successToast.style.cssText = "position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 28px);padding:13px 18px;border:1px solid #22c55e;border-radius:12px;background:#ecfdf5;color:#166534;box-shadow:0 10px 30px #0003;font:700 13px/1.5 Inter,Segoe UI,Arial,sans-serif;text-align:center";
       document.documentElement.append(successToast);
       setTimeout(() => successToast.remove(), 6500); return true;
@@ -317,7 +317,7 @@
         oscillator.stop(audio.currentTime + 0.25);
         oscillator.onended = () => audio.close();
       }
-    } catch (soundError) { console.debug("[HD ZALO] Login sound unavailable:", soundError); }
+    } catch (soundError) { console.debug("[AutoZaloSMS] Login sound unavailable:", soundError); }
     const button = $("hdz-license-form").querySelector("button");
     button.disabled = true; say("Đang xác thực tài khoản...");
     try {
