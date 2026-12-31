@@ -62,7 +62,7 @@ function initFirebase() {
     const serviceAccount = JSON.parse(raw);
     initializeApp({ credential: cert(serviceAccount), projectId: serviceAccount.project_id });
   } else {
-    initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID || "hd-zalo" });
+    initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID || "AutoZaloSMS" });
   }
 }
 
@@ -192,7 +192,7 @@ async function requireUser(req, res, next) {
     let deviceId = "";
     if (isMemberRole(profile.role) && profile.owner !== true) {
       deviceId = String(req.get("x-hd-device-id") || "");
-      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích HD ZALO." });
+      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(deviceId)) return res.status(401).json({ error: "Thiếu mã Chrome. Vui lòng đăng nhập lại bằng tiện ích AutoZaloSMS." });
       const deviceSnap = await memberDeviceRef(decoded.uid, deviceId).get();
       if (!deviceSnap.exists || deviceSnap.data().active === false) {
         const legacy = await getFirestore().collection("loginSessions").doc(decoded.uid).get();
@@ -248,7 +248,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-app.get("/health", (_req, res) => res.json({ ok: true, service: "HD ZALO API" }));
+app.get("/health", (_req, res) => res.json({ ok: true, service: "AutoZaloSMS API" }));
 
 // Email/password sign-in is exchanged server-side; the Admin SDK verifies every
 // returned Firebase ID token before any protected data is served.
@@ -287,7 +287,7 @@ app.post("/auth/login", async (req, res) => {
     const decoded = await getAuth().verifyIdToken(result.idToken, true);
     const snap = await getFirestore().collection("users").doc(decoded.uid).get();
     if (!snap.exists || (snap.data().status !== "active" && !(isMemberRole(snap.data().role) && snap.data().status === "expired"))) {
-      return res.status(403).json({ error: "Account is not active or has no HD ZALO profile." });
+      return res.status(403).json({ error: "Account is not active or has no AutoZaloSMS profile." });
     }
     const profile = snap.data();
     let memberDeviceLimit = null;
@@ -1523,11 +1523,11 @@ app.patch("/admin/settings",requireUser,requirePermission("settings"),async(req,
  catch(e){console.error("Settings update failed:",e);return res.status(500).json({error:"Không lưu được thiết lập."});}
 });
 app.get("/admin/backup",requireUser,requirePermission("backup"),async(_req,res)=>{
- try{initFirebase();const db=getFirestore(),names=["users","servicePlans","systemSettings","announcements","supportTickets"],data={format:"zylozalo-backup-v1",createdAt:new Date().toISOString(),collections:{}};for(const name of names){const snap=await db.collection(name).get();data.collections[name]=snap.docs.map(d=>({id:d.id,data:toClientValue(d.data())}));}return res.json({ok:true,backup:data});}
+ try{initFirebase();const db=getFirestore(),names=["users","servicePlans","systemSettings","announcements","supportTickets"],data={format:"AutoZaloSMS-backup-v1",createdAt:new Date().toISOString(),collections:{}};for(const name of names){const snap=await db.collection(name).get();data.collections[name]=snap.docs.map(d=>({id:d.id,data:toClientValue(d.data())}));}return res.json({ok:true,backup:data});}
  catch(e){console.error("Backup export failed:",e);return res.status(500).json({error:"Không tạo được bản sao lưu."});}
 });
 app.post("/admin/backup/restore",requireUser,requireOwner,async(req,res)=>{
- try{initFirebase();const backup=req.body?.backup;if(backup?.format!=="zylozalo-backup-v1"||!backup.collections||typeof backup.collections!=="object")return res.status(400).json({error:"Tệp sao lưu không đúng định dạng ZyloZalo."});const allowed=["servicePlans","systemSettings","announcements","supportTickets"];let restored=0;for(const name of allowed){const rows=Array.isArray(backup.collections[name])?backup.collections[name]:[];for(let i=0;i<rows.length;i+=400){const batch=getFirestore().batch();for(const row of rows.slice(i,i+400)){if(!row?.id||!row.data||typeof row.data!=="object")continue;batch.set(getFirestore().collection(name).doc(String(row.id)),row.data,{merge:true});restored++;}await batch.commit();}}await logAdminAction(req,"system_backup_restored",null,{restored,collections:allowed});return res.json({ok:true,restored,note:"Khôi phục cấu hình, gói dịch vụ, thông báo và yêu cầu hỗ trợ. Hồ sơ tài khoản và nhật ký không bị ghi đè."});}
+ try{initFirebase();const backup=req.body?.backup;if(backup?.format!=="AutoZaloSMS-backup-v1"||!backup.collections||typeof backup.collections!=="object")return res.status(400).json({error:"Tệp sao lưu không đúng định dạng AutoZaloSMS."});const allowed=["servicePlans","systemSettings","announcements","supportTickets"];let restored=0;for(const name of allowed){const rows=Array.isArray(backup.collections[name])?backup.collections[name]:[];for(let i=0;i<rows.length;i+=400){const batch=getFirestore().batch();for(const row of rows.slice(i,i+400)){if(!row?.id||!row.data||typeof row.data!=="object")continue;batch.set(getFirestore().collection(name).doc(String(row.id)),row.data,{merge:true});restored++;}await batch.commit();}}await logAdminAction(req,"system_backup_restored",null,{restored,collections:allowed});return res.json({ok:true,restored,note:"Khôi phục cấu hình, gói dịch vụ, thông báo và yêu cầu hỗ trợ. Hồ sơ tài khoản và nhật ký không bị ghi đè."});}
  catch(e){console.error("Backup restore failed:",e);return res.status(500).json({error:"Không khôi phục được dữ liệu."});}
 }
 );
@@ -1791,4 +1791,4 @@ app.post("/internal/telegram/account-lookup",async(req,res)=>{
 });
 
 const port = Number(process.env.PORT || 3000);
-app.listen(port, () => console.log(`HD ZALO API listening on ${port}`));
+app.listen(port, () => console.log(`AutoZaloSMS API listening on ${port}`));
