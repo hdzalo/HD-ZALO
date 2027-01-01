@@ -11,8 +11,8 @@ const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "publ
 // Render terminates TLS/proxies requests; trust the single platform proxy to read the visitor IP.
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "12mb" }));
+app.get("/", (_req, res) => res.redirect(302, "https://t.me/autozalosms"));
 app.use(express.static(PUBLIC_DIR));
-app.get("/", (_req, res) => res.sendFile(path.join(PUBLIC_DIR, "index.html")));
 
 // The API uses bearer tokens, not cookies. Allow the dashboard and Chrome extension
 // to call it from their own origins.
