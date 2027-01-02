@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HD-ZALO Desktop</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><div class="mark">HD</div><div><b>HD-ZALO</b><small>DESKTOP 2.0</small></div></div>
+  <div class="nav active">◫ &nbsp; Tổng quan</div><div class="nav">◉ &nbsp; Tài khoản Zalo</div><div class="nav">⇄ &nbsp; Chạy luân phiên</div><div class="nav">▤ &nbsp; Nhật ký hoạt động</div>
+  <div class="side-foot">MULTI ACCOUNT<br><b>Quản lý tối đa 5 phiên</b></div>
+</aside>
+<main>
+  <header><div><small class="eyebrow">WORKSPACE / OVERVIEW</small><h1>Trung tâm điều khiển</h1><p>Quản lý các phiên Zalo độc lập trên máy tính.</p></div><div class="version" id="version">HD-ZALO Desktop</div></header>
+  <section class="stats"><div class="stat"><small>TÀI KHOẢN ĐÃ THÊM</small><strong id="count">0 / 5</strong></div><div class="stat"><small>CHẾ ĐỘ VẬN HÀNH</small><strong>Luân phiên</strong></div><div class="stat"><small>TRẠNG THÁI</small><strong><i class="dot"></i> Sẵn sàng cấu hình</strong></div></section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Tài khoản Zalo</h2><p>Mỗi tài khoản có vùng dữ liệu và phiên đăng nhập riêng.</p></div><button id="add">＋ Thêm tài khoản</button></div>
+    <div id="accounts" class="accounts"></div>
+  </section>
+  <section class="panel schedule">
+    <div class="panel-head"><div><h2>Chuyển đổi tài khoản · Switch</h2><p>Chọn tài khoản theo thứ tự; chỉ chuyển lượt sau khi tác vụ hiện tại kết thúc an toàn.</p></div><span class="tag">SWITCH MODE</span></div>
+    <div class="queue"><span>01</span><b>Chọn tài khoản</b><span class="arrow">→</span><span>02</span><b>Thực hiện tác vụ</b><span class="arrow">→</span><span>03</span><b>Ghi nhật ký</b><span class="arrow">→</span><span>04</span><b>Chuyển lượt</b></div>
+    <div class="notice"><b>Giai đoạn nền tảng:</b> Switch mở hoặc đưa cửa sổ của tài khoản đã chọn lên trước. Mỗi tài khoản dùng Chromium partition riêng để giữ cookie và phiên đăng nhập độc lập. Các nghiệp vụ extension như tìm kiếm, gửi tin/ảnh, hàng đợi và đồng bộ nhật ký chưa được chuyển đổi sang Electron.</div>
+  </section>
+  <footer>HD-ZALO · Desktop foundation · Không chia sẻ cookie giữa các tài khoản</footer>
+</main>
+<dialog id="addDialog"><form method="dialog" id="addForm"><h3>Thêm tài khoản Zalo</h3><label>Tên hiển thị<input id="accountName" maxlength="30" placeholder="Ví dụ: Zalo bán hàng 01" required></label><div class="actions"><button class="secondary" value="cancel">Hủy</button><button id="save" value="default">Tạo tài khoản</button></div></form></dialog>
+<script src="renderer.js"></script>
+</body></html>
